@@ -102,7 +102,7 @@ export default function AuthScreen({ onSignIn, onGuest, onInstall, installAvaila
         </div>
         {/* Social links */}
         <div className="auth-block-3" style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: 11, color: '#4a4870', fontFamily: "'DM Mono', monospace", letterSpacing: '0.08em', marginBottom: 10 }}>find me on</div>
+          <div style={{ fontSize: 11, color: '#7a78a0', fontFamily: "'DM Mono', monospace", letterSpacing: '0.08em', marginBottom: 10 }}>find me on</div>
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           {[
             {
@@ -136,7 +136,7 @@ export default function AuthScreen({ onSignIn, onGuest, onInstall, installAvaila
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                 width: 36, height: 36, borderRadius: 10,
                 background: '#13131f', border: '1px solid #1f1f35',
-                color: '#4a4870', textDecoration: 'none', transition: 'color 0.2s, border-color 0.2s'
+                color: '#7a78a0', textDecoration: 'none', transition: 'color 0.2s, border-color 0.2s'
               }}
             >{icon}</a>
           ))}

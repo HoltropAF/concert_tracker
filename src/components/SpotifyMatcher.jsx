@@ -59,13 +59,13 @@ function ManualSearchPanel({ query, setQuery, onSearch, loading, results, onPick
   return (
     <div style={{ marginTop: 8, background: '#0e0e1a', borderRadius: 8, padding: 10, border: '1px solid #1f1f35' }}>
       <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
-        <input
+        <input aria-label="song title, artist…"
           value={query}
           onChange={e => setQuery(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && onSearch()}
           placeholder="song title, artist…"
           autoFocus
-          style={{ flex: 1, background: '#13131f', border: '1px solid #2a2850', borderRadius: 6, color: '#c4c2f0', padding: '6px 10px', fontSize: 12, fontFamily: "'DM Mono', monospace", outline: 'none', boxSizing: 'border-box' }}
+          style={{ flex: 1, background: '#13131f', border: '1px solid #2a2850', borderRadius: 6, color: '#c4c2f0', padding: '6px 10px', fontSize: 12, fontFamily: "'DM Mono', monospace", boxSizing: 'border-box' }}
         />
         <button
           onClick={onSearch}

@@ -132,3 +132,6 @@ input[type='number']::-webkit-outer-spin-button {
 ::-webkit-scrollbar {
   display: none;
 }
+
+/* Keyboard focus: a visible ring for anyone moving through the app with Tab. */
+:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }

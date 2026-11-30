@@ -1,4 +1,5 @@
 import {apiFetch} from '../lib/api'
+import {pressable} from '../lib/pressable'
 import ShowSchedule from './ShowSchedule'
 import PostShowLog from './PostShowLog'
 import {canLogPostShow} from '../lib/postShowLog'
@@ -811,10 +812,10 @@ function DropdownSelect({ options, selected, onToggle, multi = false, placeholde
           {onAddNew && (
             addingNew ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 10px' }}>
-                <input
+                <input aria-label="New option…"
                   autoFocus value={newValue} onChange={e => setNewValue(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') submitNew(); if (e.key === 'Escape') { setNewValue(''); setAddingNew(false); } }}
-                  placeholder="New option…" style={{ flex: 1, background: '#0c0c14', border: `1px solid ${accentColor}`, borderRadius: 6, color: '#e2e0ff', padding: '5px 8px', fontFamily: "'DM Mono', monospace", fontSize: 12, outline: 'none' }}
+                  placeholder="New option…" style={{ flex: 1, background: '#0c0c14', border: `1px solid ${accentColor}`, borderRadius: 6, color: '#e2e0ff', padding: '5px 8px', fontFamily: "'DM Mono', monospace", fontSize: 12 }}
                 />
                 <button onClick={submitNew} style={{ background: 'none', border: 'none', color: accentColor, fontSize: 15, cursor: 'pointer', padding: '0 4px' }}>✓</button>
               </div>
@@ -1002,14 +1003,14 @@ function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-      <input
+      <input aria-label="New…"
         autoFocus value={value} onChange={e => setValue(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') { setValue(''); setAdding(false); } }}
         onBlur={() => { if (!value.trim()) setAdding(false); }}
         placeholder="New…" style={{
           width: 90, padding: '4px 8px', borderRadius: 99, fontSize: 12,
           background: '#0c0c14', border: `1px solid ${accentColor}`, color: '#e2e0ff',
-          fontFamily: "'DM Mono', monospace", outline: 'none'
+          fontFamily: "'DM Mono', monospace"
         }}
       />
       <button onClick={submit} style={{ background: 'none', border: 'none', color: accentColor, fontSize: 14, cursor: 'pointer', padding: '0 2px' }}>✓</button>
@@ -1212,7 +1213,7 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
               )}
               {!readOnly && noteOpenFor === act.name && (
                 <div style={{ marginTop: 4 }}>
-                  <input
+                  <input aria-label={`Note about ${act.name}…`}
                     autoFocus value={noteInput}
                     onChange={e => setNoteInput(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') { update(i, { note: noteInput.trim() || null }); setNoteOpenFor(null); } if (e.key === 'Escape') setNoteOpenFor(null); }}
@@ -1999,7 +2000,7 @@ function SetlistSection({ concert, settings, onSaveSetlist, overrideSongs = null
                     <PerformanceDetails song={song} onChange={value=>save(songs.map((row,index)=>index===i?value:row))} />
                     <div>
                       <div style={{ fontSize: 9, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Note</div>
-                      <input
+                      <input aria-label="e.g. switched lyrics, acoustic version…"
                         value={noteInput} onChange={e => setNoteInput(e.target.value)} onBlur={() => applyNote(i, noteInput)}
                         placeholder="e.g. switched lyrics, acoustic version…"
                         style={{ width: '100%', background: '#13131f', border: '1px solid #2e2e50', borderRadius: 7, color: '#c4c2f0', padding: '7px 10px', fontFamily: "'DM Mono', monospace", fontSize: 12, boxSizing: 'border-box' }}
@@ -2007,7 +2008,7 @@ function SetlistSection({ concert, settings, onSaveSetlist, overrideSongs = null
                     </div>
                     <div style={{ position: 'relative' }}>
                       <div style={{ fontSize: 9, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Cover of</div>
-                      <input
+                      <input aria-label="Original artist, if this is a cover…"
                         value={coverInput} onChange={e => setCoverInput(e.target.value)} onBlur={() => { if (coverInput.trim() !== (typeof cover === 'string' ? cover : '')) applyCover(i, coverInput.trim() || null); }}
                         placeholder="Original artist, if this is a cover…"
                         style={{ width: '100%', background: '#13131f', border: '1px solid #2e2e50', borderRadius: 7, color: '#c4c2f0', padding: '7px 10px', fontFamily: "'DM Mono', monospace", fontSize: 12, boxSizing: 'border-box' }}
@@ -2074,7 +2075,7 @@ function SetlistSection({ concert, settings, onSaveSetlist, overrideSongs = null
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-            <input value={urlInput} onChange={e => setUrlInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && urlInput && fetchByUrl()} placeholder="Paste setlist.fm show URL…" style={inputStyle} />
+            <input aria-label="Paste setlist.fm show URL…" value={urlInput} onChange={e => setUrlInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && urlInput && fetchByUrl()} placeholder="Paste setlist.fm show URL…" style={inputStyle} />
             <button onClick={fetchByUrl} disabled={!urlInput.trim() || fetchState === 'loading'} style={{ background: 'none', border: '1px solid #2a4a3a', borderRadius: 6, color: '#a78bfa', fontSize: 11, padding: '0 12px', cursor: 'pointer', opacity: !urlInput.trim() ? 0.4 : 1 }}>
               {fetchState === 'loading' ? '…' : 'Import'}
             </button>
@@ -2528,7 +2529,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           {statCards.length > 0 && (
             <div style={{ display: "grid", gridTemplateColumns: `repeat(${statCards.length}, 1fr)`, gap: 8, marginBottom: 14 }}>
               {statCards.map(({ label, value, nav }) => (
-                <div key={label} onClick={nav ? () => onNavigate({ view: nav, friendNames: nav === 'friends' ? companions : undefined }) : undefined} style={{ background: "#13131f", borderRadius: 10, padding: "10px 8px", textAlign: "center", cursor: nav ? "pointer" : "default" }}>
+                <div key={label} {...(nav ? pressable(() => onNavigate({ view: nav, friendNames: nav === 'friends' ? companions : undefined })) : {})} style={{ background: "#13131f", borderRadius: 10, padding: "10px 8px", textAlign: "center", cursor: nav ? "pointer" : "default" }}>
                   <div style={{ fontFamily: "'Syne', sans-serif", fontSize: label === "Rating" ? 13 : 15, fontWeight: 800, color: label === "Rating" && concert.favorite ? "#facc15" : "#a78bfa", lineHeight: 1 }}>{value}{nav ? <span style={{ fontSize: 10, color: "#6b6a8f", marginLeft: 2 }}>›</span> : null}</div>
                   <div style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4 }}>{label}</div>
                 </div>
@@ -2874,7 +2875,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                       }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <span style={{ fontSize: 9, color, fontFamily: "'DM Mono', monospace", padding: '1px 5px', background: bg, borderRadius: 99, textTransform: 'uppercase', letterSpacing: '0.05em', flexShrink: 0 }}>{role}</span>
-                          <span onClick={e => { e.stopPropagation(); onNavigate({ view: 'artists', artist: name }); }} style={{ color: '#c4c2f0', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>{name}</span>
+                          <span {...pressable(e => { e.stopPropagation(); onNavigate({ view: 'artists', artist: name }); })} style={{ color: '#c4c2f0', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>{name}</span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                           {songs.length > 0
@@ -3184,8 +3185,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                   <div><div style={labelStyle}>Date</div><input type="date" value={(form.ticketSaleAt||'').slice(0,10)} onChange={e => update('ticketSaleAt', e.target.value ? e.target.value + (form.ticketSaleAt?.slice(10)||'T10:00') : '')} style={inputStyle} /></div>
                   <div><div style={labelStyle}>Time</div><input type="time" value={(form.ticketSaleAt||'').slice(11,16)||'10:00'} onChange={e => update('ticketSaleAt', ((form.ticketSaleAt||new Date().toISOString().slice(0,10)).slice(0,10)) + 'T' + e.target.value)} style={inputStyle} /></div>
                 </div>
-                <input value={form.ticketSaleLink||''} onChange={e => update('ticketSaleLink', e.target.value)} placeholder="Ticket link (optional)" style={{ ...inputStyle, marginBottom: 8 }} />
-                <input value={form.ticketSaleNote||''} onChange={e => update('ticketSaleNote', e.target.value)} placeholder="Note (optional)" style={inputStyle} />
+                <input aria-label="Ticket link (optional)" value={form.ticketSaleLink||''} onChange={e => update('ticketSaleLink', e.target.value)} placeholder="Ticket link (optional)" style={{ ...inputStyle, marginBottom: 8 }} />
+                <input aria-label="Note (optional)" value={form.ticketSaleNote||''} onChange={e => update('ticketSaleNote', e.target.value)} placeholder="Note (optional)" style={inputStyle} />
               </div>
             )}
           </> }] : []),
@@ -3204,7 +3205,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                   ))}
                 </div>
                 <div style={labelStyle}>Platform</div>
-                <input value={form.platform || ''} onChange={e => update('platform', e.target.value)} placeholder="e.g. Beyond Live, Netflix, Weverse… (optional)" style={inputStyle} />
+                <input aria-label="e.g. Beyond Live, Netflix, Weverse… (optional)" value={form.platform || ''} onChange={e => update('platform', e.target.value)} placeholder="e.g. Beyond Live, Netflix, Weverse… (optional)" style={inputStyle} />
               </>
             )}
           </> },
@@ -3227,7 +3228,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
               <><div style={labelStyle}>Date</div><input type="date" value={form.date} onChange={e=>update("date",e.target.value)} style={{ ...inputStyle, marginBottom: 10 }} /></>
             )}
             <div style={labelStyle}>{form.type === 'festival' ? 'Edition / year' : 'Tour'}</div>
-            <input value={form.tour || ""} onChange={e=>update("tour",e.target.value)} placeholder={form.type === 'festival' ? 'e.g. Lowlands 2024 (optional)' : 'Tour name (optional)'} style={inputStyle} />
+            <input aria-label={form.type === 'festival' ? 'e.g. Lowlands 2024 (optional)' : 'Tour name (optional)'} value={form.tour || ""} onChange={e=>update("tour",e.target.value)} placeholder={form.type === 'festival' ? 'e.g. Lowlands 2024 (optional)' : 'Tour name (optional)'} style={inputStyle} />
           </> },
 
           /* ── VENUE ── */
@@ -3244,8 +3245,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
             <input value={form.venue} onChange={e=>update("venue",e.target.value)} placeholder="Venue name" style={{ ...inputStyle, marginBottom: 8 }} />
             <input value={form.room||""} onChange={e=>update("room",e.target.value)} placeholder="Room / stage (optional)" style={{ ...inputStyle, marginBottom: 8 }} />
             <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom: 14 }}>
-              <input value={form.city} onChange={e=>update("city",e.target.value)} placeholder="City" style={inputStyle} />
-              <input value={form.country} onChange={e=>update("country",e.target.value)} placeholder="Country" style={inputStyle} />
+              <input aria-label="City" value={form.city} onChange={e=>update("city",e.target.value)} placeholder="City" style={inputStyle} />
+              <input aria-label="Country" value={form.country} onChange={e=>update("country",e.target.value)} placeholder="Country" style={inputStyle} />
             </div>
             <div style={labelStyle}>Venue size</div>
             <DropdownSelect
@@ -3377,7 +3378,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
               </div>
             )}
             <div style={{ display:"flex", gap:8, marginBottom: 8 }}>
-              <input value={friendInput} onChange={e=>setFriendInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter" && exactFriend)addCustomFriend()}} placeholder="Search friend..." style={{ flex:1, background:"#0c0c14", border:"1px solid #2a4a3a", borderRadius:8, color:"#c4c2f0", padding:"6px 10px", fontFamily:"'DM Mono',monospace", fontSize:12 }} />
+              <input aria-label="Search friend..." value={friendInput} onChange={e=>setFriendInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter" && exactFriend)addCustomFriend()}} placeholder="Search friend..." style={{ flex:1, background:"#0c0c14", border:"1px solid #2a4a3a", borderRadius:8, color:"#c4c2f0", padding:"6px 10px", fontFamily:"'DM Mono',monospace", fontSize:12 }} />
               {friendInput.trim() && <button onClick={addCustomFriend} style={{background:'none',border:'1px solid #2e2e50',borderRadius:8,color:'#a78bfa',fontSize:12,padding:'8px 12px',cursor:'pointer'}}>{exactFriend?'Select':'Create friend'}</button>}
             </div>
             {form.friends.length>0 && <div style={{fontSize:12,color:'#9491b8',margin:'6px 0 10px'}}>Selected: {form.friends.map(name=><button key={name} onClick={()=>toggleFriend(name)} style={{background:'none',border:0,color:'#a78bfa',padding:'6px'}}>{name} ×</button>)}</div>}
@@ -4240,7 +4241,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                   { label: "countries", value: Object.keys(spCountries).length, upcoming: upNewCountries, nav: { view: 'venues' } },
                   ...(spAvg !== null ? [{ label: "avg / year", value: spAvg, upcoming: 0, nav: null }] : []),
                 ].map(b => (
-                  <div key={b.label} onClick={b.nav ? () => onNavigate(b.nav) : undefined} style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 8, padding: "6px 4px", textAlign: "center", cursor: b.nav ? "pointer" : "default", position: "relative" }}>
+                  <div key={b.label} {...(b.nav ? pressable(() => onNavigate(b.nav)) : {})} style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 8, padding: "6px 4px", textAlign: "center", cursor: b.nav ? "pointer" : "default", position: "relative" }}>
                     {b.upcoming > 0 && <div style={{ position: "absolute", top: 3, right: 4, fontSize: 8, color: "#818cf8", fontFamily: "'DM Mono', monospace", fontWeight: 700 }}>+{b.upcoming}</div>}
                     <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 14, fontWeight: 700, color: "#a78bfa", lineHeight: 1 }}>{b.value}</div>
                     <div style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 3 }}>{b.label}</div>
@@ -5570,7 +5571,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
               {/* Same control row the Shows page uses — search, Sort, Filters — so
                   there's one pattern to learn rather than a bespoke set of chips. */}
               <div style={{ padding: "0 16px 10px", display: "flex", gap: 8, alignItems: "center" }}>
-                <input
+                <input aria-label="Search shows..."
                   value={historySearch} onChange={e => setHistorySearch(e.target.value)}
                   placeholder="Search shows..."
                   style={{ flex: 1, minWidth: 0, background: "#0c0c14", border: "1px solid #1f1f35", borderRadius: 8, color: "#c4c2f0", padding: "7px 11px", fontFamily: "'DM Sans', sans-serif", fontSize: 13, boxSizing: "border-box" }}
@@ -5927,7 +5928,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
           <button onClick={() => { setAddFriendInput(''); setShowAddFriendForm(true); }} aria-label="Add a friend" style={{ background: 'none', border: '1px solid #1f1f35', borderRadius: 99, width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#a78bfa', fontSize: 14, fontWeight: 700, flexShrink: 0 }}>+</button>
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 10 }}>
-          <input
+          <input aria-label="Search friend..."
             value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Search friend..."
             style={{ flex: 1, minWidth: 0, background: "#0c0c14", border: "1px solid #1f1f35", borderRadius: 8, color: "#c4c2f0", padding: "7px 11px", fontFamily: "'DM Sans', sans-serif", fontSize: 13, boxSizing: "border-box" }}
@@ -6002,7 +6003,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
               </div>
               <div style={{ marginBottom: 14 }}>
                 <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>Name</div>
-                <input
+                <input aria-label="e.g. Sophie"
                   value={addFriendInput}
                   onChange={e => setAddFriendInput(e.target.value)}
                   placeholder="e.g. Sophie"
@@ -6655,7 +6656,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                   const dragging = dragTileKey === t.key;
                   return (
                     <div key={t.key}
-                      onClick={!bannerEditMode ? t.onClick : undefined}
+                      {...(!bannerEditMode && t.onClick ? pressable(t.onClick) : {})}
                       onPointerDown={e => startDrag(e, t.key)}
                       onPointerMove={e => moveDrag(e, t.key)}
                       onPointerUp={e => endDrag(e, t.key)}
@@ -6675,7 +6676,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                             <div style={{ fontSize: 7, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{t.editHint}</div>
                           </button>
                         ) : (
-                          <input type={t.numeric ? 'number' : 'text'} defaultValue={t.value ?? ''} onBlur={e => t.onEdit(e.target.value)} placeholder={t.label}
+                          <input aria-label={t.label} type={t.numeric ? 'number' : 'text'} defaultValue={t.value ?? ''} onBlur={e => t.onEdit(e.target.value)} placeholder={t.label}
                             style={{ width: "100%", background: "none", border: "none", color: t.color, fontFamily: "'Syne', sans-serif", fontSize: 12, fontWeight: 700, textAlign: "center", padding: 0 }} />
                         )
                       ) : (
@@ -6937,7 +6938,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                 {bannerEditMode ? (
                   <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>
                     <span>Total known songs:</span>
-                    <input type="number" value={totalKnown ?? ''} onChange={e => setTotalKnown(e.target.value)} placeholder="e.g. 40"
+                    <input aria-label="e.g. 40" type="number" value={totalKnown ?? ''} onChange={e => setTotalKnown(e.target.value)} placeholder="e.g. 40"
                       style={{ width: 60, background: "#0e0e1a", border: "1px solid #3a3560", borderRadius: 6, color: "#c4c2f0", fontFamily: "'DM Mono', monospace", fontSize: 11, padding: "3px 6px" }} />
                   </div>
                 ) : (
@@ -6958,7 +6959,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
                     <div style={{ fontSize: 10, color: "#8b7fb0", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em" }}>{album}</div>
                     {bannerEditMode ? (
-                      <input type="number" value={albumTotal ?? ''} onChange={e => setAlbumTotal(album, e.target.value)} placeholder="total tracks"
+                      <input aria-label="total tracks" type="number" value={albumTotal ?? ''} onChange={e => setAlbumTotal(album, e.target.value)} placeholder="total tracks"
                         style={{ width: 70, background: "#0e0e1a", border: "1px solid #3a3560", borderRadius: 6, color: "#c4c2f0", fontFamily: "'DM Mono', monospace", fontSize: 10, padding: "2px 5px" }} />
                     ) : albumTotal ? (
                       <span style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>{songs.length}/{albumTotal}</span>
@@ -7112,7 +7113,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                 const tile = (label, key, val) => (
                   <div style={{ background: "#0e0e1a", border: "1px solid #1a1a2e", borderRadius: 10, padding: "8px 4px", textAlign: "center" }}>
                     {bannerEditMode ? (
-                      <input type="number" value={val ?? ''} onChange={e => setDiscog(key, e.target.value)} placeholder="0"
+                      <input aria-label="0" type="number" value={val ?? ''} onChange={e => setDiscog(key, e.target.value)} placeholder="0"
                         style={{ width: "100%", background: "none", border: "none", color: "#8b7fb0", fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 800, textAlign: "center", padding: 0 }} />
                     ) : (
                       <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 800, color: "#8b7fb0" }}>{val}</div>
@@ -7283,7 +7284,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
             </div>
             <div style={{ marginBottom: 14 }}>
               <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>Artist name</div>
-              <input
+              <input aria-label="e.g. Fontaines D.C."
                 value={addArtistInput}
                 onChange={e => setAddArtistInput(e.target.value)}
                 placeholder="e.g. Fontaines D.C."
@@ -7308,7 +7309,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
       {/* Search + sort + filters */}
       <div style={{ padding: "8px 16px 0", position: "relative", zIndex: 10 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
-          <input
+          <input aria-label="Search artist..."
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Search artist..."
@@ -7730,7 +7731,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
       </div>
       {/* Search + sort + filters */}
       <div style={{ padding: '8px 16px 12px', display: 'flex', gap: 8, alignItems: 'center' }}>
-        <input
+        <input aria-label="Search songs..."
           value={search} onChange={e => setSearch(e.target.value)}
           placeholder="Search songs..."
           style={{ flex: 1, minWidth: 0, background: '#0c0c14', border: '1px solid #1f1f35', borderRadius: 8, color: '#c4c2f0', padding: '7px 11px', fontFamily: "'DM Sans', sans-serif", fontSize: 13, boxSizing: 'border-box' }}
@@ -8442,7 +8443,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
       )}
       {/* Search + sort */}
       <div style={{ padding: '8px 16px 12px', display: 'flex', gap: 8, alignItems: 'center' }}>
-        <input
+        <input aria-label="Search venues..."
           value={search} onChange={e => setSearch(e.target.value)}
           placeholder="Search venues..."
           style={{ flex: 1, minWidth: 0, background: '#0c0c14', border: '1px solid #1f1f35', borderRadius: 8, color: '#c4c2f0', padding: '7px 11px', fontFamily: "'DM Sans', sans-serif", fontSize: 13, boxSizing: 'border-box' }}
@@ -8989,7 +8990,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                         <button key={t.id} onClick={() => update('onlineType', t.id)} style={{ flex: 1, padding: '6px', borderRadius: 8, fontSize: 12, cursor: 'pointer', background: (form.onlineType || 'concert') === t.id ? '#0a2a30' : '#0c0c14', border: `1px solid ${(form.onlineType || 'concert') === t.id ? ONLINE_COLOR : '#2e2e50'}`, color: (form.onlineType || 'concert') === t.id ? ONLINE_COLOR : '#6b6a8f', fontWeight: (form.onlineType || 'concert') === t.id ? 700 : 400 }}>{t.label}</button>
                       ))}
                     </div>
-                    <input value={form.platform || ''} onChange={e => update('platform', e.target.value)} placeholder="Platform (optional)" style={inputStyle} />
+                    <input aria-label="Platform (optional)" value={form.platform || ''} onChange={e => update('platform', e.target.value)} placeholder="Platform (optional)" style={inputStyle} />
                   </div>
                 )}
 {!form.wishlist && form.attendanceMode !== 'online' && <>
@@ -9020,7 +9021,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                     <div>{fieldLabel('Time')}<input type="time" value={(form.ticketSaleAt||'').slice(11,16)||'10:00'} onChange={e => update('ticketSaleAt', (form.ticketSaleAt||new Date().toISOString().slice(0,10))?.slice(0,10) + 'T' + e.target.value)} style={inputStyle} /></div>
                   </div>
                   <input value={form.ticketSaleLink||''} onChange={e => update('ticketSaleLink', e.target.value)} placeholder="Ticket link (optional)" style={{ ...inputStyle, marginBottom: 8 }} />
-                  <input value={form.ticketSaleNote||''} onChange={e => update('ticketSaleNote', e.target.value)} placeholder="Note (e.g. presale code, queue link…)" style={{ ...inputStyle, marginBottom: 8 }} />
+                  <input aria-label="Note (optional)" value={form.ticketSaleNote||''} onChange={e => update('ticketSaleNote', e.target.value)} placeholder="Note (e.g. presale code, queue link…)" style={{ ...inputStyle, marginBottom: 8 }} />
                 </div>
             </>
           );
@@ -9072,7 +9073,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                   <div>{fieldLabel('End date')}<input type="date" value={form.endDate || ''} onChange={e => update('endDate', e.target.value)} style={inputStyle} /></div>
                 </div>
                 {fieldLabel('Edition / year')}
-                <input value={form.tour} onChange={e => update('tour', e.target.value)} placeholder="e.g. Lowlands 2024 (optional)" style={inputStyle} />
+                <input aria-label="e.g. Lowlands 2024 (optional)" value={form.tour} onChange={e => update('tour', e.target.value)} placeholder="e.g. Lowlands 2024 (optional)" style={inputStyle} />
               </>)}
               {card('Location', <>
                 {(settings.savedVenues || []).length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>{(settings.savedVenues || []).map((v, i) => { const active = form.venue === v.name && form.city === v.city && form.country === v.country; return <button key={i} onClick={() => setForm(f => ({ ...f, venue: v.name, city: v.city, country: v.country }))} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: active ? '#a78bfa' : '#0c0c14', color: active ? '#0c0c14' : '#6b6a8f', border: `1px solid ${active ? '#a78bfa' : '#2e2e50'}`, fontWeight: active ? 700 : 400 }}>{v.name}</button>; })}</div>}
@@ -9115,7 +9116,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                   {sfMsg && <div style={{ fontSize: 10, color: sfStatus === 'error' ? '#f87171' : '#4ade80', fontFamily: "'DM Mono', monospace", marginTop: 4, textAlign: 'center' }}>{sfMsg}</div>}
                 </div>
                 {fieldLabel('Tour')}
-                <input value={form.tour} onChange={e => update('tour', e.target.value)} placeholder="Tour name (optional)" style={inputStyle} />
+                <input aria-label="Tour name (optional)" value={form.tour} onChange={e => update('tour', e.target.value)} placeholder="Tour name (optional)" style={inputStyle} />
               </>)}
               {card('Way of attending', <>
                 <div style={{ display: 'flex', gap: 8, marginBottom: form.attendanceMode === 'online' ? 12 : 0 }}>
@@ -9130,7 +9131,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                       ))}
                     </div>
                     {fieldLabel('Platform')}
-                    <input value={form.platform || ''} onChange={e => update('platform', e.target.value)} placeholder="e.g. Beyond Live, Netflix, Weverse… (optional)" style={inputStyle} />
+                    <input aria-label="e.g. Beyond Live, Netflix, Weverse… (optional)" value={form.platform || ''} onChange={e => update('platform', e.target.value)} placeholder="e.g. Beyond Live, Netflix, Weverse… (optional)" style={inputStyle} />
                   </>
                 )}
               </>)}
@@ -9481,7 +9482,7 @@ const TagManager = ({ items, onRemove, input, onInput, onAdd, placeholder }) => 
         ))}
       </div>
       <div style={{ display: "flex", gap: 8 }}>
-        <input value={input} onChange={e => onInput(e.target.value)} onKeyDown={e => e.key === "Enter" && onAdd()} placeholder={placeholder} style={tagInput} />
+        <input aria-label={placeholder} value={input} onChange={e => onInput(e.target.value)} onKeyDown={e => e.key === "Enter" && onAdd()} placeholder={placeholder} style={tagInput} />
         <button onClick={onAdd} style={addBtn}>Add</button>
       </div>
     </div>
@@ -10638,7 +10639,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           <div style={settingsCard}>
             <PreferenceBlock label="Rating system" sub="Existing ratings are converted automatically" value={String(local.ratingSystem || 5)} options={[{id:"5",label:"5 stars"},{id:"10",label:"10 stars"}]} onChange={handleRatingSystemChange} />
             <SettingsRow label="Default country" sub="Pre-filled when adding a show">
-              <input value={local.defaultCountry || ''} onChange={e => lUpdate('defaultCountry', e.target.value)} placeholder="e.g. Netherlands" style={{ background: 'rgba(167,139,250,0.05)', border: '1px solid #2e2e50', borderRadius: 8, color: '#c4c2f0', padding: '6px 10px', fontFamily: "'DM Mono', monospace", fontSize: 12, width: '100%', boxSizing: 'border-box' }} />
+              <input aria-label="e.g. Netherlands" value={local.defaultCountry || ''} onChange={e => lUpdate('defaultCountry', e.target.value)} placeholder="e.g. Netherlands" style={{ background: 'rgba(167,139,250,0.05)', border: '1px solid #2e2e50', borderRadius: 8, color: '#c4c2f0', padding: '6px 10px', fontFamily: "'DM Mono', monospace", fontSize: 12, width: '100%', boxSizing: 'border-box' }} />
             </SettingsRow>
             <PreferenceBlock
               label="Default map view" sub={local.defaultCountry ? `Where the venues map opens` : 'Set a default country above to enable'}
@@ -10884,7 +10885,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                           )}
 
                           <div style={{ display: 'flex', gap: 8 }}>
-                            <input
+                            <input aria-label={l.placeholder}
                               value={l.input}
                               onChange={e => l.onInput(e.target.value)}
                               onKeyDown={e => e.key === 'Enter' && l.onAdd()}
@@ -10935,7 +10936,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                     {/* ! Rename rewrites the value on every show carrying it. Deleting and
                         ! re-adding never did that — the shows kept the old spelling. */}
                     <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5, marginTop: 14 }}>Rename</div>
-                    <input
+                    <input aria-label={tagDetail.value}
                       value={tagRename}
                       onChange={e => setTagRename(e.target.value)}
                       placeholder={tagDetail.value}
@@ -11157,7 +11158,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                     <li>Copy the <strong>Client ID</strong> and paste it below</li>
                   </ol>
                 )}
-                <input
+                <input aria-label="Paste Client ID here"
                   value={local.spotifyClientId || ''}
                   onChange={e => lUpdate('spotifyClientId', e.target.value.trim())}
                   placeholder="Paste Client ID here"
@@ -11378,7 +11379,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
             {showAdvancedImport && (
               <div style={{ padding: "14px 16px", borderTop: "1px solid #1f1f35" }}>
                 <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginBottom: 8 }}>Paste JSON directly</div>
-                <textarea value={importText} onChange={e => setImportText(e.target.value)} placeholder="Paste JSON here..." rows={2} style={{ width: "100%", background: "rgba(167,139,250,0.05)", border: `1px solid ${importStatus === "error" ? "#f472b6" : "#1f1f35"}`, borderRadius: 8, color: "#c4c2f0", padding: "10px", fontSize: 10, fontFamily: "'DM Mono', monospace", resize: "none", boxSizing: "border-box", marginBottom: 8 }} />
+                <textarea aria-label="Paste JSON here..." value={importText} onChange={e => setImportText(e.target.value)} placeholder="Paste JSON here..." rows={2} style={{ width: "100%", background: "rgba(167,139,250,0.05)", border: `1px solid ${importStatus === "error" ? "#f472b6" : "#1f1f35"}`, borderRadius: 8, color: "#c4c2f0", padding: "10px", fontSize: 10, fontFamily: "'DM Mono', monospace", resize: "none", boxSizing: "border-box", marginBottom: 8 }} />
                 <button onClick={handleImport} disabled={!importText.trim()} style={{ width: "100%", padding: "9px", borderRadius: 8, fontSize: 12, cursor: importText.trim() ? "pointer" : "not-allowed", background: "none", border: "1px solid #1f1f35", color: importText.trim() ? "#c4c2f0" : "#2e2e4a", fontFamily: "'DM Sans', sans-serif", marginBottom: 14 }}>Restore from paste</button>
                 <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginBottom: 8 }}>Download blank templates</div>
                 <div style={{ display: "flex", gap: 8 }}>
@@ -11464,7 +11465,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               <div style={{ fontSize: 11.5, color: "#c4c2f0", lineHeight: 1.55, marginBottom: 10 }}>
                 Deletes {concerts.length} show{concerts.length === 1 ? '' : 's'}{photoCount > 0 ? `, ${photoCount} photo${photoCount === 1 ? '' : 's'}` : ''} and every setting. This cannot be undone — export first.
               </div>
-              <input
+              <input aria-label="type DELETE to confirm"
                 value={deleteConfirm}
                 onChange={e => setDeleteConfirm(e.target.value)}
                 placeholder="type DELETE to confirm"
@@ -11532,7 +11533,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                 </div>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 5 }}>Initials</div>
-                  <input
+                  <input aria-label="e.g. AF"
                     value={initialsInput}
                     onChange={e => setInitialsInput(e.target.value.toUpperCase().slice(0, 3))}
                     placeholder="e.g. AF"
@@ -11544,7 +11545,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               </div>
               <div style={{ marginBottom: 18 }}>
                 <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 5 }}>Name</div>
-                <input
+                <input aria-label="e.g. Annuh Floor"
                   value={local.userName || ""}
                   onChange={e => lUpdate("userName", e.target.value)}
                   placeholder="e.g. Annuh Floor"
@@ -12462,7 +12463,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         {/* Search + sort + filters */}
         {view === 'home' && (
           <div style={{ padding: '8px 16px 10px', display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input
+            <input aria-label="Search shows..."
               value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search shows..."
               style={{ flex: 1, minWidth: 0, background: '#0c0c14', border: '1px solid #1f1f35', borderRadius: 8, color: '#c4c2f0', padding: '7px 11px', fontFamily: "'DM Sans', sans-serif", fontSize: 13, boxSizing: 'border-box' }}

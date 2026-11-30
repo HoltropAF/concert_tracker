@@ -9305,6 +9305,9 @@ function SettingsSliderRow({ label, sub, value, min, max, onChange, isLast = fal
 // library, and mediocre icons read worse than none. Section-level anchoring
 // gets most of the visual benefit from the reference for a fraction of the cost.
 const SETTINGS_ICONS = {
+  star: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>,
+  calendar: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>,
+  palette: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.7 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15.5" cy="7.5" r="1"/></svg>,
   help: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>,
   online: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
   eye: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>,
@@ -9501,6 +9504,11 @@ const TagManager = ({ items, onRemove, input, onInput, onAdd, placeholder }) => 
 // * The XLSX library is imported lazily via loadXlsx() — it is large and most
 // * sessions never open import/export.
 function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveConcert, onSaveConcertQuiet = () => {}, onDeleteConcert, onSignOut, userEmail, librarySync, onNotify = () => {}, onThemePreview = () => {} }) {
+  // * While Settings is open its own update line is enough, so the floating update bar steps aside.
+  useEffect(() => {
+    document.body.dataset.settingsOpen = '1';
+    return () => { delete document.body.dataset.settingsOpen; };
+  }, []);
   const [exportData, setExportData] = useState(null);
   const [exportStatus, setExportStatus] = useState(null);
   const [importText, setImportText] = useState("");
@@ -10509,7 +10517,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         <>
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 4, padding: "0 2px" }}>
         <span style={{ fontSize: 10, color: unseenReleases.length > 0 ? "var(--accent)" : "#4a4870", fontFamily: "'DM Mono', monospace", flex: 1 }}>
-          {unseenReleases.length > 0 ? `Updated to v${APP_VERSION}` : `Installed · v${APP_VERSION}`}
+          {swUpdate.pending ? `Version ${APP_VERSION} · a newer one is ready` : unseenReleases.length > 0 ? `Updated to v${APP_VERSION}` : `Installed · v${APP_VERSION}`}
         </span>
         <button type="button" disabled={swUpdate.pending ? !swUpdate.apply : swUpdate.checking || !swUpdate.check} onClick={() => swUpdate.pending ? swUpdate.apply?.() : swUpdate.check?.()} style={{ background: 'none', border: 0, color: '#a78bfa', padding: '8px 2px', minHeight: 44, fontSize: 11, fontFamily: "'DM Mono', monospace", cursor: 'pointer', flexShrink: 0, opacity: swUpdate.checking ? 0.5 : 1 }}>
           {swUpdate.pending ? 'Update now' : swUpdate.checking ? 'Checking…' : 'Check updates'}
@@ -10528,7 +10536,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       </div>
 
       <div role="status" aria-live="polite" style={{ fontSize: 11, color: '#9491b8', margin: swUpdate.pending || swUpdate.checking || swUpdate.result || swUpdate.checkedAt ? '0 2px 12px' : 0, lineHeight: 1.5 }}>
-        {swUpdate.pending ? 'New version ready · save your edits before updating.' : swUpdate.checking ? 'Checking for updates…' : ({ current: 'You’re up to date.', offline: 'You’re offline. Try again when connected.', failed: 'Check failed. Please try again.', unsupported: 'Update checks aren’t available here yet.' }[swUpdate.result] || '')}
+        {swUpdate.pending ? 'Save any open edits first; updating reloads the app.' : swUpdate.checking ? 'Checking for updates…' : ({ current: 'You’re up to date.', offline: 'You’re offline. Try again when connected.', failed: 'Check failed. Please try again.', unsupported: 'Update checks aren’t available here yet.' }[swUpdate.result] || '')}
         {!swUpdate.pending && !swUpdate.checking && swUpdate.checkedAt && <span> · Checked {new Date(swUpdate.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
       </div>
         <SettingsSection title="Preferences" icon="sliders" compact>
@@ -10634,7 +10642,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       })()}
 
       {activeSettingsPage === 'logging' && <>
-        <Collapsible title="Show defaults" icon="sliders" defaultOpen={false} {...sec('g-app')}
+        <Collapsible title="Show defaults" icon="star" defaultOpen={false} {...sec('g-app')}
           subtitle={{ label: `${local.ratingSystem || 5} stars`, color: '#6b6a8f' }}>
           <div style={settingsCard}>
             <PreferenceBlock label="Rating system" sub="Existing ratings are converted automatically" value={String(local.ratingSystem || 5)} options={[{id:"5",label:"5 stars"},{id:"10",label:"10 stars"}]} onChange={handleRatingSystemChange} />
@@ -10651,7 +10659,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           </div>
         </Collapsible>
 
-        <Collapsible title="Notifications" icon="sliders" defaultOpen={false} {...sec('g-notifications')}>
+        <Collapsible title="Notifications" icon="bell" defaultOpen={false} {...sec('g-notifications')}>
           <div style={settingsCard}>
             <SettingsRow label="Today’s shows" sub="A bubble on show days. Opens only when you tap it."><SettingsToggle checked={local.notifyTodayShows !== false} onChange={v => lUpdate('notifyTodayShows', v)} /></SettingsRow>
             <SettingsRow label="Artist & member birthdays" sub="A bubble for birthdays saved on artist pages."><SettingsToggle checked={local.notifyBirthdays !== false} onChange={v => lUpdate('notifyBirthdays', v)} /></SettingsRow>
@@ -10659,7 +10667,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           </div>
         </Collapsible>
 
-        <Collapsible title="Show day" icon="sliders" defaultOpen={false} {...sec('g-show-day')}>
+        <Collapsible title="Show day" icon="calendar" defaultOpen={false} {...sec('g-show-day')}>
           <div style={settingsCard}>
             <div style={{padding:'12px 2px 3px',fontSize:13,fontWeight:600,color:'#e2e0ff'}}>Ready to go checklist</div>
             <div style={{padding:'0 2px 6px',fontSize:11,color:'#9491b8'}}>Choose the items shown on upcoming shows and the Today panel.</div>
@@ -10803,25 +10811,30 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           <>
             {/* Health line — tells you whether the page needs attention before you
                 open anything, which eight closed accordions never could. */}
-            {(totals.unsaved > 0 || totals.unused > 0 || totals.dupes > 0) ? (
+            {(totals.unsaved > 0 || totals.dupes > 0) ? (
               <div style={{ display: 'flex', gap: 9, alignItems: 'flex-start', background: '#1a1410', border: '1px solid #4a3a28', borderRadius: 10, padding: '11px 13px', marginBottom: 14 }}>
                 <span style={{ color: '#e0a35f', fontFamily: "'DM Mono', monospace", fontSize: 12, lineHeight: 1.4 }}>!</span>
                 <div style={{ fontSize: 11.5, color: '#e0a35f', lineHeight: 1.55 }}>
                   <b>{[
-                    totals.unsaved > 0 && `${totals.unsaved} unsaved`,
-                    totals.unused > 0 && `${totals.unused} unused`,
+                    totals.unsaved > 0 && `${totals.unsaved} ${totals.unsaved === 1 ? 'value is' : 'values are'} used in your shows but missing from your lists`,
                     totals.dupes > 0 && `${totals.dupes} possible duplicate${totals.dupes === 1 ? '' : 's'}`,
                   ].filter(Boolean).join(' · ')}</b>
-                  <br />Open a group below to sort them out.
+                  <br />Open the group marked below to add or merge them.
                 </div>
               </div>
             ) : null}
+            {/* Options no show uses yet are normal (most lists start with suggestions), so this is a quiet note, not a warning. */}
+            {totals.unused > 0 && (
+              <div style={{ fontSize: 11.5, color: '#9491b8', lineHeight: 1.55, margin: '0 2px 14px' }}>
+                {totals.unused} {totals.unused === 1 ? 'option' : 'options'} in your lists {totals.unused === 1 ? 'isn’t' : 'aren’t'} used by any show yet.
+              </div>
+            )}
 
             {GROUPS.map(g => {
               const gUnsaved = g.lists.reduce((n, l) => n + analysis[l.key].unsaved.length, 0);
               const gUnused = g.lists.reduce((n, l) => n + analysis[l.key].unused.length, 0);
               const gCount = g.lists.reduce((n, l) => n + l.items.length, 0);
-              const flag = gUnsaved > 0 ? { label: `${gUnsaved} unsaved`, color: '#e0a35f' }
+              const flag = gUnsaved > 0 ? { label: `${gUnsaved} to add`, color: '#e0a35f' }
                 : gUnused > 0 ? { label: `${gUnused} unused`, color: '#4a4870' }
                 : { label: String(gCount), color: '#6b6a8f' };
               return (
@@ -10994,7 +11007,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       </>}
 
       {activeSettingsPage === 'appearance' && <>
-        <Collapsible title="Theme & colors" icon="sliders" defaultOpen={false} {...sec('p-colors')}
+        <Collapsible title="Theme & colors" icon="palette" defaultOpen={false} {...sec('p-colors')}
           subtitle={{ label: local.lightMode ? 'Light' : 'Dark', color: '#6b6a8f' }}>
           <div style={settingsCard}>
           <PreferenceBlock

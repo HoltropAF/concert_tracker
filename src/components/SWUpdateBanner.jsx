@@ -36,7 +36,7 @@ export default function SWUpdateBanner() {
   if (!needRefresh || dismissed) return null
 
   return (
-    <div style={{
+    <div className="sw-update-banner" style={{
       position: 'fixed', bottom: 72, left: '50%', transform: 'translateX(-50%)',
       width: 'calc(100% - 32px)', maxWidth: 448,
       background: '#1a1a30', border: '1px solid #f87171', borderRadius: 12,

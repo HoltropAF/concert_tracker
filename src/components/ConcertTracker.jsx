@@ -109,13 +109,15 @@ function OnboardingTour({ step, setStep, onDismiss }) {
   const s = ONBOARDING_STEPS[step];
   const isLast = step === ONBOARDING_STEPS.length - 1;
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 600, background: 'rgba(6,6,12,0.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <div className="tab-fade-in" style={{ background: '#13131f', border: '1px solid #272544', borderRadius: 18, padding: '28px 24px', maxWidth: 340, width: '100%', textAlign: 'center', position: 'relative' }}>
-        <button onClick={onDismiss} style={{ position: 'absolute', top: 12, right: 14, background: 'none', border: 'none', color: '#4a4870', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>×</button>
-        <div style={{ fontSize: 40, marginBottom: 12 }}>{s.icon}</div>
-        <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 19, fontWeight: 800, color: '#e2e0ff', marginBottom: 8 }}>{s.title}</div>
-        <div style={{ fontSize: 13, color: '#9491b8', lineHeight: 1.6, marginBottom: 22 }}>{s.body}</div>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 22 }}>
+    // * A floating card above the bottom bar, not a full-screen overlay: the demo stays
+    // * visible and usable behind it, so the tour explains the app instead of hiding it.
+    <div role="dialog" aria-label="Welcome tour" style={{ position: 'fixed', left: '50%', bottom: 82, transform: 'translateX(-50%)', width: 'calc(100% - 32px)', maxWidth: 400, zIndex: 600 }}>
+      <div className="tab-fade-in" style={{ background: '#13131f', border: '1px solid #3a3466', borderRadius: 16, padding: '18px 18px 14px', textAlign: 'center', position: 'relative', boxShadow: '0 12px 36px rgba(0,0,0,0.6)' }}>
+        <button onClick={onDismiss} aria-label="Close tour" style={{ position: 'absolute', top: 6, right: 6, width: 36, height: 36, background: 'none', border: 'none', color: '#7a78a0', fontSize: 18, cursor: 'pointer', lineHeight: 1 }}>×</button>
+        <div aria-hidden="true" style={{ fontSize: 26, marginBottom: 6 }}>{s.icon}</div>
+        <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: '#e2e0ff', marginBottom: 6 }}>{s.title}</div>
+        <div style={{ fontSize: 13, color: '#9491b8', lineHeight: 1.55, marginBottom: 14 }}>{s.body}</div>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 14 }}>
           {ONBOARDING_STEPS.map((_, i) => (
             <div key={i} style={{ width: i === step ? 18 : 6, height: 6, borderRadius: 99, background: i === step ? 'var(--accent)' : '#2e2e4a', transition: 'width 0.25s ease' }} />
           ))}
@@ -128,7 +130,7 @@ function OnboardingTour({ step, setStep, onDismiss }) {
             {isLast ? "Let's go" : 'Next'}
           </button>
         </div>
-        {!isLast && <button onClick={onDismiss} style={{ marginTop: 14, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, fontFamily: "'DM Mono', monospace", cursor: 'pointer' }}>Skip tour</button>}
+        {!isLast && <button onClick={onDismiss} style={{ marginTop: 8, minHeight: 32, background: 'none', border: 'none', color: '#7a78a0', fontSize: 11, fontFamily: "'DM Mono', monospace", cursor: 'pointer' }}>Skip tour</button>}
       </div>
     </div>
   );
@@ -1138,7 +1140,7 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
       onChange(newActs);
       setUrlInput(''); setImportState('idle');
     } catch (e) {
-      setImportError('Something went wrong. Try again.'); setImportState('error');
+      setImportError(`Couldn't add the line-up${e?.message ? ` (${e.message})` : ''}. Check the festival's dates and try again, or add the acts by hand.`); setImportState('error');
     }
   };
 
@@ -2070,7 +2072,7 @@ function SetlistSection({ concert, settings, onSaveSetlist, overrideSongs = null
         <>
           {fetchState === 'error' && (
             <div style={{ marginBottom: 8, fontSize: 11, color: '#f472b6', fontFamily: "'DM Mono', monospace" }}>
-              {errorMsg[fetchError] || fetchError || 'Something went wrong.'}
+              {errorMsg[fetchError] || fetchError || "Couldn't fetch the setlist. Check the link and your connection, then try again."}
               <button onClick={() => setFetchState('idle')} style={{ marginLeft: 8, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer' }}>dismiss</button>
             </div>
           )}
@@ -10298,7 +10300,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       if (parsed.length === 0) { setImportStatus("error"); setImportMessage("The JSON is empty — no concerts to import."); return; }
       setImportText("");
       stageImport(parsed);
-    } catch { setImportStatus("error"); setImportMessage("Something went wrong during import. Try again."); }
+    } catch { setImportStatus("error"); setImportMessage("The JSON was read, but its concerts couldn't be prepared for import. Check that each item has at least an artist and a date."); }
   };
 
   const parseCSV = (text) => {
@@ -10356,7 +10358,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           if (!Array.isArray(parsed)) { setImportStatus("error"); setImportMessage("Expected a list of concerts (JSON array). Got a different format."); return; }
           stageImport(parsed);
         }
-      } catch { setImportStatus("error"); setImportMessage("Something went wrong reading the file. Try again."); }
+      } catch { setImportStatus("error"); setImportMessage("Couldn't read this file. Use an XLSX, CSV or JSON export, and check it isn't open or still downloading."); }
     };
     reader.readAsText(file);
     e.target.value = '';
@@ -10453,7 +10455,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         stageImport(parsed);
       } catch (err) {
         setImportStatus("error");
-        setImportMessage("Something went wrong reading the XLSX file. Try again.");
+        setImportMessage(`Couldn't read this XLSX file${err?.message ? ` (${err.message})` : ''}. Check it's a settracker export or has the columns from the import template.`);
       }
     };
     reader.readAsArrayBuffer(file);

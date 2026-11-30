@@ -43,7 +43,7 @@ class RootErrorBoundary extends Component {
     return (
       <div style={{ minHeight: '100vh', background: '#0c0c14', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: "'DM Sans', sans-serif" }}>
         <div style={{ maxWidth: 360, width: '100%', background: '#13131f', border: '1px solid #f472b6', borderRadius: 12, padding: 24, textAlign: 'center' }}>
-          <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 20, fontWeight: 800, color: '#e2e0ff', marginBottom: 10 }}>Something went wrong</div>
+          <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 20, fontWeight: 800, color: '#e2e0ff', marginBottom: 10 }}>settracker couldn't start</div>
           <div style={{ color: '#6b6a8f', fontSize: 12, lineHeight: 1.7, fontFamily: "'DM Mono', monospace", marginBottom: this.state.errorMessage ? 10 : 20 }}>
             The app failed to start. Reloading usually fixes it — or clear the cache for a guaranteed fresh start.
           </div>

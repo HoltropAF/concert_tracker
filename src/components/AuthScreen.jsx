@@ -235,6 +235,9 @@ export default function AuthScreen({ onSignIn, onGuest }) {
             >{icon}</a>
           ))}
           </div>
+          <a href="https://buymeacoffee.com/annuhfloor" target="_blank" rel="noopener noreferrer"
+            style={{ display: 'inline-block', marginTop: 14, fontSize: 12, color: '#fbbf24', fontFamily: "'DM Mono', monospace", textDecoration: 'none' }}
+          >Enjoying the app? Buy me a coffee →</a>
         </div>
 
       </div>

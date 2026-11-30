@@ -3,6 +3,11 @@
 A step-by-step guide to get settracker running on your phone and PC.
 No technical experience needed. Takes about 20–30 minutes.
 
+<p align="center">
+  settracker is free. If you enjoy it, a coffee keeps it going.<br><br>
+  <a href="https://buymeacoffee.com/annuhfloor"><img src="https://img.shields.io/badge/Buy_me_a_coffee-%E2%98%95-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
+</p>
+
 ---
 
 ## What you'll need

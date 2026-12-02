@@ -1,3 +1,4 @@
+import ModalOverlay from './ModalOverlay.jsx';
 import {apiFetch} from '../lib/api'
 import {pressable} from '../lib/pressable'
 import ShowSchedule from './ShowSchedule'
@@ -2987,7 +2988,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
             </Section>
           );
           return (
-            <div style={{ position: "fixed", inset: 0, background: "rgba(6,6,12,0.9)", zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onClick={() => setShowReceipt(false)}>
+            <ModalOverlay label="Show receipt" style={{ position: "fixed", inset: 0, background: "rgba(6,6,12,0.9)", zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onDismiss={() => setShowReceipt(false)}>
               <div onClick={e => e.stopPropagation()} style={{ maxWidth: 360, width: "100%", maxHeight: "calc(100dvh - 48px)", overflowY: "auto" }}>
                 <label style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,padding:'4px 0 12px',color:'#c4c2f0',fontSize:13}}>Image colours<select aria-label="Image colours" value={receiptColour} onChange={e=>setReceiptColour(e.target.value)} style={{background:'#13131f',color:'#a78bfa',border:'1px solid #2e2e50',borderRadius:8,padding:8,fontSize:16}}><option value="light">Light</option><option value="dark">Dark</option><option value="purple">Purple</option><option value="blue">Blue</option></select></label>
                 <details style={{background:'#13131f',border:'1px solid #2e2e50',borderRadius:12,marginBottom:12,color:'#c4c2f0'}}>
@@ -3024,7 +3025,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                   <button onClick={handleCopyImage} style={{ flex: 1, background: "rgba(244,241,232,0.15)", border: "1px solid rgba(244,241,232,0.3)", color: "#f4f1e8", borderRadius: 8, padding: "8px 0", fontSize: 11, fontFamily: "'DM Mono', monospace", cursor: "pointer" }}>Copy as image</button>
                 </div>
               </div>
-            </div>
+            </ModalOverlay>
           );
         })()}
       </div>
@@ -5997,19 +5998,19 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
           </div>
         )}
         {showAddFriendForm && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onClick={() => setShowAddFriendForm(false)}>
+          <ModalOverlay label="Add a friend" style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onDismiss={() => setShowAddFriendForm(false)}>
             <div style={{ width: '100%', background: '#13131f', borderRadius: '16px 16px 0 0', padding: '20px 20px 40px', boxSizing: 'border-box' }} onClick={e => e.stopPropagation()}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: '#e2e0ff' }}>Add a friend</div>
-                <button onClick={() => setShowAddFriendForm(false)} style={{ background: 'none', border: 'none', color: '#6b6a8f', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
+                <button onClick={() => setShowAddFriendForm(false)} aria-label="Close dialog" style={{ background: 'none', border: 'none', color: '#6b6a8f', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
               </div>
               <div style={{ marginBottom: 14 }}>
                 <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>Name</div>
-                <input aria-label="e.g. Sophie"
+                <input aria-label="Name"
                   value={addFriendInput}
                   onChange={e => setAddFriendInput(e.target.value)}
                   placeholder="e.g. Sophie"
-                  autoFocus
+                  data-initial-focus
                   style={{ width: '100%', boxSizing: 'border-box', background: '#0c0c14', border: '1px solid #2e2e50', borderRadius: 8, color: '#c4c2f0', padding: '9px 12px', fontFamily: "'DM Sans', sans-serif", fontSize: 13 }}
                 />
               </div>
@@ -6024,7 +6025,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                 Add
               </button>
             </div>
-          </div>
+          </ModalOverlay>
         )}
       </div>
 
@@ -8380,11 +8381,11 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
 
       {/* Add a "want to visit" venue */}
       {showAddVenueForm && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onClick={() => setShowAddVenueForm(false)}>
+        <ModalOverlay label="Venue you want to visit" style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onDismiss={() => setShowAddVenueForm(false)}>
           <div style={{ width: '100%', background: '#13131f', borderRadius: '16px 16px 0 0', padding: '20px 20px 40px', boxSizing: 'border-box' }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: '#e2e0ff' }}>Venue you want to visit</div>
-              <button onClick={() => setShowAddVenueForm(false)} style={{ background: 'none', border: 'none', color: '#6b6a8f', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
+              <button onClick={() => setShowAddVenueForm(false)} aria-label="Close dialog" style={{ background: 'none', border: 'none', color: '#6b6a8f', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
             </div>
             <div style={{ fontSize: 11, color: '#6b6a8f', marginBottom: 16, lineHeight: 1.5 }}>
               Name and city are needed to place it correctly on the map — a venue name alone is often ambiguous. Everything else (website, parking, transit, tags) can be added later from its own page.
@@ -8397,6 +8398,8 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
               <div key={key} style={{ marginBottom: 14 }}>
                 <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>{label}{required && <span style={{ color: '#a78bfa' }}> *</span>}</div>
                 <input
+                  data-initial-focus={key === 'name' ? true : undefined}
+                  aria-label={label}
                   value={addVenueInput[key]}
                   onChange={e => { setAddVenueInput(p => ({ ...p, [key]: e.target.value })); setAddVenueError(null); }}
                   placeholder={placeholder}
@@ -8441,7 +8444,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
               </button>
             )}
           </div>
-        </div>
+        </ModalOverlay>
       )}
       {/* Search + sort */}
       <div style={{ padding: '8px 16px 12px', display: 'flex', gap: 8, alignItems: 'center' }}>

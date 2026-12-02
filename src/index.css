@@ -13,6 +13,7 @@ html, body, #root {
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
   --accent: #a78bfa;
+  --text-muted: #a19fbe;
   /* The app is drawn dark and light mode inverts it with a filter, so native controls
      (checkboxes, file pickers, date pickers) must render dark too or they invert to black. */
   color-scheme: dark;
@@ -158,8 +159,9 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
     transform: translateX(-50%);
   }
 
-  button {
-    transition: none;
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
   }
 
   button:active {
@@ -169,4 +171,10 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
   .nav-loading-bar {
     width: 100%;
   }
+}
+
+.show-editor :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 1rem !important;
 }

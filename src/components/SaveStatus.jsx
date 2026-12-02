@@ -14,7 +14,7 @@ export default function SaveStatus({status,onRetry,sync}) {
   const syncLabel = !sync?.online
     ? pending ? `Offline · ${count} saved here` : 'Offline'
     : !sync.connected ? 'Reconnecting · library saved here'
-    : sync.error ? pending ? `${count} waiting to sync` : 'Library couldn’t refresh'
+    : sync.error ? pending ? `${count} saved here · sync needs attention` : 'Library couldn’t refresh'
     : `Syncing ${count}…`
   if (!visiblePending && !status.failed && savedVersion === dismissed && !showSync) return null
   return <div role={status.failed ? 'alert' : 'status'} aria-live="polite" style={{position:'fixed',bottom:'calc(76px + env(safe-area-inset-bottom, 0px))',left:'max(12px, calc((100vw - 480px) / 2 + 12px))',zIndex:500,padding:'8px 12px',borderRadius:10,background:'#13131f',color:status.failed?'#fda4af':'#c4c2f0',border:'1px solid #3d3564',fontSize:12,maxWidth:240}}>

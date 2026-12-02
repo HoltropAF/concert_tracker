@@ -11,6 +11,6 @@ export default function ConcertEditorTabs({ value, onChange, festival = false, u
       e.preventDefault()
       const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length-1 : (index + (e.key === 'ArrowRight' ? 1 : tabs.length-1)) % tabs.length
       onChange(tabs[next][0]); document.getElementById(`${id}-${tabs[next][0]}`)?.focus()
-    }} style={{ flex: 1, minWidth: 0, minHeight: 46, border: 0, borderBottom: `2px solid ${value === key ? '#a78bfa' : 'transparent'}`, background: 'none', color: value === key ? '#c4b5fd' : '#aaa3bc', fontSize: upcoming ? 12 : 13, padding: '0 3px', cursor: 'pointer' }}>{title}</button>)}
+    }} style={{ flex: 1, minWidth: 0, minHeight: 46, border: 0, borderBottom: `2px solid ${value === key ? '#a78bfa' : 'transparent'}`, background: 'none', color: value === key ? '#c4b5fd' : '#aaa3bc', fontSize: upcoming ? '0.75rem' : '0.8125rem', overflowWrap: 'anywhere', padding: '4px 3px', cursor: 'pointer' }}>{title}</button>)}
   </div>
 }

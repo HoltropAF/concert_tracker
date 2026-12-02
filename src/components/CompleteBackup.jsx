@@ -34,7 +34,8 @@ export default function CompleteBackup({concerts,settings,onSaveConcert,onUpdate
   }
   const restore = () => run(async()=>{
     const result = await restoreCompleteBackup({backup:pending,currentSettings:settings,uploadPhoto:uploadBackupPhoto,saveConcert:onSaveConcert,saveSettings:onUpdateAll,onProgress:setMessage})
-    setPending(null); setMessage(`Restored ${result.saved} concerts, settings and ${result.photos} ${result.photos === 1 ? 'photo' : 'photos'}.`)
+    const syncNote = result.cloudSyncQueued ? ' Check sync status for changes saved to this device.' : ''
+    setPending(null); setMessage(`Restored ${result.saved} concerts, settings and ${result.photos} ${result.photos === 1 ? 'photo' : 'photos'}.${syncNote}`)
   })
   // Styled like the Export and Import blocks below it in Settings → Offline & data.
   const mono = "'DM Mono', monospace"

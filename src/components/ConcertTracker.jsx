@@ -10258,22 +10258,25 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
     const existingById = new Map(concerts.map(c => [c.id, c]));
     const toWrite = valid.filter(c => !existingById.has(c.id) || (mode !== 'merge' && hasImportChanges(existingById.get(c.id), c)));
     let failed = 0;
+    let queued = 0;
     for (const c of toWrite) {
       const result = await onSaveConcert(c);
       if (result?.error) failed++;
+      else if (result?.queued) queued++;
     }
     const imported = toWrite.length - failed;
     const keptMine = valid.length - toWrite.length;
     setImportReport({ total: rows.length, imported, skipped: skipped + keptMine, failed });
+    const syncNote = queued ? ' Changes were saved to this device. Check sync status for your account.' : '';
     if (failed > 0) {
       setImportStatus("error");
-      setImportMessage(`Imported ${imported}, skipped ${skipped}, failed ${failed}.`);
+      setImportMessage(`Imported ${imported}, skipped ${skipped + keptMine}, failed ${failed}.${syncNote}`);
       onNotify('Import finished with errors', 'error');
       return;
     }
     setImportStatus("success");
-    setImportMessage(`Imported ${imported} concert${imported !== 1 ? 's' : ''}${skipped > 0 ? ` (${skipped} skipped)` : ''}.`);
-    onNotify('Import finished');
+    setImportMessage(`Imported ${imported} concert${imported !== 1 ? 's' : ''}${skipped > 0 ? ` (${skipped} skipped)` : ''}.${syncNote}`);
+    onNotify(queued ? 'Import saved to this device' : 'Import finished');
   };
 
   const handleImport = async () => {

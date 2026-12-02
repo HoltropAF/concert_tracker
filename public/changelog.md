@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.44 — 2 December 2026
+- Give the Settings creator credit a centered signature and place the support link after the social links.
+
 ## 1.1.43 — 2 December 2026
 - Add Buy Me a Coffee under the creator credit in Settings.
 

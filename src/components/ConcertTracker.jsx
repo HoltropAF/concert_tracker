@@ -368,7 +368,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.43'
+const APP_VERSION = '1.1.44'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -10588,10 +10588,10 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
             </SettingsSection>
 
             {/* Social links — quiet footer credit instead of its own card */}
-            <div style={{ textAlign: "center", padding: "10px 0 4px", fontSize: 9.5, color: "#4a4870", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
-              <div>Built by <span style={{ color: "#6b6a8f" }}>@annuhfloor</span></div>
-              <div><a href="https://buymeacoffee.com/annuhfloor" target="_blank" rel="noopener noreferrer" style={{ color: "#a78bfa", textDecoration: "none" }}>Buy Me a Coffee</a></div>
-              <div style={{ whiteSpace: "nowrap" }}>
+            <div style={{ textAlign: "center", padding: "10px 0 4px", fontSize: 9.5, color: "#a19fbe", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
+              <div>Built by</div>
+              <div style={{ color: "#e2e0ff", fontFamily: "Georgia, serif", fontSize: "1.45rem", lineHeight: 1.15, margin: "4px 0 8px" }}>AnnuhFloor</div>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 5px" }}>
                 {socialLinks.map(({ href, label }, i) => (
                   <span key={label}>
                     <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: "#a78bfa", textDecoration: "none" }}>{label}</a>
@@ -10599,6 +10599,10 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                   </span>
                 ))}
               </div>
+              <p style={{ margin: "9px 0 0", font: "0.83rem/1.6 Georgia, serif" }}>
+                Thanks for keeping the good nights.<br />
+                <a href="https://buymeacoffee.com/annuhfloor" target="_blank" rel="noopener noreferrer" style={{ color: "#b8a1fa", textDecoration: "none" }}>Buy me a coffee</a>
+              </p>
             </div>
 
         </div>

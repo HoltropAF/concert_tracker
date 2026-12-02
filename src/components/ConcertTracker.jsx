@@ -50,7 +50,7 @@ import { withCriedTag } from '../lib/criedTag'
 // ! Persistence is never done here. Every mutation goes through the onSaveConcert /
 // ! onUpdateSetting props supplied by App, which are backed either by Supabase
 // ! (useSupabase.js) or by localStorage (guest mode).
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo, useLayoutEffect } from 'react'
 import ConcertEditorTabs, { editorSectionTab } from './ConcertEditorTabs'
 import { isSectionRow, isSectionEnd, SECTION_END, locationNoteRange, setLocationNoteEnd, normalizeSetlistRows, setlistSongs, moveSetlistRow, placeLegacyGuests, songGuestNames, uniqueGuestNames, filterSetlistPerformers, receiptSetlistRows } from '../lib/setlistRows'
 import { uploadConcertPhoto, deleteConcertPhoto, getPhotoUrl, uploadArtistPhoto, deleteArtistPhoto, listUserPhotos, deletePhotos, readOfflinePhoto } from '../lib/photos'
@@ -964,11 +964,11 @@ function ChartToggle({ options, value, onChange, color = "#a78bfa" }) {
 function SaveTagPrompt({ value, label, onConfirm, onDismiss }) {
   if (!value || !value.trim()) return null;
   return (
-    <div style={{
+    <ModalOverlay label={`Save to your ${label}?`} onDismiss={onDismiss} style={{
       position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 400,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-    }} onClick={onDismiss}>
-      <div onClick={e => e.stopPropagation()} style={{
+    }}>
+      <div style={{
         background: "#13131f", border: "1px solid #2e2e50", borderRadius: 14,
         padding: "20px 18px", maxWidth: 320, width: "100%", textAlign: "center"
       }}>
@@ -979,11 +979,11 @@ function SaveTagPrompt({ value, label, onConfirm, onDismiss }) {
           You'll be able to pick it from the list next time.
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button onClick={onDismiss} style={{ flex: 1, padding: "10px", borderRadius: 9, background: "none", border: "1px solid #2e2e50", color: 'var(--text-muted)', fontSize: 13, cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>Just this once</button>
+          <button data-initial-focus onClick={onDismiss} style={{ flex: 1, padding: "10px", borderRadius: 9, background: "none", border: "1px solid #2e2e50", color: 'var(--text-muted)', fontSize: 13, cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>Just this once</button>
           <button onClick={onConfirm} style={{ flex: 1, padding: "10px", borderRadius: 9, background: "#a78bfa", border: "1px solid #a78bfa", color: "#0c0c14", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>Save it</button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }
 
@@ -994,10 +994,18 @@ function SaveTagPrompt({ value, label, onConfirm, onDismiss }) {
 function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
   const [adding, setAdding] = useState(false);
   const [value, setValue] = useState('');
+  const triggerRef = useRef(null);
+  const shouldRestoreFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!adding && shouldRestoreFocus.current) {
+      shouldRestoreFocus.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [adding]);
 
   if (!adding) {
     return (
-      <button onClick={() => setAdding(true)} style={{
+      <button ref={triggerRef} onClick={() => setAdding(true)} style={{
         padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer',
         background: 'none', color: accentColor, border: `1px dashed ${accentColor}66`, fontWeight: 600
       }}>+ Add new</button>
@@ -1006,6 +1014,7 @@ function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
 
   const submit = () => {
     const v = value.trim();
+    shouldRestoreFocus.current = true;
     if (v) onAdd(v);
     setValue('');
     setAdding(false);
@@ -1015,7 +1024,10 @@ function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
       <input aria-label="New…"
         autoFocus value={value} onChange={e => setValue(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') { setValue(''); setAdding(false); } }}
+        onKeyDown={e => {
+          if (e.key === 'Enter') { e.preventDefault(); submit(); }
+          if (e.key === 'Escape') { e.preventDefault(); shouldRestoreFocus.current = true; setValue(''); setAdding(false); }
+        }}
         onBlur={() => { if (!value.trim()) setAdding(false); }}
         placeholder="New…" style={{
           width: 90, padding: '4px 8px', borderRadius: 99, fontSize: 12,
@@ -1023,7 +1035,7 @@ function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
           fontFamily: "'DM Mono', monospace"
         }}
       />
-      <button onClick={submit} style={{ background: 'none', border: 'none', color: accentColor, fontSize: 14, cursor: 'pointer', padding: '0 2px' }}>✓</button>
+      <button onClick={submit} aria-label="Apply new value" style={{ background: 'none', border: 'none', color: accentColor, fontSize: 14, cursor: 'pointer', padding: '0 2px' }}>✓</button>
     </div>
   );
 }
@@ -3409,7 +3421,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                 </div>
                 <div style={labelStyle}>Add-ons</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
-                  {(settings.ticketAddons || ['Barricade','VIP','Soundcheck','Hi-touch','Send-off','Early entry']).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
+                  {(settings.ticketAddons || ['Barricade','VIP','Soundcheck','Hi-touch','Send-off','Early entry']).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : 'var(--text-muted)', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
                 </div>
               </>
             )}
@@ -8796,7 +8808,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: "'Syne', sans-serif", fontSize: '1rem', overflowWrap: 'anywhere', fontWeight: 800, color: form.type === 'festival' ? '#f472b6' : '#e2e0ff' }}>{form.type === 'festival' ? 'Add festival' : 'Add concert'}</div>
           </div>
-          {!showChoices && <button onClick={handleSave} disabled={photoBusy} style={{ background: '#a78bfa', border: '1px solid #a78bfa', color: '#0c0c14', borderRadius: 8, padding: '7px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>Save</button>}
+          {!showChoices && <button onClick={handleSave} disabled={photoBusy} style={{ background: 'var(--accent-strong)', border: '1px solid var(--accent-strong)', color: '#0c0c14', borderRadius: 8, padding: '7px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>Save</button>}
         </div>
         {!showChoices && <div style={{ margin: '12px 20px 0', padding: '8px 11px', borderRadius: 9, background: '#211b33', border: '1px solid #51416e', display: 'flex', alignItems: 'center', gap: 8, color: '#cbb8ff', fontSize: 12, flexShrink: 0 }}>
           <span aria-hidden="true">✓</span>
@@ -12273,7 +12285,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     <button key={id} aria-current={active ? 'page' : undefined} onClick={onClick} style={{
       flex: 1, background: 'none', border: 'none', cursor: 'pointer',
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-      minHeight: 44, minWidth: 0, padding: '8px 2px', color: active ? 'var(--accent)' : '#aaa8c7',
+      minHeight: 44, minWidth: 0, padding: '8px 2px', color: active ? 'var(--accent-strong)' : '#aaa8c7',
     }}>
       <span style={{ fontSize: 18, lineHeight: 1 }}>{icon}</span>
       <span style={{ fontSize: '0.6875rem', fontFamily: "'DM Mono', monospace", overflowWrap: 'anywhere', maxWidth: '100%', fontWeight: active ? 700 : 400 }}>{label}</span>
@@ -12400,7 +12412,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
             {allPast.filter(c => c.type !== 'festival').length} concerts · {allPast.filter(c => c.type === 'festival').length} festivals · {combinedShows.filter(c => !isWish(c) && !isPastDate(c.date)).length} upcoming
             </div>
           )}
-          {isSummaryHeader && <button type="button" onClick={() => setAddFlowStep('type')} style={{ gridColumn: '1 / -1', justifySelf: 'center', minHeight: 44, padding: '6px 15px', marginTop: 8, borderRadius: 9, border: 0, background: 'var(--accent)', color: '#0c0c14', cursor: 'pointer', fontWeight: 700 }}>Add show</button>}
+          {isSummaryHeader && <button type="button" onClick={() => setAddFlowStep('type')} style={{ gridColumn: '1 / -1', justifySelf: 'center', minHeight: 44, padding: '6px 15px', marginTop: 8, borderRadius: 9, border: 0, background: 'var(--accent-strong)', color: '#0c0c14', cursor: 'pointer', fontWeight: 700 }}>Add show</button>}
         </div>
 
       </div>

@@ -13,6 +13,7 @@ html, body, #root {
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
   --accent: #a78bfa;
+  --accent-strong: #b8a1fa;
   --text-muted: #a19fbe;
   /* The app is drawn dark and light mode inverts it with a filter, so native controls
      (checkboxes, file pickers, date pickers) must render dark too or they invert to black. */

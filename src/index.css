@@ -145,8 +145,25 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
   }
 
   .skeleton,
-  .nav-loading-bar {
+  .nav-loading-bar,
+  .slide-in-detail,
+  .slide-out-detail,
+  .tab-fade-in,
+  .stagger-list > *,
+  .toast-bounce-in {
     animation: none;
+  }
+
+  .toast-bounce-in {
+    transform: translateX(-50%);
+  }
+
+  button {
+    transition: none;
+  }
+
+  button:active {
+    transform: none;
   }
 
   .nav-loading-bar {

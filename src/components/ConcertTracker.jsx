@@ -4180,7 +4180,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                 {pills.map(({ id, label }) => {
                   const active = summaryYear === id && !summaryFavOnly;
                   return (
-                    <button key={id} onClick={() => { if (summaryFavOnly) setSummaryFavOnly(false); onUpdateSetting('summaryYear', id); }} style={{
+                    <button key={id} aria-pressed={active} onClick={() => { if (summaryFavOnly) setSummaryFavOnly(false); onUpdateSetting('summaryYear', id); }} style={{
                       background: active ? "#a78bfa" : "none",
                       border: `1px solid ${active ? "#a78bfa" : "#1f1f35"}`,
                       borderRadius: 99, cursor: "pointer", padding: "3px 8px", flexShrink: 0,
@@ -4207,12 +4207,12 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                     {olderYears.map(y => <option key={y} value={y}>{y}</option>)}
                   </select>
                 )}
-                <button onClick={() => { setSummaryFavOnly(f => { if (!f) onUpdateSetting('summaryYear', 'all'); return !f; }); }} style={{
+                <button type="button" aria-pressed={summaryFavOnly} aria-label="All-time favorites" title="All-time favorites" onClick={() => { setSummaryFavOnly(f => { if (!f) onUpdateSetting('summaryYear', 'all'); return !f; }); }} style={{
                   background: summaryFavOnly ? "#facc15" : "none",
                   border: `1px solid ${summaryFavOnly ? "#facc15" : "#1f1f35"}`,
                   borderRadius: 99, cursor: "pointer", padding: "3px 8px", flexShrink: 0,
                   fontSize: 11, fontFamily: "'DM Mono', monospace",
-                  color: summaryFavOnly ? "#0c0c14" : "#4a4870",
+                  color: summaryFavOnly ? "#0c0c14" : "#aaa8c7",
                   fontWeight: summaryFavOnly ? 700 : 400,
                 }}>ATF</button>
               </div>
@@ -4484,7 +4484,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
               <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "14px", marginBottom: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                   <div style={{ fontSize: 10, color: "#facc15", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em" }}>★ Your all-time faves</div>
-                  <button onClick={() => setEditingFaveOrder(v => !v)} title="Reorder" style={{ background: "none", border: "none", color: editingFaveOrder ? "#facc15" : "#4a4870", cursor: "pointer", fontSize: 13, padding: 0 }}>✎</button>
+                  <button onClick={() => setEditingFaveOrder(v => !v)} aria-label="Reorder favorite shows" aria-pressed={editingFaveOrder} title="Reorder favorite shows" style={{ background: "none", border: "none", color: editingFaveOrder ? "#facc15" : "#4a4870", cursor: "pointer", fontSize: 13, padding: 0 }}>✎</button>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: `repeat(${criedCount > 0 ? 3 : 2}, 1fr)`, gap: 6, marginBottom: 12 }}>
                   <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#facc15" }}>{faves.length}</div><div style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>shows</div></div>
@@ -4506,8 +4506,8 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                     </button>
                     {editingFaveOrder && (
                       <div style={{ display: "flex", flexDirection: "column", gap: 2, flexShrink: 0 }}>
-                        <button onClick={() => moveFave(i, -1)} disabled={i === 0} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 6, color: i === 0 ? "#2e2e4a" : "#facc15", fontSize: 10, padding: "2px 8px", cursor: i === 0 ? "default" : "pointer", lineHeight: 1.4 }}>▲</button>
-                        <button onClick={() => moveFave(i, 1)} disabled={i === faves.length - 1} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 6, color: i === faves.length - 1 ? "#2e2e4a" : "#facc15", fontSize: 10, padding: "2px 8px", cursor: i === faves.length - 1 ? "default" : "pointer", lineHeight: 1.4 }}>▼</button>
+                        <button onClick={() => moveFave(i, -1)} aria-label={'Move ' + c.artist + ' up'} disabled={i === 0} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 6, color: i === 0 ? "#2e2e4a" : "#facc15", fontSize: 10, padding: "2px 8px", cursor: i === 0 ? "default" : "pointer", lineHeight: 1.4 }}>▲</button>
+                        <button onClick={() => moveFave(i, 1)} aria-label={'Move ' + c.artist + ' down'} disabled={i === faves.length - 1} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 6, color: i === faves.length - 1 ? "#2e2e4a" : "#facc15", fontSize: 10, padding: "2px 8px", cursor: i === faves.length - 1 ? "default" : "pointer", lineHeight: 1.4 }}>▼</button>
                       </div>
                     )}
                   </div>
@@ -12266,10 +12266,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     <button key={id} aria-current={active ? 'page' : undefined} onClick={onClick} style={{
       flex: 1, background: 'none', border: 'none', cursor: 'pointer',
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-      padding: '8px 0', color: active ? 'var(--accent)' : '#9290b2',
+      minHeight: 44, minWidth: 0, padding: '8px 2px', color: active ? 'var(--accent)' : '#aaa8c7',
     }}>
       <span style={{ fontSize: 18, lineHeight: 1 }}>{icon}</span>
-      <span style={{ fontSize: 10, fontFamily: "'DM Mono', monospace", letterSpacing: '0.05em', fontWeight: active ? 700 : 400 }}>{label}</span>
+      <span style={{ fontSize: '0.6875rem', fontFamily: "'DM Mono', monospace", overflowWrap: 'anywhere', maxWidth: '100%', fontWeight: active ? 700 : 400 }}>{label}</span>
       {active && <div style={{ width: 16, height: 2, borderRadius: 1, background: 'var(--accent)', marginTop: 1 }} />}
     </button>
   )

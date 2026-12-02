@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://settracker-theta.vercel.app/"><img src="https://img.shields.io/badge/try_the-live_demo-a78bfa?style=for-the-badge&labelColor=0c0c14" alt="Try the live demo"></a>
+  <a href="https://buymeacoffee.com/annuhfloor"><img src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
   <a href="https://github.com/HoltropAF/concert_tracker/wiki"><img src="https://img.shields.io/badge/read_the-wiki-a78bfa?style=for-the-badge&labelColor=0c0c14" alt="Read the wiki"></a>
   <a href="https://github.com/HoltropAF/concert_tracker/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/HoltropAF/concert_tracker/check.yml?style=for-the-badge&label=tests&labelColor=0c0c14" alt="Test status"></a>
 </p>
@@ -60,3 +61,7 @@ Found a bug or have an idea? [Open an issue](https://github.com/HoltropAF/concer
   Built by <a href="https://www.threads.com/@annuhfloor">@annuhfloor</a> with React, Vite, Supabase and Vercel.<br>
   Setlists from <a href="https://www.setlist.fm">setlist.fm</a>, maps from <a href="https://www.openstreetmap.org">OpenStreetMap</a>.
 </p>
+
+## Maintainer quickstart
+
+[Local setup and release checks](docs/maintainer-quickstart.md)

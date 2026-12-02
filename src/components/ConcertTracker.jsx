@@ -12216,10 +12216,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const defaultSortId = settings.defaultSort || 'newest'
 
   const TabBtn = ({ id, icon, label }) => (
-    <button onClick={() => { if (id === 'stats' && view === 'stats' && statsTab === 'charts') { setStatsTab('summary'); } else { setView(id); } }} style={{
+    <button aria-current={view === id ? 'page' : undefined} onClick={() => { if (id === 'stats' && view === 'stats' && statsTab === 'charts') { setStatsTab('summary'); } else { setView(id); } }} style={{
       flex: 1, background: 'none', border: 'none', cursor: 'pointer',
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-      padding: '8px 0', color: view === id ? '#a78bfa' : '#5a5880',
+      padding: '8px 0', color: view === id ? '#a78bfa' : '#9290b2',
     }}>
       <span style={{ fontSize: 18, lineHeight: 1 }}>{icon}</span>
       <span style={{ fontSize: 10, fontFamily: "'DM Mono', monospace", letterSpacing: '0.05em', fontWeight: view === id ? 700 : 400 }}>{label}</span>

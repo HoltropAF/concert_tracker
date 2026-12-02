@@ -12275,10 +12275,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const isShowsActive = showsGroup.includes(view)
 
   const navBtn = (id, icon, label, active, onClick) => (
-    <button key={id} onClick={onClick} style={{
+    <button key={id} aria-current={active ? 'page' : undefined} onClick={onClick} style={{
       flex: 1, background: 'none', border: 'none', cursor: 'pointer',
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-      padding: '8px 0', color: active ? 'var(--accent)' : '#5a5880',
+      padding: '8px 0', color: active ? 'var(--accent)' : '#9290b2',
     }}>
       <span style={{ fontSize: 18, lineHeight: 1 }}>{icon}</span>
       <span style={{ fontSize: 10, fontFamily: "'DM Mono', monospace", letterSpacing: '0.05em', fontWeight: active ? 700 : 400 }}>{label}</span>
@@ -12293,13 +12293,13 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const ICON_FRIENDS = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
 
   const BottomNav = () => (
-    <div data-bottom-nav="" style={{ flexShrink: 0, background: '#0c0c14', borderTop: '1px solid #0d1a14', display: 'flex', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+    <nav aria-label="Main navigation" data-bottom-nav="" style={{ flexShrink: 0, background: '#0c0c14', borderTop: '1px solid #0d1a14', display: 'flex', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
       {navBtn('shows', ICON_SHOWS, 'Shows', view === 'home', () => setView('home'))}
       {navBtn('artists', ICON_ARTISTS, 'Artists', view === 'artists', () => setView('artists'))}
       {navBtn('songs', ICON_SONGS, 'Songs', view === 'songs', () => setView('songs'))}
       {navBtn('venues', ICON_VENUES, 'Venues', view === 'venues', () => setView('venues'))}
       {navBtn('friends', ICON_FRIENDS, 'Friends', view === 'stats' && statsTab === 'friends', () => { setView('stats'); setStatsTab('friends'); })}
-    </div>
+    </nav>
   )
 
   if (addFlowStep) return (

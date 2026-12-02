@@ -1,3 +1,5 @@
+import FavoritesTimeline from './FavoritesTimeline.jsx';
+import ModalOverlay from './ModalOverlay.jsx';
 import {apiFetch} from '../lib/api'
 import {pressable} from '../lib/pressable'
 import ShowSchedule from './ShowSchedule'
@@ -48,7 +50,7 @@ import { withCriedTag } from '../lib/criedTag'
 // ! Persistence is never done here. Every mutation goes through the onSaveConcert /
 // ! onUpdateSetting props supplied by App, which are backed either by Supabase
 // ! (useSupabase.js) or by localStorage (guest mode).
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo, useLayoutEffect } from 'react'
 import ConcertEditorTabs, { editorSectionTab } from './ConcertEditorTabs'
 import { isSectionRow, isSectionEnd, SECTION_END, locationNoteRange, setLocationNoteEnd, normalizeSetlistRows, setlistSongs, moveSetlistRow, placeLegacyGuests, songGuestNames, uniqueGuestNames, filterSetlistPerformers, receiptSetlistRows } from '../lib/setlistRows'
 import { uploadConcertPhoto, deleteConcertPhoto, getPhotoUrl, uploadArtistPhoto, deleteArtistPhoto, listUserPhotos, deletePhotos, readOfflinePhoto } from '../lib/photos'
@@ -86,6 +88,12 @@ function useExitingValue(value, duration = 280) {
       setDisplay(value);
       setExiting(false);
     } else if (prevRef.current) {
+      prevRef.current = value;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setDisplay(null);
+        setExiting(false);
+        return;
+      }
       setExiting(true);
       const t = setTimeout(() => { setDisplay(null); setExiting(false); }, duration);
       return () => clearTimeout(t);
@@ -124,7 +132,7 @@ function OnboardingTour({ step, setStep, onDismiss }) {
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           {step > 0 && (
-            <button onClick={() => setStep(s => s - 1)} style={{ flex: 1, background: 'none', border: '1px solid #2e2e50', borderRadius: 10, color: '#6b6a8f', padding: '11px', fontSize: 13, fontFamily: "'DM Mono', monospace", cursor: 'pointer' }}>Back</button>
+            <button onClick={() => setStep(s => s - 1)} style={{ flex: 1, background: 'none', border: '1px solid #2e2e50', borderRadius: 10, color: 'var(--text-muted)', padding: '11px', fontSize: 13, fontFamily: "'DM Mono', monospace", cursor: 'pointer' }}>Back</button>
           )}
           <button onClick={() => isLast ? onDismiss() : setStep(s => s + 1)} style={{ flex: 2, background: 'var(--accent)', border: 'none', borderRadius: 10, color: '#0c0c14', padding: '11px', fontSize: 13, fontWeight: 700, fontFamily: "'DM Sans', sans-serif", cursor: 'pointer' }}>
             {isLast ? "Let's go" : 'Next'}
@@ -161,7 +169,7 @@ function Confetti({ onDone }) {
     size: 6 + Math.random() * 5,
   })), []);
   return (
-    <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 500, overflow: 'hidden' }}>
+    <div className="milestone-confetti" aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 500, overflow: 'hidden' }}>
       {pieces.map(p => (
         <div key={p.id} style={{
           position: 'absolute', top: -20, left: `${p.left}%`, width: p.size, height: p.size * 0.6,
@@ -313,9 +321,9 @@ function PhotoAdjust({ path, pos, onChange }) {
         <div style={{ position: 'absolute', top: 8, left: 8, fontSize: 9, color: '#e2e0ff', background: '#0c0c14aa', padding: '3px 8px', borderRadius: 99, fontFamily: "'DM Mono', monospace", pointerEvents: 'none' }}>↕↔ drag to reframe</div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-        <span style={{ fontSize: 9, color: '#4a4870', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em' }}>zoom</span>
+        <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em' }}>zoom</span>
         <input type="range" min="1" max="2.5" step="0.05" value={crop.zoom} onChange={e => setCrop({ ...crop, zoom: parseFloat(e.target.value) })} style={{ flex: 1 }} />
-        <button onClick={() => setCrop({ x: 50, y: 50, zoom: 1 })} style={{ background: 'none', border: '1px solid #2e2e50', borderRadius: 8, color: '#6b6a8f', fontSize: 11, padding: '4px 12px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>reset</button>
+        <button onClick={() => setCrop({ x: 50, y: 50, zoom: 1 })} style={{ background: 'none', border: '1px solid #2e2e50', borderRadius: 8, color: 'var(--text-muted)', fontSize: 11, padding: '4px 12px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>reset</button>
       </div>
     </div>
   )
@@ -353,7 +361,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
         <div style={{ position: "absolute", top: 10, left: 10, fontSize: 10, color: "#e2e0ff", background: "#0c0c14aa", padding: "3px 9px", borderRadius: 99, fontFamily: "'DM Mono', monospace", pointerEvents: "none" }}>↕↔ drag to move</div>
       </div>
       <div style={{ display: "flex", gap: 8, padding: "10px 16px" }}>
-        <button onClick={() => onChange({ x: 50, y: 50 })} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: "#6b6a8f", fontSize: 12, padding: "6px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>Center</button>
+        <button onClick={() => onChange({ x: 50, y: 50 })} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: 'var(--text-muted)', fontSize: 12, padding: "6px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>Center</button>
         <button onClick={onDone} style={{ flex: 1, background: "#a78bfa", border: "none", borderRadius: 8, color: "#0c0c14", fontSize: 12, fontWeight: 700, padding: "6px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>Done</button>
       </div>
     </div>
@@ -701,7 +709,7 @@ function DetailSubtitle({ lines }) {
   return (
     <div style={{ marginTop: 3 }}>
       {shown.map((parts, i) => (
-        <div key={i} style={{ fontSize: 11, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
+        <div key={i} style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
           {parts.map((p, j) => <span key={j}>{j > 0 && ' · '}{p}</span>)}
         </div>
       ))}
@@ -798,7 +806,7 @@ function DropdownSelect({ options, selected, onToggle, multi = false, placeholde
     <div ref={ref} style={{ position: 'relative', marginBottom: 12 }}>
       <button onClick={() => setOpen(o => !o)} style={{ width: '100%', background: '#0c0c14', border: `1px solid ${open ? accentColor : '#2e2e50'}`, borderRadius: 8, color: selectedArr.length ? '#c4c2f0' : '#4a4870', padding: '8px 12px', fontFamily: "'DM Sans', sans-serif", fontSize: 13, cursor: 'pointer', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{summary}</span>
-        <span style={{ color: '#4a4870', fontSize: 10, marginLeft: 8, flexShrink: 0 }}>{open ? '▲' : '▼'}</span>
+        <span style={{ color: 'var(--text-muted)', fontSize: 10, marginLeft: 8, flexShrink: 0 }}>{open ? '▲' : '▼'}</span>
       </button>
       {open && (
         <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 100, background: '#13131f', border: `1px solid ${accentColor}44`, borderRadius: 8, marginTop: 4, maxHeight: 220, overflowY: 'auto', boxShadow: '0 8px 24px #00000060' }}>
@@ -859,13 +867,13 @@ function TicketsFields({ value, onChange, labelStyle, inputStyle }) {
       {tickets.map((t, i) => (
         <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
           <input value={t.name || ''} placeholder="e.g. Ticket, Fee, Add-on" onChange={e => update(i, 'name', e.target.value)} style={{ ...inputStyle, flex: 1 }} />
-          <span style={{ color: '#6b6a8f' }}>€</span>
+          <span style={{ color: 'var(--text-muted)' }}>€</span>
           <input type="number" value={t.price || ''} placeholder="0.00" onChange={e => update(i, 'price', e.target.value)} style={{ ...inputStyle, width: 80 }} />
-          <button onClick={() => remove(i)} style={{ background: 'none', border: 'none', color: '#4a4870', fontSize: 16, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
+          <button onClick={() => remove(i)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 16, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
         </div>
       ))}
       {subtotal > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
           <span>Ticket total</span>
           <span style={{ color: '#a78bfa' }}>€{subtotal.toFixed(2)}</span>
         </div>
@@ -935,13 +943,13 @@ function Donut({ segments, size = 120, label = "total", showLabels = false, labe
 
 function ChartToggle({ options, value, onChange, color = "#a78bfa" }) {
     return (
-  <div style={{ display: "flex", gap: 4, marginBottom: 12 }}>
+  <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 12 }}>
     {options.map(o => (
-      <button key={o.id} onClick={() => onChange(o.id)} style={{
-        padding: "3px 10px", borderRadius: 99, fontSize: 10, cursor: "pointer",
+      <button key={o.id} aria-pressed={value === o.id} onClick={() => onChange(o.id)} style={{
+        padding: "5px 10px", minHeight: 36, borderRadius: 99, fontSize: '0.6875rem', cursor: "pointer",
         fontFamily: "'DM Mono', monospace", fontWeight: 600,
         background: value === o.id ? color : "none",
-        color: value === o.id ? "#0c0c14" : "#5a5880",
+        color: value === o.id ? "#0c0c14" : "var(--text-muted)",
         border: `1px solid ${value === o.id ? color : "#1f1f35"}`,
       }}>{o.label}</button>
     ))}
@@ -956,26 +964,26 @@ function ChartToggle({ options, value, onChange, color = "#a78bfa" }) {
 function SaveTagPrompt({ value, label, onConfirm, onDismiss }) {
   if (!value || !value.trim()) return null;
   return (
-    <div style={{
+    <ModalOverlay label={`Save to your ${label}?`} onDismiss={onDismiss} style={{
       position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 400,
       display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-    }} onClick={onDismiss}>
-      <div onClick={e => e.stopPropagation()} style={{
+    }}>
+      <div style={{
         background: "#13131f", border: "1px solid #2e2e50", borderRadius: 14,
         padding: "20px 18px", maxWidth: 320, width: "100%", textAlign: "center"
       }}>
         <div style={{ fontSize: 14, color: "#e2e0ff", marginBottom: 6, fontFamily: "'DM Sans', sans-serif" }}>
           Save <span style={{ color: "#a78bfa", fontWeight: 700 }}>"{value.trim()}"</span> to your {label}?
         </div>
-        <div style={{ fontSize: 12, color: "#6b6a8f", marginBottom: 18, fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 18, fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
           You'll be able to pick it from the list next time.
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button onClick={onDismiss} style={{ flex: 1, padding: "10px", borderRadius: 9, background: "none", border: "1px solid #2e2e50", color: "#6b6a8f", fontSize: 13, cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>Just this once</button>
+          <button data-initial-focus onClick={onDismiss} style={{ flex: 1, padding: "10px", borderRadius: 9, background: "none", border: "1px solid #2e2e50", color: 'var(--text-muted)', fontSize: 13, cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>Just this once</button>
           <button onClick={onConfirm} style={{ flex: 1, padding: "10px", borderRadius: 9, background: "#a78bfa", border: "1px solid #a78bfa", color: "#0c0c14", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>Save it</button>
         </div>
       </div>
-    </div>
+    </ModalOverlay>
   );
 }
 
@@ -986,10 +994,18 @@ function SaveTagPrompt({ value, label, onConfirm, onDismiss }) {
 function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
   const [adding, setAdding] = useState(false);
   const [value, setValue] = useState('');
+  const triggerRef = useRef(null);
+  const shouldRestoreFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!adding && shouldRestoreFocus.current) {
+      shouldRestoreFocus.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [adding]);
 
   if (!adding) {
     return (
-      <button onClick={() => setAdding(true)} style={{
+      <button ref={triggerRef} onClick={() => setAdding(true)} style={{
         padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer',
         background: 'none', color: accentColor, border: `1px dashed ${accentColor}66`, fontWeight: 600
       }}>+ Add new</button>
@@ -998,6 +1014,7 @@ function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
 
   const submit = () => {
     const v = value.trim();
+    shouldRestoreFocus.current = true;
     if (v) onAdd(v);
     setValue('');
     setAdding(false);
@@ -1007,7 +1024,10 @@ function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
     <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
       <input aria-label="New…"
         autoFocus value={value} onChange={e => setValue(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') { setValue(''); setAdding(false); } }}
+        onKeyDown={e => {
+          if (e.key === 'Enter') { e.preventDefault(); submit(); }
+          if (e.key === 'Escape') { e.preventDefault(); shouldRestoreFocus.current = true; setValue(''); setAdding(false); }
+        }}
         onBlur={() => { if (!value.trim()) setAdding(false); }}
         placeholder="New…" style={{
           width: 90, padding: '4px 8px', borderRadius: 99, fontSize: 12,
@@ -1015,7 +1035,7 @@ function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
           fontFamily: "'DM Mono', monospace"
         }}
       />
-      <button onClick={submit} style={{ background: 'none', border: 'none', color: accentColor, fontSize: 14, cursor: 'pointer', padding: '0 2px' }}>✓</button>
+      <button onClick={submit} aria-label="Apply new value" style={{ background: 'none', border: 'none', color: accentColor, fontSize: 14, cursor: 'pointer', padding: '0 2px' }}>✓</button>
     </div>
   );
 }
@@ -1034,7 +1054,7 @@ function ToastHost({ toast, onDismiss }) {
       display: 'flex', alignItems: 'center', gap: 10
     }}>
       <div style={{ flex: 1, color: palette.color, fontSize: 12, fontFamily: "'DM Mono', monospace", lineHeight: 1.4 }}>{toast.message}</div>
-      <button onClick={onDismiss} style={{ width: 32, height: 32, background: 'none', border: 'none', color: '#6b6a8f', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>x</button>
+      <button onClick={onDismiss} style={{ width: 32, height: 32, background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>x</button>
     </div>
   );
 }
@@ -1061,7 +1081,7 @@ function EmptyState({ title, detail, actionLabel, onAction, icon = '🎫' }) {
     <div style={{ textAlign: 'center', padding: '42px 18px', border: '1px dashed #1f1f35', borderRadius: 12, background: '#10101b', margin: '14px 0' }}>
       <div style={{ fontSize: 30, marginBottom: 10, opacity: 0.7 }}>{icon}</div>
       <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: '#c4c2f0', marginBottom: 8 }}>{title}</div>
-      {detail && <div style={{ color: '#6b6a8f', fontSize: 12, lineHeight: 1.6, fontFamily: "'DM Mono', monospace", marginBottom: actionLabel ? 16 : 0 }}>{detail}</div>}
+      {detail && <div style={{ color: 'var(--text-muted)', fontSize: 12, lineHeight: 1.6, fontFamily: "'DM Mono', monospace", marginBottom: actionLabel ? 16 : 0 }}>{detail}</div>}
       {actionLabel && <button onClick={onAction} style={{ minHeight: 40, padding: '9px 14px', borderRadius: 8, border: '1px solid #a78bfa', background: '#1a1a30', color: '#a78bfa', cursor: 'pointer', fontSize: 12, fontWeight: 700, fontFamily: "'DM Mono', monospace" }}>{actionLabel}</button>}
     </div>
   );
@@ -1150,7 +1170,7 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
     : [{ d: null, list: acts }];
 
   const inputStyle = { background: '#13131f', border: '1px solid #2a4a3a', borderRadius: 8, color: '#c4c2f0', padding: '7px 10px', fontFamily: "'DM Mono', monospace", fontSize: 12 };
-  const labelStyle = { fontSize: 10, color: '#4a4870', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 };
+  const labelStyle = { fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 };
 
   return (
     <div>
@@ -1158,7 +1178,7 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
         <div style={{ marginBottom: acts.length ? 12 : 10 }}>
           {importState === 'error' && (
             <div style={{ fontSize: 11, color: '#f472b6', fontFamily: "'DM Mono', monospace", marginBottom: 6 }}>
-              {importError} <button onClick={() => setImportState('idle')} style={{ background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer' }}>dismiss</button>
+              {importError} <button onClick={() => setImportState('idle')} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer' }}>dismiss</button>
             </div>
           )}
           <div style={{ display: 'flex', gap: 6 }}>
@@ -1208,10 +1228,10 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
                   <button onClick={() => { if (noteOpenFor === act.name) { setNoteOpenFor(null); } else { setNoteOpenFor(act.name); setNoteInput(act.note || ''); } }}
                     style={{ background: 'none', border: 'none', color: act.note || noteOpenFor === act.name ? '#a78bfa' : '#4a4870', cursor: 'pointer', fontSize: 12, padding: 0, lineHeight: 1 }}>✎</button>
                 )}
-                {!readOnly && <button onClick={() => remove(i)} style={{ background: 'none', border: 'none', color: '#4a4870', cursor: 'pointer', fontSize: 13, padding: 0, lineHeight: 1 }}>×</button>}
+                {!readOnly && <button onClick={() => remove(i)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13, padding: 0, lineHeight: 1 }}>×</button>}
               </div>
               {act.note && noteOpenFor !== act.name && (
-                <div style={{ color: '#4a4870', fontSize: 11, fontFamily: "'DM Mono', monospace", marginTop: 1 }}>{act.note}</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace", marginTop: 1 }}>{act.note}</div>
               )}
               {!readOnly && noteOpenFor === act.name && (
                 <div style={{ marginTop: 4 }}>
@@ -1226,7 +1246,7 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
                     <button onMouseDown={() => { update(i, { note: noteInput.trim() || null }); setNoteOpenFor(null); }} style={{ background: 'none', border: '1px solid #a78bfa55', borderRadius: 6, color: '#a78bfa', fontSize: 10, padding: '3px 10px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>
                       Save note
                     </button>
-                    {act.note && <button onMouseDown={() => { update(i, { note: null }); setNoteOpenFor(null); }} style={{ background: 'none', border: '1px solid #2e2e50', borderRadius: 6, color: '#4a4870', fontSize: 10, padding: '3px 10px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>Remove</button>}
+                    {act.note && <button onMouseDown={() => { update(i, { note: null }); setNoteOpenFor(null); }} style={{ background: 'none', border: '1px solid #2e2e50', borderRadius: 6, color: 'var(--text-muted)', fontSize: 10, padding: '3px 10px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>Remove</button>}
                   </div>
                 </div>
               )}
@@ -1359,15 +1379,15 @@ function CalendarMode({ concerts, month, onMonthChange, selectedDate, onSelectDa
     <div style={{ paddingTop: 8 }}>
       {/* Month header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <button onClick={goPrevMonth} style={{ background: 'none', border: '1px solid #1f1f35', borderRadius: 8, color: '#6b6a8f', width: 30, height: 30, cursor: 'pointer', fontSize: 14 }}>‹</button>
+        <button onClick={goPrevMonth} style={{ background: 'none', border: '1px solid #1f1f35', borderRadius: 8, color: 'var(--text-muted)', width: 30, height: 30, cursor: 'pointer', fontSize: 14 }}>‹</button>
         <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 700, color: '#e2e0ff' }}>{monthLabel}</div>
-        <button onClick={goNextMonth} style={{ background: 'none', border: '1px solid #1f1f35', borderRadius: 8, color: '#6b6a8f', width: 30, height: 30, cursor: 'pointer', fontSize: 14 }}>›</button>
+        <button onClick={goNextMonth} style={{ background: 'none', border: '1px solid #1f1f35', borderRadius: 8, color: 'var(--text-muted)', width: 30, height: 30, cursor: 'pointer', fontSize: 14 }}>›</button>
       </div>
 
       {/* Weekday labels */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2, marginBottom: 4 }}>
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-          <div key={i} style={{ textAlign: 'center', fontSize: 10, color: '#4a4870', fontFamily: "'DM Mono', monospace", padding: '4px 0' }}>{d}</div>
+          <div key={i} style={{ textAlign: 'center', fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", padding: '4px 0' }}>{d}</div>
         ))}
       </div>
 
@@ -1441,7 +1461,7 @@ function CalendarMode({ concerts, month, onMonthChange, selectedDate, onSelectDa
       </div>
 
       {/* Legend */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginBottom: 16, fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginBottom: 16, fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>
         {[['wish', 'Want to go'], ['upcoming', 'Upcoming'], ['went', 'Went']].map(([k, label]) => (
           <span key={k} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
             <span style={{ width: 6, height: 6, borderRadius: 99, background: STATUS_COLOR[k], display: 'inline-block' }} />{label}
@@ -1460,16 +1480,16 @@ function CalendarMode({ concerts, month, onMonthChange, selectedDate, onSelectDa
       {/* Selected day's shows */}
       <div style={{ borderTop: '1px solid #1f1f35', paddingTop: 14 }}>
         {!selectedDate ? (
-          <div style={{ textAlign: 'center', color: '#4a4870', fontSize: 12, fontFamily: "'DM Mono', monospace", padding: '20px 0' }}>
+          <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12, fontFamily: "'DM Mono', monospace", padding: '20px 0' }}>
             Tap a date with a dot to see its shows.
           </div>
         ) : selectedShows.length === 0 ? (
-          <div style={{ textAlign: 'center', color: '#4a4870', fontSize: 12, fontFamily: "'DM Mono', monospace", padding: '20px 0' }}>
+          <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12, fontFamily: "'DM Mono', monospace", padding: '20px 0' }}>
             No shows on {new Date(selectedDate + 'T00:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}.
           </div>
         ) : (
           <>
-            <div style={{ fontSize: 11, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", marginBottom: 8 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginBottom: 8 }}>
               {new Date(selectedDate + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} — {selectedShows.length} show{selectedShows.length > 1 ? 's' : ''}
             </div>
             {selectedShows.map(c => {
@@ -1558,7 +1578,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
           {concert.artist}
           <WishlistUpdateBadge concert={concert} />
         </span>
-        <span style={{ fontSize: 11, color: "#4a4870", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
+        <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
           {concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date) : ''}
         </span>
         {concert.rating ? (
@@ -1655,7 +1675,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
             </div>
           )}
           {(getSongList(concert.setlist).length > 0 || Object.values(concert.supportSetlists || {}).some(s => getSongList(s).length > 0)) && (
-            <div style={{ fontSize: 17, color: "#6b6a8f", marginTop: 4 }}>♪</div>
+            <div style={{ fontSize: 17, color: 'var(--text-muted)', marginTop: 4 }}>♪</div>
           )}
         </div>
       </div>
@@ -1995,13 +2015,13 @@ function SetlistSection({ concert, settings, onSaveSetlist, overrideSongs = null
                       style={{ background: 'none', border: '1px solid #2e2e50', borderRadius: 6, color: (info || cover || sectionLabel || guests.length || varies || editPanelIdx === i) ? '#a78bfa' : '#4a4870', cursor: 'pointer', fontSize: 10, padding: '3px 8px', fontFamily: "'DM Mono', monospace" }}
                     >{editPanelIdx === i ? 'Done' : 'Edit'}</button>
                   )}
-                  {!readOnly && <button onClick={() => save(songs.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: '#4a4870', cursor: 'pointer', fontSize: 13, padding: 0, lineHeight: 1, paddingTop: 2 }}>×</button>}
+                  {!readOnly && <button onClick={() => save(songs.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13, padding: 0, lineHeight: 1, paddingTop: 2 }}>×</button>}
                 </div>
                 {!readOnly && editPanelIdx === i && (
                   <div style={{ marginTop: 8, padding: 12, background: '#0c0c14', border: '1px solid #2e2e50', borderRadius: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <PerformanceDetails song={song} onChange={value=>save(songs.map((row,index)=>index===i?value:row))} />
                     <div>
-                      <div style={{ fontSize: 9, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Note</div>
+                      <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Note</div>
                       <input aria-label="e.g. switched lyrics, acoustic version…"
                         value={noteInput} onChange={e => setNoteInput(e.target.value)} onBlur={() => applyNote(i, noteInput)}
                         placeholder="e.g. switched lyrics, acoustic version…"
@@ -2009,7 +2029,7 @@ function SetlistSection({ concert, settings, onSaveSetlist, overrideSongs = null
                       />
                     </div>
                     <div style={{ position: 'relative' }}>
-                      <div style={{ fontSize: 9, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Cover of</div>
+                      <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Cover of</div>
                       <input aria-label="Original artist, if this is a cover…"
                         value={coverInput} onChange={e => setCoverInput(e.target.value)} onBlur={() => { if (coverInput.trim() !== (typeof cover === 'string' ? cover : '')) applyCover(i, coverInput.trim() || null); }}
                         placeholder="Original artist, if this is a cover…"
@@ -2024,7 +2044,7 @@ function SetlistSection({ concert, settings, onSaveSetlist, overrideSongs = null
                       )}
                     </div>
                     <div role="group" aria-label="Guest featured on this song">
-                      <div style={{ fontSize: 9, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Guest featured on this song</div>
+                      <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Guest featured on this song</div>
                       {guestChoices.length ? (
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                           {guestChoices.map(guest => {
@@ -2073,7 +2093,7 @@ function SetlistSection({ concert, settings, onSaveSetlist, overrideSongs = null
           {fetchState === 'error' && (
             <div style={{ marginBottom: 8, fontSize: 11, color: '#f472b6', fontFamily: "'DM Mono', monospace" }}>
               {errorMsg[fetchError] || fetchError || "Couldn't fetch the setlist. Check the link and your connection, then try again."}
-              <button onClick={() => setFetchState('idle')} style={{ marginLeft: 8, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer' }}>dismiss</button>
+              <button onClick={() => setFetchState('idle')} style={{ marginLeft: 8, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer' }}>dismiss</button>
             </div>
           )}
           <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
@@ -2096,7 +2116,7 @@ function SetlistSection({ concert, settings, onSaveSetlist, overrideSongs = null
             <input aria-label={newRowType === 'section' ? 'New section label' : 'New song title'} value={songInput} onChange={e => setSongInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addSong(); } }} placeholder={newRowType === 'section' ? 'e.g. Act II, Acoustic, Encore…' : 'Song title…'} style={{ ...inputStyle, minWidth: 0 }} />
             <button type="button" onClick={addSong} disabled={!songInput.trim()} style={{ background: 'none', border: '1px solid #51416e', borderRadius: 6, color: '#a78bfa', fontSize: 12, padding: '0 12px', cursor: 'pointer' }}>Add</button>
           </div>
-          <a href={searchUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: '#4a4870', textDecoration: 'none', fontFamily: "'DM Mono', monospace" }}>
+          <a href={searchUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: 'var(--text-muted)', textDecoration: 'none', fontFamily: "'DM Mono', monospace" }}>
             Find on setlist.fm ↗
           </a>
         </>
@@ -2418,7 +2438,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
     if (past && (detailTab === 'tickets' || detailTab === 'timetable')) setDetailTab('general');
   }, [past, detailTab]);
 
-  const labelStyle = { fontSize: 11, color: "#6b6a8f", marginBottom: 4, fontFamily: "'DM Mono',monospace", textTransform: "uppercase", letterSpacing: "0.08em" };
+  const labelStyle = { fontSize: 11, color: 'var(--text-muted)', marginBottom: 4, fontFamily: "'DM Mono',monospace", textTransform: "uppercase", letterSpacing: "0.08em" };
 
   const inputStyle = {
     width: "100%", background: "#13131f", border: "1px solid #2a4a3a",
@@ -2427,7 +2447,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
   };
 
   const sec = (label) => (
-    <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>{label}</div>
+    <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>{label}</div>
   );
   const detailCard = { background: "#13131f", border: "1px solid #1f1f35", borderRadius: 10, padding: "14px" };
   const editTimetable = () => { setForm(normalizeConcertForm(concert)); setEditorTab('timetable'); setEditing(true); };
@@ -2459,7 +2479,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           <div style={{ fontSize: 12, color: '#c4c2f0', fontFamily: "'DM Mono', monospace" }}>
             {saleDate.toLocaleDateString('en', { weekday: 'short', day: 'numeric', month: 'short' })} · {saleDate.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })}
           </div>
-          {concert.ticketSaleNote && <div style={{ fontSize: 11, color: '#6b6a8f', marginTop: 3 }}>{concert.ticketSaleNote}</div>}
+          {concert.ticketSaleNote && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 3 }}>{concert.ticketSaleNote}</div>}
           {safeExternalUrl(concert.ticketSaleLink) && <a href={safeExternalUrl(concert.ticketSaleLink)} target="_blank" rel="noopener noreferrer" style={{ display: 'block', fontSize: 11, color: '#a78bfa', marginTop: 4, wordBreak: 'break-all' }}>↗ {concert.ticketSaleLink}</a>}
         </div>
       );
@@ -2481,9 +2501,9 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           <button onClick={goBackFromDetail} aria-label={detailTab === 'general' ? 'Close show' : 'Back to General'} style={{ background: "none", border: "none", color: "#a78bfa", fontSize: 20, cursor: "pointer", padding: 0, lineHeight: 1, flexShrink: 0 }}>←</button>
           <div style={{ flex: 1, minWidth: 0 }}>
             <button onClick={() => onNavigate({ view: 'artists', artist: concert.artist })} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: "#e2e0ff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left", maxWidth: "100%" }}>{concert.artist} ›</button>
-            <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{formatDate(concert.date)}{concert.endDate && concert.endDate !== concert.date ? ` – ${formatDate(concert.endDate)}` : ''} · {online ? formatOnlineLocation(concert) : concert.city}</div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{formatDate(concert.date)}{concert.endDate && concert.endDate !== concert.date ? ` – ${formatDate(concert.endDate)}` : ''} · {online ? formatOnlineLocation(concert) : concert.city}</div>
           </div>
-          <button onClick={() => { setReceiptSections(hasHeadlinerSongs || hasSupportSongs ? ['general','setlist'] : ['general']); setReceiptCosts(['tickets']); setReceiptSort(setlistSort === 'album' ? 'album' : 'performed'); setReceiptFilter(exportFilter); setShowReceipt(true); }} style={{ background: "none", border: "1px solid #1f1f35", color: "#6b6a8f", borderRadius: 8, padding: "6px 10px", fontSize: 12, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Share</button>
+          <button onClick={() => { setReceiptSections(hasHeadlinerSongs || hasSupportSongs ? ['general','setlist'] : ['general']); setReceiptCosts(['tickets']); setReceiptSort(setlistSort === 'album' ? 'album' : 'performed'); setReceiptFilter(exportFilter); setShowReceipt(true); }} style={{ background: "none", border: "1px solid #1f1f35", color: 'var(--text-muted)', borderRadius: 8, padding: "6px 10px", fontSize: 12, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Share</button>
           <button onClick={detailTab === 'timetable' ? editTimetable : () => { setForm(normalizeConcertForm(concert)); if (detailTab === 'general') setEditorTab('show'); setEditing(true); }} style={{ background: "#1a1a30", border: "1px solid #2e2e50", color: "#a78bfa", borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Edit</button>
         </div>
 
@@ -2495,13 +2515,13 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
               <>
                 {concert.tour && <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, color: "#e2e0ff", fontWeight: 800 }}>{concert.tour}</div>}
                 <div style={{ fontSize: concert.tour ? 14 : 16, color: "#c4c2f0", fontWeight: 600, marginTop: concert.tour ? 4 : 0 }}>{onlineTypeLabel(concert)}</div>
-                {concert.platform && <div style={{ fontSize: 12, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{concert.platform}</div>}
+                {concert.platform && <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{concert.platform}</div>}
               </>
             ) : (
               <>
                 {concert.tour && <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, color: "#e2e0ff", fontWeight: 800, marginBottom: 4 }}>{concert.tour}</div>}
-                {concert.venue ? <button onClick={() => onNavigate({ view: 'venues', venue: concert.venue })} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: concert.tour ? 14 : 16, color: "#c4c2f0", fontWeight: 600, textAlign: "left" }}>{concert.venue}{concert.room ? ` · ${concert.room}` : ""} ›</button> : <div style={{ color: '#6b6a8f', fontSize: 13 }}>Venue to be confirmed</div>}
-                <div style={{ fontSize: 12, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{[concert.city, concert.country].filter(Boolean).join(', ')}</div>
+                {concert.venue ? <button onClick={() => onNavigate({ view: 'venues', venue: concert.venue })} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: concert.tour ? 14 : 16, color: "#c4c2f0", fontWeight: 600, textAlign: "left" }}>{concert.venue}{concert.room ? ` · ${concert.room}` : ""} ›</button> : <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>Venue to be confirmed</div>}
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{[concert.city, concert.country].filter(Boolean).join(', ')}</div>
               </>
             )}
           </div>
@@ -2532,8 +2552,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
             <div style={{ display: "grid", gridTemplateColumns: `repeat(${statCards.length}, 1fr)`, gap: 8, marginBottom: 14 }}>
               {statCards.map(({ label, value, nav }) => (
                 <div key={label} {...(nav ? pressable(() => onNavigate({ view: nav, friendNames: nav === 'friends' ? companions : undefined })) : {})} style={{ background: "#13131f", borderRadius: 10, padding: "10px 8px", textAlign: "center", cursor: nav ? "pointer" : "default" }}>
-                  <div style={{ fontFamily: "'Syne', sans-serif", fontSize: label === "Rating" ? 13 : 15, fontWeight: 800, color: label === "Rating" && concert.favorite ? "#facc15" : "#a78bfa", lineHeight: 1 }}>{value}{nav ? <span style={{ fontSize: 10, color: "#6b6a8f", marginLeft: 2 }}>›</span> : null}</div>
-                  <div style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4 }}>{label}</div>
+                  <div style={{ fontFamily: "'Syne', sans-serif", fontSize: label === "Rating" ? 13 : 15, fontWeight: 800, color: label === "Rating" && concert.favorite ? "#facc15" : "#a78bfa", lineHeight: 1 }}>{value}{nav ? <span style={{ fontSize: 10, color: 'var(--text-muted)', marginLeft: 2 }}>›</span> : null}</div>
+                  <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4 }}>{label}</div>
                 </div>
               ))}
             </div>
@@ -2630,7 +2650,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                       </div>
                       {items.map(([label, amount], i) => (
                         <div key={i} style={{ display: "flex", justifyContent: "space-between", paddingLeft: 14, marginTop: 4 }}>
-                          <span style={{ color: "#6b6a8f", fontSize: 11 }}>· {label}</span>
+                          <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>· {label}</span>
                           <span style={{ color: "#8b89ab", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>€{amount.toFixed(2)}</span>
                         </div>
                       ))}
@@ -2658,7 +2678,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                 </div>
               )}
               {totalCost > 0 && getSongList(concert.setlist).length > 0 && (
-                <div style={{ textAlign: "right", fontSize: 10, color: "#4a4870", fontFamily: "'DM Mono', monospace", marginTop: 1 }}>
+                <div style={{ textAlign: "right", fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 1 }}>
                   €{(totalCost / getSongList(concert.setlist).length).toFixed(2)} / song ({getSongList(concert.setlist).length} songs)
                 </div>
               )}
@@ -2705,18 +2725,18 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                 return (
                   <>
                     <div style={{ display: "grid", gridTemplateColumns: `repeat(${avgActRating ? 3 : 2}, 1fr)`, gap: 6, marginBottom: 14 }}>
-                      <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#a78bfa" }}>{acts.length}</div><div style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>acts seen</div></div>
-                      {hearted > 0 && <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#f472b6" }}>{hearted}</div><div style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>hearted</div></div>}
-                      {avgActRating && <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#a78bfa" }}>★{avgActRating}</div><div style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>avg rating</div></div>}
+                      <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#a78bfa" }}>{acts.length}</div><div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>acts seen</div></div>
+                      {hearted > 0 && <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#f472b6" }}>{hearted}</div><div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>hearted</div></div>}
+                      {avgActRating && <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#a78bfa" }}>★{avgActRating}</div><div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>avg rating</div></div>}
                     </div>
                     {numDays > 1 && dayRatings.some(r => r > 0) && (
                       <div style={{ marginBottom: 14 }}>
-                        <div style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Rating by day</div>
+                        <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Rating by day</div>
                         <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 44 }}>
                           {dayRatings.map((r, i) => (
                             <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center" }}>
                               <div style={{ width: "100%", maxWidth: 34, background: r > 0 ? "#a78bfa" : "#1f1f35", borderRadius: "4px 4px 0 0", height: `${Math.max(3, (r / maxDayRating) * 34)}px` }} />
-                              <div style={{ fontSize: 8, color: "#4a4870", fontFamily: "'DM Mono', monospace", marginTop: 3 }}>Day {i + 1}</div>
+                              <div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>Day {i + 1}</div>
                             </div>
                           ))}
                         </div>
@@ -2853,7 +2873,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                       {tiles.map(t => (
                         <div key={t.label} style={{ background: '#0c0c14', borderRadius: 10, padding: '9px 4px', textAlign: 'center' }}>
                           <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, color: '#a78bfa', lineHeight: 1 }}>{t.value}</div>
-                          <div style={{ fontSize: 9, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.label}</div>
+                          <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.label}</div>
                         </div>
                       ))}
                     </div>
@@ -2881,8 +2901,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                           {songs.length > 0
-                            ? <span style={{ color: '#6b6a8f', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>♫ {getSongList(songs).length}</span>
-                            : <span style={{ color: '#4a4870', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>+ setlist</span>}
+                            ? <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>♫ {getSongList(songs).length}</span>
+                            : <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>+ setlist</span>}
                         </div>
                       </div>
                       {(
@@ -2987,7 +3007,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
             </Section>
           );
           return (
-            <div style={{ position: "fixed", inset: 0, background: "rgba(6,6,12,0.9)", zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onClick={() => setShowReceipt(false)}>
+            <ModalOverlay label="Show receipt" style={{ position: "fixed", inset: 0, background: "rgba(6,6,12,0.9)", zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onDismiss={() => setShowReceipt(false)}>
               <div onClick={e => e.stopPropagation()} style={{ maxWidth: 360, width: "100%", maxHeight: "calc(100dvh - 48px)", overflowY: "auto" }}>
                 <label style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,padding:'4px 0 12px',color:'#c4c2f0',fontSize:13}}>Image colours<select aria-label="Image colours" value={receiptColour} onChange={e=>setReceiptColour(e.target.value)} style={{background:'#13131f',color:'#a78bfa',border:'1px solid #2e2e50',borderRadius:8,padding:8,fontSize:16}}><option value="light">Light</option><option value="dark">Dark</option><option value="purple">Purple</option><option value="blue">Blue</option></select></label>
                 <details style={{background:'#13131f',border:'1px solid #2e2e50',borderRadius:12,marginBottom:12,color:'#c4c2f0'}}>
@@ -3024,7 +3044,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                   <button onClick={handleCopyImage} style={{ flex: 1, background: "rgba(244,241,232,0.15)", border: "1px solid rgba(244,241,232,0.3)", color: "#f4f1e8", borderRadius: 8, padding: "8px 0", fontSize: 11, fontFamily: "'DM Mono', monospace", cursor: "pointer" }}>Copy as image</button>
                 </div>
               </div>
-            </div>
+            </ModalOverlay>
           );
         })()}
       </div>
@@ -3048,7 +3068,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
         }}>←</button>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: "#e2e0ff" }}>{concert.artist}</div>
-          <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>{formatDate(concert.date)} · {concert.city}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{formatDate(concert.date)} · {concert.city}</div>
         </div>
         <button onClick={async () => {
           if (photoBusy) return;
@@ -3118,7 +3138,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           ...(photosEnabled ? [{ title: 'Photo', content: <>
             {form.photo ? <>
               <PhotoAdjust path={form.photo} pos={form.photoPos} onChange={v => update('photoPos', v)} />
-              <div style={{ fontSize: 10, color: '#4a4870', fontFamily: "'DM Mono', monospace", marginTop: 6 }}>Drag the image to choose which part shows in the rectangle. Applies to the show page and list banner.</div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 6 }}>Drag the image to choose which part shows in the rectangle. Applies to the show page and list banner.</div>
               <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                 <button onClick={() => photoInputRef.current?.click()} disabled={photoBusy} style={{ flex: 1, background: 'none', border: '1px solid #2e2e50', borderRadius: 8, color: '#a78bfa', fontSize: 12, padding: '8px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>{photoBusy ? 'Uploading…' : '📷 Replace photo'}</button>
                 <button onClick={() => {
@@ -3152,7 +3172,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                 </div>
               )}
             </> : (
-              <button onClick={() => photoInputRef.current?.click()} disabled={photoBusy} style={{ width: '100%', aspectRatio: '16 / 5', background: 'none', border: '1px dashed #2e2e50', borderRadius: 12, color: '#4a4870', fontSize: 12, cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>{photoBusy ? 'Uploading…' : '📷 Add a photo'}</button>
+              <button onClick={() => photoInputRef.current?.click()} disabled={photoBusy} style={{ width: '100%', aspectRatio: '16 / 5', background: 'none', border: '1px dashed #2e2e50', borderRadius: 12, color: 'var(--text-muted)', fontSize: 12, cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>{photoBusy ? 'Uploading…' : '📷 Add a photo'}</button>
             )}
             <input ref={photoInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={async e => {
               const file = e.target.files?.[0]; e.target.value = '';
@@ -3177,7 +3197,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
               <span style={{ width: 18, height: 18, borderRadius: 5, border: `2px solid ${form.wishlist ? '#3d3564' : '#34d399'}`, background: form.wishlist ? 'none' : '#34d399', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 11, color: '#0c0c14', lineHeight: 1 }}>{form.wishlist ? '' : '✓'}</span>
               <div>
                 <div style={{ fontSize: 13, color: form.wishlist ? '#6b6a8f' : '#34d399', fontWeight: form.wishlist ? 400 : 700 }}>{form.wishlist ? 'No tickets yet' : 'Tickets bought ✓'}</div>
-                <div style={{ fontSize: 10, color: '#4a4870', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>{form.wishlist ? 'Tap to mark tickets as bought' : 'Tap to change back to want to go'}</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>{form.wishlist ? 'Tap to mark tickets as bought' : 'Tap to change back to want to go'}</div>
               </div>
             </button>
             {form.wishlist && (
@@ -3401,7 +3421,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                 </div>
                 <div style={labelStyle}>Add-ons</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
-                  {(settings.ticketAddons || ['Barricade','VIP','Soundcheck','Hi-touch','Send-off','Early entry']).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
+                  {(settings.ticketAddons || ['Barricade','VIP','Soundcheck','Hi-touch','Send-off','Early entry']).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : 'var(--text-muted)', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
                 </div>
               </>
             )}
@@ -3553,8 +3573,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                         {songs.length > 0
-                          ? <span style={{ color: '#6b6a8f', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>♫ {getSongList(songs).length}</span>
-                          : <span style={{ color: '#4a4870', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>+ setlist</span>}
+                          ? <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>♫ {getSongList(songs).length}</span>
+                          : <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>+ setlist</span>}
                       </div>
                     </div>
                     {(
@@ -3656,7 +3676,7 @@ function Collapsible({ title, icon, defaultOpen = true, children, open: controll
         </span>
         <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
           {!open && subtitle && <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: subtitle.color || "#6b6a8f" }}>{subtitle.label}</span>}
-          <span style={{ color: "#4a4870", fontSize: 12, transform: open ? "rotate(180deg)" : "none", transition: "transform 0.2s", display: "inline-block" }}>▾</span>
+          <span style={{ color: 'var(--text-muted)', fontSize: 12, transform: open ? "rotate(180deg)" : "none", transition: "transform 0.2s", display: "inline-block" }}>▾</span>
         </span>
       </button>
       {open && <div style={{ paddingTop: 6 }}>{children}</div>}
@@ -3958,7 +3978,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
 
         {isEditing ? (
           <div>
-            <div style={{ fontSize: 10, color: "#4a4870", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
               Set position with the number
             </div>
             {ordered.map((s, i) => (
@@ -4089,7 +4109,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
               <button onClick={() => setSelectedSong(null)} style={{ background: "none", border: "none", color: "#a78bfa", fontSize: 18, cursor: "pointer", padding: 0, lineHeight: 1 }}>←</button>
               <div>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: "#e2e0ff", lineHeight: 1 }}>{selectedSong.name}</div>
-                <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{selectedSong.artist} · {appearances.length}× live</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{selectedSong.artist} · {appearances.length}× live</div>
               </div>
             </div>
             <div style={{ padding: "14px 16px" }}>
@@ -4109,8 +4129,8 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                     </div>
                   </div>
                   <div style={{ fontSize: 12, color: "#c4c2f0", fontWeight: 600 }}>{artist}{cover ? <span style={{ color: "#fb923c", fontWeight: 400 }}> · cover</span> : null}</div>
-                  <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>{online ? formatOnlineLocation(c) : <>{c.venue}{c.room ? ` · ${c.room}` : ""} · {c.city}</>}</div>
-                  {info && <div style={{ fontSize: 11, color: "#4a4870", fontFamily: "'DM Mono', monospace" }}>{info}</div>}
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{online ? formatOnlineLocation(c) : <>{c.venue}{c.room ? ` · ${c.room}` : ""} · {c.city}</>}</div>
+                  {info && <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{info}</div>}
                 </button>
               )})}
             </div>
@@ -4126,7 +4146,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
               <button onClick={() => setSelectedVenue(null)} style={{ background: "none", border: "none", color: "#a78bfa", fontSize: 18, cursor: "pointer", padding: 0, lineHeight: 1 }}>←</button>
               <div>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: "#e2e0ff", lineHeight: 1 }}>{selectedVenue}</div>
-                <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{pastAt.length}× visited{atVenue[0]?.city ? ` · ${atVenue[0].city}` : ""}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{pastAt.length}× visited{atVenue[0]?.city ? ` · ${atVenue[0].city}` : ""}</div>
               </div>
             </div>
             <div style={{ padding: "14px 16px" }}>
@@ -4141,7 +4161,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                     {!isPast(c.date) && <span style={{ fontSize: 9, color: "#38bdf8", fontFamily: "'DM Mono', monospace", padding: "1px 5px", background: "#0e2030", borderRadius: 99 }}>upcoming</span>}
                   </div>
                   <div style={{ fontSize: 12, color: "#c4c2f0", fontWeight: 600 }}>{c.artist}</div>
-                  <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>{c.room ? `${c.room} · ` : ""}{c.rating ? `★ ${c.rating}` : ""}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{c.room ? `${c.room} · ` : ""}{c.rating ? `★ ${c.rating}` : ""}</div>
                 </button>
               ))}
             </div>
@@ -4178,7 +4198,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                 {pills.map(({ id, label }) => {
                   const active = summaryYear === id && !summaryFavOnly;
                   return (
-                    <button key={id} onClick={() => { if (summaryFavOnly) setSummaryFavOnly(false); onUpdateSetting('summaryYear', id); }} style={{
+                    <button key={id} aria-pressed={active} onClick={() => { if (summaryFavOnly) setSummaryFavOnly(false); onUpdateSetting('summaryYear', id); }} style={{
                       background: active ? "#a78bfa" : "none",
                       border: `1px solid ${active ? "#a78bfa" : "#1f1f35"}`,
                       borderRadius: 99, cursor: "pointer", padding: "3px 8px", flexShrink: 0,
@@ -4205,12 +4225,12 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                     {olderYears.map(y => <option key={y} value={y}>{y}</option>)}
                   </select>
                 )}
-                <button onClick={() => { setSummaryFavOnly(f => { if (!f) onUpdateSetting('summaryYear', 'all'); return !f; }); }} style={{
+                <button type="button" aria-pressed={summaryFavOnly} aria-label="All-time favorites" title="All-time favorites" onClick={() => { setSummaryFavOnly(f => { if (!f) onUpdateSetting('summaryYear', 'all'); return !f; }); }} style={{
                   background: summaryFavOnly ? "#facc15" : "none",
                   border: `1px solid ${summaryFavOnly ? "#facc15" : "#1f1f35"}`,
                   borderRadius: 99, cursor: "pointer", padding: "3px 8px", flexShrink: 0,
                   fontSize: 11, fontFamily: "'DM Mono', monospace",
-                  color: summaryFavOnly ? "#0c0c14" : "#4a4870",
+                  color: summaryFavOnly ? "#0c0c14" : "#aaa8c7",
                   fontWeight: summaryFavOnly ? 700 : 400,
                 }}>ATF</button>
               </div>
@@ -4246,7 +4266,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                   <div key={b.label} {...(b.nav ? pressable(() => onNavigate(b.nav)) : {})} style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 8, padding: "6px 4px", textAlign: "center", cursor: b.nav ? "pointer" : "default", position: "relative" }}>
                     {b.upcoming > 0 && <div style={{ position: "absolute", top: 3, right: 4, fontSize: 8, color: "#818cf8", fontFamily: "'DM Mono', monospace", fontWeight: 700 }}>+{b.upcoming}</div>}
                     <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 14, fontWeight: 700, color: "#a78bfa", lineHeight: 1 }}>{b.value}</div>
-                    <div style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 3 }}>{b.label}</div>
+                    <div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 3 }}>{b.label}</div>
                   </div>
                 ))}
               </div>
@@ -4260,7 +4280,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
             const maxCount = Math.max(...years.map(y => yearCounts[y].past + yearCounts[y].upcoming), 1);
             return (
               <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "14px", marginBottom: 12 }}>
-                <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Shows per year</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 }}>Shows per year</div>
                 <div style={{display:"flex",gap:14,fontSize:11,color:"#9491b8",marginBottom:10}}><span><span style={{color:"#a78bfa"}}>●</span> Attended</span><span><span style={{color:"#514078"}}>●</span> Upcoming</span></div>
                 <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 70 }}>
                   {years.map(y => (
@@ -4270,7 +4290,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                         <div style={{background:'#514078',height:`${yearCounts[y].upcoming/maxCount*44}px`}} />
                         <div style={{background:'#a78bfa',height:`${yearCounts[y].past/maxCount*44}px`}} />
                       </div>
-                      <div style={{ fontSize: 9, color: "#4a4870", fontFamily: "'DM Mono', monospace", marginTop: 4 }}>{y}</div>
+                      <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>{y}</div>
                     </div>
                   ))}
                 </div>
@@ -4310,12 +4330,12 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
             return (
               <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "14px", marginBottom: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                  <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em" }}>{`Spending & shows per month · ${summaryYear}`}</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em" }}>{`Spending & shows per month · ${summaryYear}`}</div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
-                    {showCounts && <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: "#38bdf8" }} /><span style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif" }}>Shows count</span></div>}
-                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: "#a78bfa" }} /><span style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif" }}>Spending</span></div>
-                    {hasFest && <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: "#f472b6" }} /><span style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif" }}>Festivals</span></div>}
-                    {hasUpcoming && <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: "#a78bfa", opacity: 0.35 }} /><span style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif" }}>Upcoming</span></div>}
+                    {showCounts && <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: "#38bdf8" }} /><span style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif" }}>Shows count</span></div>}
+                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: "#a78bfa" }} /><span style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif" }}>Spending</span></div>
+                    {hasFest && <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: "#f472b6" }} /><span style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif" }}>Festivals</span></div>}
+                    {hasUpcoming && <div style={{ display: "flex", alignItems: "center", gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: "#a78bfa", opacity: 0.35 }} /><span style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif" }}>Upcoming</span></div>}
                   </div>
                 </div>
                 {showCounts ? (() => {
@@ -4343,7 +4363,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                                 </div>
                               </div>
                               <div style={{ fontSize: 7, color: t > 0 ? "#6b6a8f" : "transparent", fontFamily: "'DM Mono', monospace", marginTop: 2, lineHeight: 1, whiteSpace: "nowrap" }}>{t > 0 ? `€${t.toFixed(0)}` : ''}</div>
-                              <div style={{ fontSize: 8, color: "#4a4870", fontFamily: "'DM Mono', monospace", marginTop: 4, whiteSpace: "nowrap" }}>{label}</div>
+                              <div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4, whiteSpace: "nowrap" }}>{label}</div>
                             </div>
                           );
                         })}
@@ -4369,7 +4389,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                               <div key={key} style={{ width: "100%", background: color, opacity: op, height: `${(v / t) * 100}%` }} />
                             ))}
                           </div>
-                          <div style={{ fontSize: 9, color: "#4a4870", fontFamily: "'DM Mono', monospace", marginTop: 4 }}>{label}</div>
+                          <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>{label}</div>
                         </div>
                       );
                     })}
@@ -4387,7 +4407,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
             const vsCount = {};
             summaryPast.forEach(c => { const sz = c.type === "festival" ? "Festival" : c.venueSize; if (sz) vsCount[sz] = (vsCount[sz] || 0) + 1; });
             const venueEntries = Object.entries(vsCount).sort((a,b) => b[1] - a[1]);
-            const titleStyle = { fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 };
+            const titleStyle = { fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 };
             const placeholderStyle = { color: "#2e2e4a", fontSize: 11, fontFamily: "'DM Mono', monospace", textAlign: "center", padding: "20px 0" };
             const legendItem = (color, name) => (
               <div key={name} style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 3 }}>
@@ -4406,7 +4426,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                       <div style={{ display: "flex", justifyContent: "center" }}>
                         <Donut size={78} showLabels labelPad={0.06} centerText="Genres" segments={[
                           ...topGenres.slice(0,3).map(([g,n],i) => ({ value: n, color: GENRE_COLORS[i] })),
-                          ...(topGenres.length > 3 ? [{ value: topGenres.slice(3).reduce((s,[,n])=>s+n,0), color: "#4a4870" }] : [])
+                          ...(topGenres.length > 3 ? [{ value: topGenres.slice(3).reduce((s,[,n])=>s+n,0), color: 'var(--text-muted)' }] : [])
                         ]} />
                       </div>
                       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 8, rowGap: 3, marginTop: 5 }}>
@@ -4430,7 +4450,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                       <div style={{ display: "flex", justifyContent: "center" }}>
                         <Donut size={78} showLabels labelPad={0.06} centerText={["VENUE", "SIZE"]} segments={[
                           ...venueEntries.slice(0,3).map(([name,n],i) => ({ value: n, color: VENUE_COLORS[i] })),
-                          ...(venueEntries.length > 3 ? [{ value: venueEntries.slice(3).reduce((s,[,n])=>s+n,0), color: "#4a4870" }] : [])
+                          ...(venueEntries.length > 3 ? [{ value: venueEntries.slice(3).reduce((s,[,n])=>s+n,0), color: 'var(--text-muted)' }] : [])
                         ]} />
                       </div>
                       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 8, rowGap: 3, marginTop: 5 }}>
@@ -4464,7 +4484,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
             });
             if (faves.length === 0) return (
               <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "24px 14px", marginBottom: 12, textAlign: "center" }}>
-                <div style={{ color: "#4a4870", fontSize: 12, fontFamily: "'DM Mono', monospace" }}>No all-time faves marked yet — star up to 5 shows from their Edit page</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 12, fontFamily: "'DM Mono', monospace" }}>No all-time faves marked yet — star up to 5 shows from their Edit page</div>
               </div>
             );
             const moveFave = (idx, dir) => {
@@ -4482,33 +4502,14 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
               <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "14px", marginBottom: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                   <div style={{ fontSize: 10, color: "#facc15", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em" }}>★ Your all-time faves</div>
-                  <button onClick={() => setEditingFaveOrder(v => !v)} title="Reorder" style={{ background: "none", border: "none", color: editingFaveOrder ? "#facc15" : "#4a4870", cursor: "pointer", fontSize: 13, padding: 0 }}>✎</button>
+                  <button onClick={() => setEditingFaveOrder(v => !v)} aria-label="Reorder favorite shows" aria-pressed={editingFaveOrder} title="Reorder favorite shows" style={{ background: "none", border: "none", color: editingFaveOrder ? "#facc15" : "#4a4870", cursor: "pointer", fontSize: 13, padding: 0 }}>✎</button>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: `repeat(${criedCount > 0 ? 3 : 2}, 1fr)`, gap: 6, marginBottom: 12 }}>
-                  <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#facc15" }}>{faves.length}</div><div style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>shows</div></div>
-                  <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#facc15" }}>{topGenre}</div><div style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>top genre</div></div>
-                  {criedCount > 0 && <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#facc15" }}>💧{criedCount}</div><div style={{ fontSize: 8, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>cried</div></div>}
+                  <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#facc15" }}>{faves.length}</div><div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>shows</div></div>
+                  <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#facc15" }}>{topGenre}</div><div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>top genre</div></div>
+                  {criedCount > 0 && <div style={{ background: "#0c0c14", borderRadius: 8, padding: "8px 4px", textAlign: "center" }}><div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#facc15" }}>💧{criedCount}</div><div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>cried</div></div>}
                 </div>
-                {faves.length > 1 && (() => {
-                  const times = faves.map(c => new Date(c.date + 'T00:00:00').getTime());
-                  const minT = Math.min(...times), maxT = Math.max(...times);
-                  const span = maxT - minT || 1;
-                  const W = 300;
-                  return (
-                    <div style={{ marginBottom: 12 }}>
-                      <svg width="100%" height="38" viewBox={`0 0 ${W} 38`}>
-                        <line x1="10" y1="18" x2={W - 10} y2="18" stroke="#2e2e50" strokeWidth="2" />
-                        {faves.map((c, i) => {
-                          const t = new Date(c.date + 'T00:00:00').getTime();
-                          const x = 10 + ((t - minT) / span) * (W - 20);
-                          return <circle key={c.id} cx={x} cy={18} r="5" fill="#facc15" />;
-                        })}
-                        <text x="10" y="34" fontSize="8" fill="#4a4870" fontFamily="DM Mono, monospace">{faves[0].date.slice(0,4)}</text>
-                        <text x={W - 10} y="34" fontSize="8" fill="#4a4870" fontFamily="DM Mono, monospace" textAnchor="end">{faves[faves.length - 1].date.slice(0,4)}</text>
-                      </svg>
-                    </div>
-                  );
-                })()}
+                <FavoritesTimeline shows={faves} />
                 {faves.map((c, i) => (
                   <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 10, borderTop: i > 0 ? "1px solid #1a1a2e" : "none", padding: "8px 0" }}>
                     <button onClick={() => !editingFaveOrder && onOpen(c)} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, background: "none", border: "none", padding: 0, cursor: editingFaveOrder ? "default" : "pointer", textAlign: "left" }}>
@@ -4518,13 +4519,13 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                           <span style={{ color: "#e2e0ff", fontSize: 13, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.artist}</span>
                           {(settings.ultGroups || []).includes(c.artist) && <span title="Ult group" style={{ color: "#3a6ea5", fontSize: 11, flexShrink: 0 }}>◆</span>}
                         </div>
-                        <div style={{ color: "#6b6a8f", fontSize: 10, fontFamily: "'DM Mono', monospace" }}>{formatDate(c.date)}</div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: "'DM Mono', monospace" }}>{formatDate(c.date)}</div>
                       </div>
                     </button>
                     {editingFaveOrder && (
                       <div style={{ display: "flex", flexDirection: "column", gap: 2, flexShrink: 0 }}>
-                        <button onClick={() => moveFave(i, -1)} disabled={i === 0} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 6, color: i === 0 ? "#2e2e4a" : "#facc15", fontSize: 10, padding: "2px 8px", cursor: i === 0 ? "default" : "pointer", lineHeight: 1.4 }}>▲</button>
-                        <button onClick={() => moveFave(i, 1)} disabled={i === faves.length - 1} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 6, color: i === faves.length - 1 ? "#2e2e4a" : "#facc15", fontSize: 10, padding: "2px 8px", cursor: i === faves.length - 1 ? "default" : "pointer", lineHeight: 1.4 }}>▼</button>
+                        <button onClick={() => moveFave(i, -1)} aria-label={'Move ' + c.artist + ' up'} disabled={i === 0} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 6, color: i === 0 ? "#2e2e4a" : "#facc15", fontSize: 10, padding: "2px 8px", cursor: i === 0 ? "default" : "pointer", lineHeight: 1.4 }}>▲</button>
+                        <button onClick={() => moveFave(i, 1)} aria-label={'Move ' + c.artist + ' down'} disabled={i === faves.length - 1} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 6, color: i === faves.length - 1 ? "#2e2e4a" : "#facc15", fontSize: 10, padding: "2px 8px", cursor: i === faves.length - 1 ? "default" : "pointer", lineHeight: 1.4 }}>▼</button>
                       </div>
                     )}
                   </div>
@@ -4540,7 +4541,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
             if (repeats.length === 0) return null;
             return (
               <div style={{ background: "#0e0e17", border: "1px solid #1a1a2e", borderRadius: 10, padding: "10px 12px", marginBottom: 12 }}>
-                <div style={{ fontSize: 9, color: "#5a5880", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Festivals you keep going back to</div>
+                <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Festivals you keep going back to</div>
                 {repeats.map(([name, count]) => (
                   <div key={name} style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#8b89ab", padding: "2px 0" }}>
                     <span>{name}</span>
@@ -4562,7 +4563,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
             const todayMs = new Date().setHours(0,0,0,0);
             return (
               <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "10px 12px" }}>
-                <div style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>Up next</div>
+                <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>Up next</div>
                 {upcoming.map((c, i) => {
                   const days = Math.ceil((new Date(c.date).setHours(0,0,0,0) - todayMs) / 86400000);
                   return (
@@ -4579,13 +4580,13 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                         borderRadius: 6, padding: "3px 6px", textAlign: "center", flexShrink: 0, minWidth: 36
                       }}>
                         <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, fontWeight: 800, color: days <= 7 ? "#a78bfa" : "#c4c2f0", lineHeight: 1 }}>{days}</div>
-                        <div style={{ fontSize: 7, color: "#4a4870", fontFamily: "'DM Mono', monospace", textTransform: "uppercase" }}>days</div>
+                        <div style={{ fontSize: 7, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase" }}>days</div>
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 11, fontWeight: 600, color: "#e2e0ff", fontFamily: "'DM Sans', sans-serif", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.artist}</div>
-                        <div style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif" }}>{isOnline(c) ? formatOnlineLocation(c) : `${c.venue} · ${c.city}`}</div>
+                        <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif" }}>{isOnline(c) ? formatOnlineLocation(c) : `${c.venue} · ${c.city}`}</div>
                       </div>
-                      <div style={{ fontSize: 9, color: "#4a4870", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
+                      <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
                         {new Date(c.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                       </div>
                     </button>
@@ -4796,8 +4797,9 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
     if (yearAxis.length < 2) return null;
     const counts = yearAxis.map(y => byYear[y] || 0);
     const peak = Math.max(1, ...counts);
+    const summary = yearAxis.map((year, index) => year + ': ' + counts[index]).join(', ');
     return (
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height, flexShrink: 0 }} aria-hidden="true">
+      <div role="img" aria-label={'Shows together by year. ' + summary} style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height, flexShrink: 0 }}>
         {counts.map((n, i) => (
           <div key={yearAxis[i]} style={{
             width: barWidth,
@@ -4847,14 +4849,14 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
     const yearSpan = f.firstShow && f.lastShow && f.firstShow.date.slice(0,4) !== f.lastShow.date.slice(0,4)
       ? `${f.firstShow.date.slice(0,4)} – ${f.lastShow.date.slice(0,4)}`
       : f.firstShow ? f.firstShow.date.slice(0,4) : '';
-    const sectionLabel = { fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 };
+    const sectionLabel = { fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 };
     // * Overview is unboxed: sections are separated by a hairline and space rather
     // * than each sitting in its own bordered card. `card` is kept only for the few
     // * places that genuinely are objects (the share receipt, the edit sheet).
     const card = { background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "14px", marginBottom: 12 };
     const section = { padding: "0 16px" };
     const hair = <div style={{ height: 1, background: "#1f1f35", margin: "16px 16px" }} />;
-    const labelBtn = { display: "inline-flex", alignItems: "center", gap: 4, background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: "#6b6a8f", cursor: "pointer", padding: "5px 9px", flexShrink: 0, fontSize: 10.5, fontFamily: "'DM Mono', monospace", lineHeight: 1 };
+    const labelBtn = { display: "inline-flex", alignItems: "center", gap: 4, background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: 'var(--text-muted)', cursor: "pointer", padding: "5px 9px", flexShrink: 0, fontSize: 10.5, fontFamily: "'DM Mono', monospace", lineHeight: 1 };
     // * Every control on this page is a labelled chip — no bare icons, and nothing
     // * important hidden behind one. Active state is colour plus weight.
     const chip = (active) => ({
@@ -4943,7 +4945,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
             <div style={{ width: "100%", background: "#13131f", borderRadius: "16px 16px 0 0", padding: "20px 20px 40px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: "#e2e0ff" }}>Edit profile</div>
-                <button onClick={() => setEditingProfile(null)} style={{ background: "none", border: "none", color: "#6b6a8f", fontSize: 20, cursor: "pointer", padding: 0, lineHeight: 1 }}>×</button>
+                <button onClick={() => setEditingProfile(null)} style={{ background: "none", border: "none", color: 'var(--text-muted)', fontSize: 20, cursor: "pointer", padding: 0, lineHeight: 1 }}>×</button>
               </div>
               {[
                 { key: "nickname", label: "Nickname", placeholder: "e.g. Soph, DJ Max…" },
@@ -4951,7 +4953,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                 { key: "note", label: "Note", placeholder: "Met at Lowlands, college friend…" },
               ].map(({ key, label, placeholder }) => (
                 <div key={key} style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 5 }}>{label}</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 5 }}>{label}</div>
                   <input
                     value={editingProfile[key] || ""}
                     onChange={e => setEditingProfile(p => ({ ...p, [key]: e.target.value }))}
@@ -4972,7 +4974,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                 if (others.length === 0) return null;
                 if (mergeTarget === null) {
                   return (
-                    <button onClick={() => setMergeTarget('')} style={{ width: "100%", background: "none", border: "none", color: "#4a4870", fontSize: 11, padding: "14px 0 0", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>
+                    <button onClick={() => setMergeTarget('')} style={{ width: "100%", background: "none", border: "none", color: 'var(--text-muted)', fontSize: 11, padding: "14px 0 0", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>
                       Same person as someone else? Merge →
                     </button>
                   );
@@ -4982,7 +4984,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                 const targetTotal = target ? (friendEntries.find(e => e.name === target)?.shows.length || 0) : 0;
                 return (
                   <div style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid #1f1f35" }}>
-                    <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 5 }}>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 5 }}>
                       Merge "{displayName(f.name)}" into
                     </div>
                     <select
@@ -5001,7 +5003,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                       </div>
                     )}
                     <div style={{ display: "flex", gap: 8 }}>
-                      <button onClick={() => setMergeTarget(null)} disabled={merging} style={{ flex: 1, background: "none", border: "1px solid #2e2e50", borderRadius: 10, color: "#6b6a8f", fontSize: 12, padding: "11px", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>Cancel</button>
+                      <button onClick={() => setMergeTarget(null)} disabled={merging} style={{ flex: 1, background: "none", border: "1px solid #2e2e50", borderRadius: 10, color: 'var(--text-muted)', fontSize: 12, padding: "11px", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>Cancel</button>
                       <button
                         onClick={() => mergeFriendInto(f.name, target)}
                         disabled={!target || merging}
@@ -5027,7 +5029,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 18, fontWeight: 800, color: "#e2e0ff", lineHeight: 1.2, overflowWrap: "anywhere" }}>
               {displayName(f.name)}
-              {profile.nickname && <span style={{ fontSize: 12, color: "#4a4870", fontFamily: "'DM Mono', monospace", fontWeight: 400, marginLeft: 8 }}>{f.name}</span>}
+              {profile.nickname && <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", fontWeight: 400, marginLeft: 8 }}>{f.name}</span>}
             </div>
             {/* * Just the name and whatever you've written about them. "since …" moved
                 * into Details as a "first show" row, where it sits with the other
@@ -5376,9 +5378,9 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                     style={{ background: "#13131f", border: "none", borderRadius: 10, padding: "10px 8px", textAlign: "center", cursor: go ? "pointer" : "default", fontFamily: "inherit" }}
                   >
                     <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, color: "var(--accent)", lineHeight: 1, whiteSpace: "nowrap" }}>
-                      {value}{go && <span style={{ fontSize: 10, color: "#6b6a8f", marginLeft: 2 }}>›</span>}
+                      {value}{go && <span style={{ fontSize: 10, color: 'var(--text-muted)', marginLeft: 2 }}>›</span>}
                     </div>
-                    <div style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4, whiteSpace: "nowrap" }}>{label}</div>
+                    <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4, whiteSpace: "nowrap" }}>{label}</div>
                   </button>
                 ))}
               </div>
@@ -5404,8 +5406,8 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                   {boxes.map(({ value, label, sub }) => (
                     <div key={label} style={{ background: "#13131f", borderRadius: 10, padding: "10px 8px", textAlign: "center" }}>
                       <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, color: "var(--accent)", lineHeight: 1, whiteSpace: "nowrap" }}>{value}</div>
-                      <div style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4, whiteSpace: "nowrap" }}>{label}</div>
-                      {sub && <div style={{ fontSize: 8, color: "#4a4870", fontFamily: "'DM Mono', monospace", marginTop: 2, whiteSpace: "nowrap" }}>{sub}</div>}
+                      <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4, whiteSpace: "nowrap" }}>{label}</div>
+                      {sub && <div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2, whiteSpace: "nowrap" }}>{sub}</div>}
                     </div>
                   ))}
                 </div>
@@ -5465,7 +5467,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                         </div>
                         <div style={{ display: "flex", gap: 4, marginTop: 5 }}>
                           {friendYears.map(y => (
-                            <span key={y} style={{ flex: 1, textAlign: "center", fontFamily: "'DM Mono', monospace", fontSize: 8.5, color: "#4a4870" }}>{y.slice(2)}</span>
+                            <span key={y} style={{ flex: 1, textAlign: "center", fontFamily: "'DM Mono', monospace", fontSize: 8.5, color: 'var(--text-muted)' }}>{y.slice(2)}</span>
                           ))}
                         </div>
                       </>
@@ -5499,7 +5501,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: "#e2e0ff", marginTop: 4, lineHeight: 1.15 }}>
                   {c.artist}{place ? ` at ${place}` : ''}
                 </div>
-                {detail && <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 9.5, color: "#6b6a8f", marginTop: 3 }}>{detail}</div>}
+                {detail && <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 9.5, color: 'var(--text-muted)', marginTop: 3 }}>{detail}</div>}
               </button>
             );
           });
@@ -5588,7 +5590,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
 
               {historySortOpen && (
                 <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "14px", margin: "0 16px 10px" }}>
-                  {newestFirst && <button onClick={() => onUpdateSetting?.('friendTimelineNewestFirst', false)} style={{ marginBottom: 10, background: "none", border: "none", color: "#4a4870", fontSize: 11, cursor: "pointer", fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
+                  {newestFirst && <button onClick={() => onUpdateSetting?.('friendTimelineNewestFirst', false)} style={{ marginBottom: 10, background: "none", border: "none", color: 'var(--text-muted)', fontSize: 11, cursor: "pointer", fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     {[{ id: false, label: 'Oldest first' }, { id: true, label: 'Newest first' }].map(s => (
                       <button key={String(s.id)} onClick={() => onUpdateSetting?.('friendTimelineNewestFirst', s.id)} style={{ padding: "5px 11px", borderRadius: 99, fontSize: 11, cursor: "pointer", background: newestFirst === s.id ? "#a78bfa" : "#0c0c14", color: newestFirst === s.id ? "#0c0c14" : "#6b6a8f", border: `1px solid ${newestFirst === s.id ? "#a78bfa" : "#1f1f35"}`, fontFamily: "'DM Mono', monospace" }}>{s.label}</button>
@@ -5599,7 +5601,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
 
               {historyFiltersOpen && (
                 <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "14px", margin: "0 16px 10px" }}>
-                  {historyFilter !== 'all' && <button onClick={() => setHistoryFilter('all')} style={{ marginBottom: 10, background: "none", border: "none", color: "#4a4870", fontSize: 11, cursor: "pointer", fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
+                  {historyFilter !== 'all' && <button onClick={() => setHistoryFilter('all')} style={{ marginBottom: 10, background: "none", border: "none", color: 'var(--text-muted)', fontSize: 11, cursor: "pointer", fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: historyFilterOptions.length > 1 ? 12 : 0 }}>
                     {historyFilterOptions.map(o => (
                       <button key={o.id} onClick={() => setHistoryFilter(o.id)} style={{ padding: "5px 11px", borderRadius: 99, fontSize: 11, cursor: "pointer", background: historyFilter === o.id ? "#a78bfa" : "#0c0c14", color: historyFilter === o.id ? "#0c0c14" : "#6b6a8f", border: `1px solid ${historyFilter === o.id ? "#a78bfa" : "#1f1f35"}`, fontFamily: "'DM Mono', monospace" }}>{o.label}</button>
@@ -5607,7 +5609,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                   </div>
                   {f.shows.some(c => c.photo) && (
                     <>
-                      <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Photo size</div>
+                      <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Photo size</div>
                       <div style={{ display: "flex", gap: 6 }}>
                         {[{ id: false, label: 'Large' }, { id: true, label: 'Small' }].map(o => (
                           <button key={String(o.id)} onClick={() => onUpdateSetting?.('friendTimelineCompact', o.id)} style={{ padding: "5px 11px", borderRadius: 99, fontSize: 11, cursor: "pointer", background: timelineCompact === o.id ? "#a78bfa" : "#0c0c14", color: timelineCompact === o.id ? "#0c0c14" : "#6b6a8f", border: `1px solid ${timelineCompact === o.id ? "#a78bfa" : "#1f1f35"}`, fontFamily: "'DM Mono', monospace" }}>{o.label}</button>
@@ -5621,14 +5623,14 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
               <div style={{ padding: "0 16px" }}>
 
               {pastAsc.length === 0 && upcomingAsc.length === 0 && (
-                <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: "#4a4870", padding: "14px 0" }}>
+                <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: 'var(--text-muted)', padding: "14px 0" }}>
                   Nothing matches that filter.
                 </div>
               )}
 
               {years.map(([year, shows]) => (
                 <div key={year}>
-                  <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, color: "#4a4870", margin: "12px 0 6px" }}>{year}</div>
+                  <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, color: 'var(--text-muted)', margin: "12px 0 6px" }}>{year}</div>
                   {shows.map(({ c, upcoming }) => {
                     const isFirst = c.id === firstId;
                     const isLatest = c.id === latestId;
@@ -5667,9 +5669,9 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                                     {upcoming && <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: "#818cf8", border: "1px solid #2f3570", borderRadius: 99, padding: "0 5px", marginLeft: 5 }}>upcoming</span>}
                                     {others.length === 0 && <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: "#f472b6", border: "1px solid #4a2440", borderRadius: 99, padding: "0 5px", marginLeft: 5 }}>just us</span>}
                                     {isLatest && <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: "#34d399", border: "1px solid #1c4a3a", borderRadius: 99, padding: "0 5px", marginLeft: 5 }}>latest</span>}
-                                    {isFirst && <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: "#6b6a8f", border: "1px solid #2e2e50", borderRadius: 99, padding: "0 5px", marginLeft: 5 }}>first</span>}
+                                    {isFirst && <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 8, color: 'var(--text-muted)', border: "1px solid #2e2e50", borderRadius: 99, padding: "0 5px", marginLeft: 5 }}>first</span>}
                                   </div>
-                                  <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: "#6b6a8f", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                  <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: 'var(--text-muted)', marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                     {dayMonth(c.date)}{place ? ` · ${place}` : ""}
                                   </div>
                                   {!upcoming && c.rating > 0 && (
@@ -5735,7 +5737,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
               </button>
             </div>
             {taggingPhotos && (
-              <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: "#6b6a8f", padding: "8px 12px 0", lineHeight: 1.5 }}>
+              <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: 'var(--text-muted)', padding: "8px 12px 0", lineHeight: 1.5 }}>
                 Tap a photo to mark whether {displayName(f.name)} is in it.
               </div>
             )}
@@ -5809,7 +5811,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                 <div style={sectionLabel}>Details</div>
                 {rows.map(([l, v], rowIndex) => (
                   <div key={l} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0", borderBottom: rowIndex < rows.length - 1 ? "1px solid #1a1a2e" : "none" }}>
-                    <span style={{ color: "#6b6a8f", fontSize: 12, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>{l}</span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: 12, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>{l}</span>
                     <span style={{ color: "#c4c2f0", fontSize: 12, textAlign: "right" }}>{v}</span>
                   </div>
                 ))}
@@ -5824,19 +5826,19 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
               <div style={sectionLabel}>The big ones</div>
               {favouriteShow && (
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0", borderBottom: (bestRated && bestRated.id !== favouriteShow?.id) || criedShow ? "1px solid #1a1a2e" : "none" }}>
-                  <span style={{ color: "#6b6a8f", fontSize: 12, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>favourite</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 12, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>favourite</span>
                   <span style={{ color: "#c4c2f0", fontSize: 12, textAlign: "right" }}>{favouriteShow.artist} · {favouriteShow.date.slice(0, 4)}</span>
                 </div>
               )}
               {bestRated && bestRated.id !== favouriteShow?.id && (
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0", borderBottom: criedShow ? "1px solid #1a1a2e" : "none" }}>
-                  <span style={{ color: "#6b6a8f", fontSize: 12, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>best rated</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 12, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>best rated</span>
                   <span style={{ color: "#c4c2f0", fontSize: 12, textAlign: "right" }}>{bestRated.artist} · {"★".repeat(Math.min(bestRated.rating, settings.ratingSystem || 5))}</span>
                 </div>
               )}
               {criedShow && (
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "5px 0" }}>
-                  <span style={{ color: "#6b6a8f", fontSize: 12, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>cried at</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 12, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>cried at</span>
                   <span style={{ color: "#c4c2f0", fontSize: 12, textAlign: "right" }}>"{criedShow.criedSong}" · {criedShow.artist}</span>
                 </div>
               )}
@@ -5849,7 +5851,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
             <div style={{ paddingBottom: 16, marginBottom: 16, borderBottom: '1px solid #1f1f35' }}>
               <div style={sectionLabel}>Where you went</div>
               <VenueMap points={friendMapPoints} height={170} interactive={false} clickOpensMaps />
-              <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: "#6b6a8f", marginTop: 7 }}>
+              <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: 'var(--text-muted)', marginTop: 7 }}>
                 {friendMapPoints.length} venues{distinctCountries > 1 ? ` · ${distinctCountries} countries` : ''}
               </div>
             </div>
@@ -5867,7 +5869,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                     <div style={{ flex: 1, height: 6, background: "#0c0c14", borderRadius: 3, overflow: "hidden" }}>
                       <div style={{ height: "100%", borderRadius: 3, background: "#a78bfa", width: `${(count / f.topGenres[0][1]) * 100}%` }} />
                     </div>
-                    <span style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", width: 20, textAlign: "right" }}>{count}</span>
+                    <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", width: 20, textAlign: "right" }}>{count}</span>
                   </div>
                 ))}
               </div>
@@ -5884,7 +5886,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                 <div key={artist} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: i < Math.min(f.topArtists.length, 6) - 1 ? 8 : 0 }}>
                   <span style={{ fontSize: 10, color: "#2e2e50", fontFamily: "'DM Mono', monospace", width: 18 }}>#{i+1}</span>
                   <span style={{ flex: 1, fontSize: 13, color: "#c4c2f0" }}>{artist}</span>
-                  <span style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>{count}×</span>
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{count}×</span>
                 </div>
               ))}
             </div>
@@ -5960,7 +5962,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                   <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: "var(--accent)", lineHeight: 1 }}>
                     <CountUp value={value} id={id} />
                   </div>
-                  <div style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4 }}>{label}</div>
+                  <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 4 }}>{label}</div>
                 </div>
               ))}
             </div>
@@ -5968,7 +5970,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
         })()}
         {showSortPanel && (
           <div style={{ background: '#13131f', border: '1px solid #1f1f35', borderRadius: 12, padding: '14px', marginBottom: 10 }}>
-            {sortBy !== 'most-shows' && <button onClick={() => setSortBy('most-shows')} style={{ marginBottom: 10, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
+            {sortBy !== 'most-shows' && <button onClick={() => setSortBy('most-shows')} style={{ marginBottom: 10, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {[{id:'most-shows',label:'Most shows'},{id:'alpha',label:'A–Z'},{id:'recent',label:'Most recent'}].map(s => (
                 <button key={s.id} onClick={() => setSortBy(s.id)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: sortBy === s.id ? '#a78bfa' : '#0c0c14', color: sortBy === s.id ? '#0c0c14' : '#6b6a8f', border: `1px solid ${sortBy === s.id ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace" }}>{s.label}</button>
@@ -5981,9 +5983,9 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
         )}
         {showFriendFilters && (
           <div style={{ background: '#13131f', border: '1px solid #1f1f35', borderRadius: 12, padding: '14px', marginBottom: 10 }}>
-            {activeFriendFilterCount > 0 && <button onClick={() => { setFilterMinTogether(0); setFilterHasUpcoming(false); }} style={{ marginBottom: 10, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
+            {activeFriendFilterCount > 0 && <button onClick={() => { setFilterMinTogether(0); setFilterHasUpcoming(false); }} style={{ marginBottom: 10, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Min. shows together</div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Min. shows together</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {[0, 2, 3, 5].map(n => (
                   <button key={n} onClick={() => setFilterMinTogether(n)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: filterMinTogether === n ? '#a78bfa' : '#0c0c14', color: filterMinTogether === n ? '#0c0c14' : '#6b6a8f', border: `1px solid ${filterMinTogether === n ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace" }}>{n === 0 ? 'Any' : `${n}+`}</button>
@@ -5991,25 +5993,25 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Upcoming</div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Upcoming</div>
               <button onClick={() => setFilterHasUpcoming(u => !u)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: filterHasUpcoming ? '#a78bfa' : '#0c0c14', color: filterHasUpcoming ? '#0c0c14' : '#6b6a8f', border: `1px solid ${filterHasUpcoming ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace" }}>Has upcoming show together</button>
             </div>
           </div>
         )}
         {showAddFriendForm && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onClick={() => setShowAddFriendForm(false)}>
+          <ModalOverlay label="Add a friend" style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onDismiss={() => setShowAddFriendForm(false)}>
             <div style={{ width: '100%', background: '#13131f', borderRadius: '16px 16px 0 0', padding: '20px 20px 40px', boxSizing: 'border-box' }} onClick={e => e.stopPropagation()}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: '#e2e0ff' }}>Add a friend</div>
-                <button onClick={() => setShowAddFriendForm(false)} style={{ background: 'none', border: 'none', color: '#6b6a8f', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
+                <button onClick={() => setShowAddFriendForm(false)} aria-label="Close dialog" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
               </div>
               <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>Name</div>
-                <input aria-label="e.g. Sophie"
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>Name</div>
+                <input aria-label="Name"
                   value={addFriendInput}
                   onChange={e => setAddFriendInput(e.target.value)}
                   placeholder="e.g. Sophie"
-                  autoFocus
+                  data-initial-focus
                   style={{ width: '100%', boxSizing: 'border-box', background: '#0c0c14', border: '1px solid #2e2e50', borderRadius: 8, color: '#c4c2f0', padding: '9px 12px', fontFamily: "'DM Sans', sans-serif", fontSize: 13 }}
                 />
               </div>
@@ -6024,7 +6026,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
                 Add
               </button>
             </div>
-          </div>
+          </ModalOverlay>
         )}
       </div>
 
@@ -6075,7 +6077,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
       {/* Friend list */}
       <div style={{ padding: "0 16px" }}>
         {podium.length === 3 && (
-          <div style={{ fontSize: 9.5, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.09em', padding: '0 0 8px' }}>
+          <div style={{ fontSize: 9.5, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.09em', padding: '0 0 8px' }}>
             Everyone else · {listed.length}
           </div>
         )}
@@ -6098,7 +6100,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
               {!compact && topGenres.length > 0 && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
                   {topGenres.slice(0, 3).map(([g]) => (
-                    <span key={g} style={{ fontSize: 9, fontFamily: "'DM Mono', monospace", padding: "2px 6px", borderRadius: 99, background: "#1a1a30", color: "#6b6a8f" }}>{g}</span>
+                    <span key={g} style={{ fontSize: 9, fontFamily: "'DM Mono', monospace", padding: "2px 6px", borderRadius: 99, background: "#1a1a30", color: 'var(--text-muted)' }}>{g}</span>
                   ))}
                 </div>
               )}
@@ -6108,8 +6110,8 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
             {!compact && shows.length > 0 && <YearBars byYear={byYear} />}
             <div style={{ textAlign: "right", flexShrink: 0 }}>
               <div>
-                <span style={{ fontFamily: "'Syne', sans-serif", fontSize: compact ? 13 : 18, fontWeight: 800, color: "#6b6a8f" }}>{shows.length}</span>
-                <span style={{ fontSize: 10, color: "#4a4870", fontFamily: "'DM Mono', monospace", marginLeft: 3 }}>shows</span>
+                <span style={{ fontFamily: "'Syne', sans-serif", fontSize: compact ? 13 : 18, fontWeight: 800, color: 'var(--text-muted)' }}>{shows.length}</span>
+                <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginLeft: 3 }}>shows</span>
               </div>
               {!compact && upcoming.length > 0 && <div style={{ fontSize: 9, color: "#818cf8", fontFamily: "'DM Mono', monospace", marginTop: 2 }}>+{upcoming.length} soon</div>}
             </div>
@@ -6533,11 +6535,11 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
           <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.7)", zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onClick={() => { onUpdateSetting('artistPhotoPromptSeen', { ...(settings.artistPhotoPromptSeen || {}), [selectedArtist]: true }); setPhotoImportPrompt(null); }}>
             <div onClick={e => e.stopPropagation()} style={{ background: "#13131f", border: "1px solid #2e2e50", borderRadius: 14, padding: 18, maxWidth: 320, width: "100%" }}>
               <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, color: "#e2e0ff", marginBottom: 4 }}>Use this photo?</div>
-              <div style={{ fontSize: 12, color: "#6b6a8f", marginBottom: 12 }}>Found a photo for {selectedArtist} on Spotify.</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>Found a photo for {selectedArtist} on Spotify.</div>
               <img src={photoImportPrompt.image} alt="" style={{ width: "100%", aspectRatio: "1/1", objectFit: "cover", borderRadius: 10, marginBottom: 14 }} />
               <div style={{ display: "flex", gap: 8 }}>
                 <button onClick={() => { onUpdateSetting('artistPhotoPromptSeen', { ...(settings.artistPhotoPromptSeen || {}), [selectedArtist]: true }); setPhotoImportPrompt(null); }}
-                  style={{ flex: 1, background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: "#6b6a8f", fontSize: 12, padding: "9px", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>
+                  style={{ flex: 1, background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: 'var(--text-muted)', fontSize: 12, padding: "9px", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>
                   I'll set my own
                 </button>
                 <button disabled={importingPhoto} onClick={async () => {
@@ -6568,12 +6570,12 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
         {/* Hero count + money stats — Overview tab */}
         {artistTab === 'overview' && (totalAppearances === 0 ? (
           <div style={{ padding: "14px 16px 0" }}>
-            <div style={{ fontSize: 13, color: "#6b6a8f", marginBottom: 10 }}>Haven't seen them live yet.</div>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 10 }}>Haven't seen them live yet.</div>
             <button onClick={() => {
               const next = (settings.wantToSeeArtists || []).filter(w => w.toLowerCase() !== selectedArtist.toLowerCase());
               onUpdateSetting('wantToSeeArtists', next);
               setSelectedArtist(null);
-            }} style={{ background: 'none', border: '1px solid #2e2e50', borderRadius: 8, color: '#6b6a8f', fontSize: 11, padding: '7px 12px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>
+            }} style={{ background: 'none', border: '1px solid #2e2e50', borderRadius: 8, color: 'var(--text-muted)', fontSize: 11, padding: '7px 12px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>
               Remove from want-to-see list
             </button>
           </div>
@@ -6675,7 +6677,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                         t.onEditClick ? (
                           <button onClick={t.onEditClick} style={{ background: "none", border: "none", width: "100%", padding: 0, cursor: "pointer" }}>
                             <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 12, fontWeight: 700, color: t.color }}>{t.value || "edit"}</div>
-                            <div style={{ fontSize: 7, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{t.editHint}</div>
+                            <div style={{ fontSize: 7, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{t.editHint}</div>
                           </button>
                         ) : (
                           <input aria-label={t.label} type={t.numeric ? 'number' : 'text'} defaultValue={t.value ?? ''} onBlur={e => t.onEdit(e.target.value)} placeholder={t.label}
@@ -6684,7 +6686,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                       ) : (
                         <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 13, fontWeight: 800, color: t.color, lineHeight: 1.15, wordBreak: "break-word" }}>{t.value}</div>
                       )}
-                      <div style={{ fontSize: 7.5, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 4, textTransform: "uppercase" }}>{t.label}</div>
+                      <div style={{ fontSize: 7.5, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4, textTransform: "uppercase" }}>{t.label}</div>
                     </div>
                   );
                 };
@@ -6707,15 +6709,15 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                           }).join(' ');
                           return (
                             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 8, background: "#0e0e1a", border: "1px solid #1a1a2e", borderRadius: 10, padding: "8px 12px" }}>
-                              <span style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", flexShrink: 0, marginRight: 10 }}>rating trend</span>
-                              <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ flex: 1 }}>
+                              <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginRight: 10 }}>Rating trend</span>
+                              <svg role="img" aria-label={'Ratings out of 5, earliest first. ' + ratedShows.map(show => formatDate(show.date) + ': ' + show.rating).join(', ')} width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ flex: 1, minWidth: 0 }}>
                                 <polyline points={pts} fill="none" stroke="var(--accent)" strokeWidth="2" />
                               </svg>
                             </div>
                           );
                         })()}
                         {spotifyInfo?.topTrack && (
-                          <a href={spotifyInfo.topTrack.url || spotifyInfo.url || undefined} target="_blank" rel="noopener noreferrer" style={{ display: "block", marginTop: 6, fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textDecoration: "none" }}>
+                          <a href={spotifyInfo.topTrack.url || spotifyInfo.url || undefined} target="_blank" rel="noopener noreferrer" style={{ display: "block", marginTop: 6, fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textDecoration: "none" }}>
                             ♪ Popular right now: <span style={{ color: "#c4c2f0" }}>"{spotifyInfo.topTrack.name}"</span>
                           </a>
                         )}
@@ -6724,7 +6726,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                     {bannerEditMode && (
                       <div style={{ padding: "8px 16px 0" }}>
                         <div style={{ fontSize: 9, color: "#3a3858", fontFamily: "'DM Mono', monospace", marginBottom: 6 }}>hold and drag a tile left/right to reorder</div>
-                        <button onClick={() => setShowTileManager(s => !s)} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: "#6b6a8f", fontSize: 11, padding: "5px 10px", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>
+                        <button onClick={() => setShowTileManager(s => !s)} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: 'var(--text-muted)', fontSize: 11, padding: "5px 10px", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>
                           {showTileManager ? "Hide tile list ▾" : "Show/hide tiles ▸"}
                         </button>
                         {showTileManager && (
@@ -6783,8 +6785,8 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
               )}
               {pastShows.length > 0 && festivalOnlyCount > 0 && (
                 <div style={{ display: "flex", gap: 16, padding: "6px 16px 0" }}>
-                  <div><span style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#a78bfa" }}>{pastShows.length}×</span> <span style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>concerts</span></div>
-                  <div><span style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#f472b6" }}>{festivalOnlyCount}×</span> <span style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>festivals</span></div>
+                  <div><span style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#a78bfa" }}>{pastShows.length}×</span> <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>concerts</span></div>
+                  <div><span style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#f472b6" }}>{festivalOnlyCount}×</span> <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>festivals</span></div>
                 </div>
               )}
               <div style={{ padding: "6px 16px 0" }}>
@@ -6835,7 +6837,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                             <div key={c.id} style={{ position: "relative", flexShrink: 0 }}>
                               <button onClick={() => onOpen(c)} title={`${c.artist} · ${formatDate(c.date)}`} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "block" }}>
                                 <PhotoImg path={c.photo} pos={c.photoPos} variant="memories" style={{ width: 64, height: 64, borderRadius: 8 }} />
-                                <div style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 3, textAlign: "left" }}>{c.date.slice(0, 4)}</div>
+                                <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3, textAlign: "left" }}>{c.date.slice(0, 4)}</div>
                               </button>
                               <button
                                 onClick={() => onUpdateSetting('artistPinnedPhoto', { ...(settings.artistPinnedPhoto || {}), [selectedArtist]: c.id })}
@@ -6856,7 +6858,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                     {photos.map(c => (
                       <button key={c.id} onClick={() => onOpen(c)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", flexShrink: 0 }}>
                         <PhotoImg path={c.photo} pos={c.photoPos} variant="detail" style={{ width: 128, aspectRatio: "16 / 10", borderRadius: 10 }} />
-                        <div style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 3, textAlign: "left" }}>{c.date.slice(0, 4)} · {isOnline(c) ? formatOnlineLocation(c) : c.venue}</div>
+                        <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3, textAlign: "left" }}>{c.date.slice(0, 4)} · {isOnline(c) ? formatOnlineLocation(c) : c.venue}</div>
                       </button>
                     ))}
                   </div>
@@ -6870,10 +6872,10 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
         <div style={{ padding: "14px 16px 0" }}>
         {festivalNotes.length > 0 && (
           <div style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>Festival notes</div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 6 }}>Festival notes</div>
             {festivalNotes.map((a, i) => (
               <button key={i} onClick={() => onOpen(a.concert)} style={{ display: "block", width: "100%", textAlign: "left", background: "#13131f", border: "none", borderRadius: 8, padding: "8px 10px", marginBottom: 6, cursor: "pointer" }}>
-                <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginBottom: 3 }}>{a.festival} · {formatDate(a.date)}</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginBottom: 3 }}>{a.festival} · {formatDate(a.date)}</div>
                 <div style={{ fontSize: 12, color: "#c4c2f0" }}>{a.note}</div>
               </button>
             ))}
@@ -6902,7 +6904,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                       {song}
                       {criedHere && <span title="Cried to this one">💧</span>}
                     </span>
-                    {count > 1 && <span style={{ color: "#6b6a8f", fontSize: 11, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>{count}×</span>}
+                    {count > 1 && <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>{count}×</span>}
                   </div>
                 </button>
               </div>
@@ -6924,7 +6926,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
           <div style={{ marginBottom: 18 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8, flexWrap: "wrap", gap: 8 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.1em" }}>Songs</span>
+                <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.1em" }}>Songs</span>
                 <span style={{ fontSize: 10, color: "#4a3d70", fontFamily: "'DM Mono', monospace", background: "#181229", border: "1px solid #2e2350", borderRadius: 99, padding: "1px 7px" }}>{artistSongs.length}</span>
               </div>
               <div style={{ display: "flex", gap: 5 }}>
@@ -6938,14 +6940,14 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
             {(totalKnown || bannerEditMode) && songSort !== 'album' && (
               <div style={{ marginBottom: 12 }}>
                 {bannerEditMode ? (
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>
                     <span>Total known songs:</span>
                     <input aria-label="e.g. 40" type="number" value={totalKnown ?? ''} onChange={e => setTotalKnown(e.target.value)} placeholder="e.g. 40"
                       style={{ width: 60, background: "#0e0e1a", border: "1px solid #3a3560", borderRadius: 6, color: "#c4c2f0", fontFamily: "'DM Mono', monospace", fontSize: 11, padding: "3px 6px" }} />
                   </div>
                 ) : (
                   <>
-                    <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginBottom: 4 }}>{artistSongs.length} of {totalKnown} songs heard live</div>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginBottom: 4 }}>{artistSongs.length} of {totalKnown} songs heard live</div>
                     {completionBar(artistSongs.length, totalKnown, 'overall')}
                   </>
                 )}
@@ -6964,7 +6966,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                       <input aria-label="total tracks" type="number" value={albumTotal ?? ''} onChange={e => setAlbumTotal(album, e.target.value)} placeholder="total tracks"
                         style={{ width: 70, background: "#0e0e1a", border: "1px solid #3a3560", borderRadius: 6, color: "#c4c2f0", fontFamily: "'DM Mono', monospace", fontSize: 10, padding: "2px 5px" }} />
                     ) : albumTotal ? (
-                      <span style={{ fontSize: 9, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>{songs.length}/{albumTotal}</span>
+                      <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{songs.length}/{albumTotal}</span>
                     ) : null}
                   </div>
                   {!bannerEditMode && albumTotal && completionBar(songs.length, albumTotal, album)}
@@ -6980,7 +6982,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
           <div>
             <button onClick={() => setShowArtistCovers(s => !s)} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 0 8px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.1em" }}>Covered by others</span>
+                <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.1em" }}>Covered by others</span>
                 <span style={{ fontSize: 10, color: "#4a3d70", fontFamily: "'DM Mono', monospace", background: "#181229", border: "1px solid #2e2350", borderRadius: 99, padding: "1px 7px" }}>{coversByOthers.length}</span>
               </div>
               <span style={{ fontSize: 11, color: "#a78bfa", transform: showArtistCovers ? "rotate(180deg)" : "none", display: "inline-block", transition: "transform 0.2s" }}>▾</span>
@@ -6998,7 +7000,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                       <div style={{ color: "#c4c2f0", fontSize: 12, fontWeight: 500 }}>{songName}</div>
                       <div style={{ color: "#fb923c", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>↩ {performingArtist}</div>
                     </div>
-                    <div style={{ color: "#6b6a8f", fontSize: 11, fontFamily: "'DM Mono', monospace", flexShrink: 0, textAlign: "right" }}>
+                    <div style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace", flexShrink: 0, textAlign: "right" }}>
                       {formatDate(c.date)}
                     </div>
                   </button>
@@ -7033,7 +7035,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
             const dotColor = role => role === 'headliner' ? '#a78bfa' : role === 'festival' ? '#f472b6' : role === 'guest' ? '#f472b6' : '#3d3564';
             return (
               <div>
-                <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 12 }}>{timelineItems.length} shows</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 12 }}>{timelineItems.length} shows</div>
                 {timelineItems.map((item, i) => {
                   const c = item.concert;
                   const online = isOnline(c);
@@ -7057,7 +7059,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
                             <span style={{ fontSize: 9, fontFamily: "'DM Mono', monospace", fontWeight: 600, padding: "1px 5px", borderRadius: 99, background: item.role === 'headliner' ? "#1a1a30" : "#1a1030", color: item.role === 'headliner' ? "#a78bfa" : "#f472b6", textTransform: "uppercase" }}>{item.role}</span>
-                            <span style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>{c.date.slice(0,4)}</span>
+                            <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{c.date.slice(0,4)}</span>
                           </div>
                           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
                             <div style={{ fontWeight: 700, fontSize: 13, color: "#e2e0ff", display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
@@ -7072,7 +7074,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                               </div>
                             )}
                           </div>
-                          <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 2 }}>{formatDate(c.date)}</div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>{formatDate(c.date)}</div>
                           {item.role === 'headliner' && c.rating > 0 && (
                             <div style={{ fontSize: 11, color: "#a78bfa", marginTop: 3 }}>{"★".repeat(c.rating)}</div>
                           )}
@@ -7120,7 +7122,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                     ) : (
                       <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 800, color: "#8b7fb0" }}>{val}</div>
                     )}
-                    <div style={{ fontSize: 7, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 4, textTransform: "uppercase" }}>{label}</div>
+                    <div style={{ fontSize: 7, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4, textTransform: "uppercase" }}>{label}</div>
                   </div>
                 );
                 return (
@@ -7155,7 +7157,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                       style={{ flex: 1, background: "#0c0c14", border: "1px solid #3a3560", borderRadius: 6, color: "#c4c2f0", fontFamily: "'DM Sans', sans-serif", fontSize: 12, padding: "5px 8px", minWidth: 0 }} />
                     <input type="date" value={d.date || ''} onChange={e => setCustomDates(customDates.map((x, xi) => xi === d.i ? { ...x, date: e.target.value } : x))}
                       style={{ background: "#0c0c14", border: "1px solid #3a3560", borderRadius: 6, color: "#c4c2f0", fontFamily: "'DM Mono', monospace", fontSize: 11, padding: "5px 6px" }} />
-                    <button onClick={() => setCustomDates(customDates.filter((_, xi) => xi !== d.i))} style={{ background: "none", border: "none", color: "#4a4870", fontSize: 14, cursor: "pointer", padding: 0 }}>×</button>
+                    <button onClick={() => setCustomDates(customDates.filter((_, xi) => xi !== d.i))} style={{ background: "none", border: "none", color: 'var(--text-muted)', fontSize: 14, cursor: "pointer", padding: 0 }}>×</button>
                   </div>
                 );
                 return (
@@ -7165,7 +7167,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                       <div style={{ fontSize: 9, color: "#3a3858", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: bannerEditMode ? 8 : 4 }}>Milestones</div>
                       {milestones.map((d, mi) => d.isDebut ? (
                         <div key={"debut"} style={{ padding: "7px 0", borderTop: mi > 0 ? "1px solid #1f1f35" : "none" }}>
-                          <div style={{ fontSize: 12, color: "#6b6a8f", marginBottom: 2 }}>Debut</div>
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 2 }}>Debut</div>
                           {bannerEditMode ? (
                             <input type="date" value={overrides.debutDate ?? mb?.startDate ?? ''}
                               onChange={e => onUpdateSetting('artistInfoOverrides', { ...(settings.artistInfoOverrides || {}), [selectedArtist]: { ...overrides, debutDate: e.target.value } })}
@@ -7176,7 +7178,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                         </div>
                       ) : bannerEditMode ? editRow(d) : (
                         <div key={d.i} style={{ padding: "7px 0", borderTop: mi > 0 ? "1px solid #1f1f35" : "none" }}>
-                          <div style={{ fontSize: 12, color: "#6b6a8f", lineHeight: 1.4, marginBottom: 2 }}>{d.label || "Untitled"}</div>
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4, marginBottom: 2 }}>{d.label || "Untitled"}</div>
                           <div style={{ fontSize: 13, color: "#c4c2f0", fontFamily: "'DM Mono', monospace" }}>{d.date || "—"}</div>
                         </div>
                       ))}
@@ -7213,12 +7215,12 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                 );
               })()}
               {bannerEditMode && (
-                <button onClick={() => setCustomDates([...customDates, { label: '', date: '' }])} style={{ width: "100%", background: "none", border: "1px dashed #3a3560", borderRadius: 10, color: "#6b6a8f", fontSize: 12, padding: "10px", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>
+                <button onClick={() => setCustomDates([...customDates, { label: '', date: '' }])} style={{ width: "100%", background: "none", border: "1px dashed #3a3560", borderRadius: 10, color: 'var(--text-muted)', fontSize: 12, padding: "10px", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>
                   + Add a date
                 </button>
               )}
               {!bannerEditMode && customDates.length === 0 && !debutDate && (
-                <div style={{ fontSize: 12, color: "#4a4870" }}>No dates yet — tap ✎ on the banner to add some.</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>No dates yet — tap ✎ on the banner to add some.</div>
               )}
             </div>
           );
@@ -7254,10 +7256,10 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
         <div style={{ padding: "14px 16px 0" }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
             <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 34, fontWeight: 800, color: 'var(--accent)', lineHeight: 1 }}><CountUp value={totalArtists} id="artists-total" /></span>
-            <span style={{ fontSize: 12, color: '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>artists seen</span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>artists seen</span>
           </div>
           {(uniqueGenres > 0 || avgShowsPerArtist) && (
-            <div style={{ fontSize: 11, color: '#4a4870', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
               {uniqueGenres} genre{uniqueGenres !== 1 ? 's' : ''}{avgShowsPerArtist ? `, ${avgShowsPerArtist} avg shows` : ''}
             </div>
           )}
@@ -7282,10 +7284,10 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
           <div style={{ width: '100%', background: '#13131f', borderRadius: '16px 16px 0 0', padding: '20px 20px 40px', boxSizing: 'border-box' }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: '#e2e0ff' }}>Artist you want to see</div>
-              <button onClick={() => setShowAddArtistForm(false)} style={{ background: 'none', border: 'none', color: '#6b6a8f', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
+              <button onClick={() => setShowAddArtistForm(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
             </div>
             <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>Artist name</div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>Artist name</div>
               <input aria-label="e.g. Fontaines D.C."
                 value={addArtistInput}
                 onChange={e => setAddArtistInput(e.target.value)}
@@ -7327,7 +7329,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
 
         {showSort && (
           <div style={{ background: '#13131f', border: '1px solid #1f1f35', borderRadius: 12, padding: '14px', marginBottom: 10 }}>
-            {sortBy !== 'most-seen' && <button onClick={() => setSortBy('most-seen')} style={{ marginBottom: 10, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
+            {sortBy !== 'most-seen' && <button onClick={() => setSortBy('most-seen')} style={{ marginBottom: 10, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
               {[{id:'most-seen',label:'Most seen'},{id:'alpha',label:'A–Z'},{id:'recently-seen',label:'Recently seen'},{id:'rating',label:'Avg rating'},{id:'cost-per-song',label:'€ / song'}].map(s => (
                 <button key={s.id} onClick={() => setSortBy(s.id)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: sortBy === s.id ? '#a78bfa' : '#0c0c14', color: sortBy === s.id ? '#0c0c14' : '#6b6a8f', border: `1px solid ${sortBy === s.id ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace" }}>{s.label}</button>
@@ -7341,9 +7343,9 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
 
         {showFilters && (
           <div style={{ background: '#13131f', border: '1px solid #1f1f35', borderRadius: 12, padding: '14px', marginBottom: 10 }}>
-            {activeFilterCount > 0 && <button onClick={() => { setFilterGenre('all'); setFilterMinSeen(0); setFilterUpcoming(false); setFilterUltGroup(false); }} style={{ marginBottom: 10, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
+            {activeFilterCount > 0 && <button onClick={() => { setFilterGenre('all'); setFilterMinSeen(0); setFilterUpcoming(false); setFilterUltGroup(false); }} style={{ marginBottom: 10, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Times seen</div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Times seen</div>
               <div style={{ display: 'flex', gap: 6 }}>
                 {[{v:0,label:'All'},{v:2,label:'2+'},{v:3,label:'3+'},{v:5,label:'5+'}].map(opt => (
                   <button key={opt.v} onClick={() => setFilterMinSeen(opt.v)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: filterMinSeen === opt.v ? '#a78bfa' : '#0c0c14', color: filterMinSeen === opt.v ? '#0c0c14' : '#6b6a8f', border: `1px solid ${filterMinSeen === opt.v ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace" }}>{opt.label}</button>
@@ -7352,7 +7354,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
             </div>
             {allGenres.length > 0 && (
               <div style={{ marginBottom: 12 }}>
-                <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Genre</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Genre</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {(() => {
                     const _top = allGenres.slice(0,3); const _rest = allGenres.slice(3);
@@ -7366,11 +7368,11 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
               </div>
             )}
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Upcoming only</div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Upcoming only</div>
               <button onClick={() => setFilterUpcoming(f => !f)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: filterUpcoming ? '#818cf8' : '#0c0c14', color: filterUpcoming ? '#0c0c14' : '#6b6a8f', border: `1px solid ${filterUpcoming ? '#818cf8' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace" }}>Has upcoming</button>
             </div>
             <div>
-              <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Moments</div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>Moments</div>
               <button onClick={() => setFilterUltGroup(f => !f)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: filterUltGroup ? '#3a6ea5' : '#0c0c14', color: filterUltGroup ? '#0c0c14' : '#6b6a8f', border: `1px solid ${filterUltGroup ? '#3a6ea5' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace" }}>Ult group</button>
             </div>
           </div>
@@ -7405,7 +7407,7 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                 return photoPath ? (
                   <PhotoImg path={photoPath} pos={photoPos} style={{ width: 40, height: 40, borderRadius: 8, flexShrink: 0 }} />
                 ) : (
-                  <div style={{ width: 40, height: 40, borderRadius: 8, background: "#1a1a30", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Syne', sans-serif", fontWeight: 800, color: "#4a4870", fontSize: 15 }}>{name.charAt(0).toUpperCase()}</div>
+                  <div style={{ width: 40, height: 40, borderRadius: 8, background: "#1a1a30", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Syne', sans-serif", fontWeight: 800, color: 'var(--text-muted)', fontSize: 15 }}>{name.charAt(0).toUpperCase()}</div>
                 );
               })()}
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -7413,10 +7415,10 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
                 <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 700, color: "#e2e0ff" }}><HighlightMatch text={name} query={search} /></span>
                 {wantToSee && <span style={{ fontSize: 9, color: '#34d399', fontFamily: "'DM Mono', monospace", border: '1px solid #1e3a2e', borderRadius: 99, padding: '1px 6px', flexShrink: 0 }}>want to see</span>}
                 {topGenre && (
-                  <span style={{ fontSize: 9, fontFamily: "'DM Mono', monospace", fontWeight: 600, letterSpacing: '0.05em', padding: '2px 6px', borderRadius: 99, background: '#1a1a30', color: '#6b6a8f', flexShrink: 0 }}>{topGenre}</span>
+                  <span style={{ fontSize: 9, fontFamily: "'DM Mono', monospace", fontWeight: 600, letterSpacing: '0.05em', padding: '2px 6px', borderRadius: 99, background: '#1a1a30', color: 'var(--text-muted)', flexShrink: 0 }}>{topGenre}</span>
                 )}
               </div>
-              <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>
                 {wantToSee ? 'not seen yet' : firstShow && lastShow && firstShow.date !== lastShow.date
                   ? `${firstShow.date.slice(0,4)} – ${lastShow.date.slice(0,4)} · last ${formatDate(lastShow.date)}`
                   : displayDate ? formatDate(displayDate) : ''}
@@ -7426,12 +7428,12 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, flexShrink: 0 }}>
               {!wantToSee && (
               <div style={{ textAlign: 'right' }}>
-                <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 18, fontWeight: 800, color: '#6b6a8f', lineHeight: 1 }}>{total}</span>
-                <span style={{ fontSize: 10, color: '#4a4870', fontFamily: "'DM Mono', monospace", marginLeft: 3 }}>time{total !== 1 ? 's' : ''}</span>
+                <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 18, fontWeight: 800, color: 'var(--text-muted)', lineHeight: 1 }}>{total}</span>
+                <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginLeft: 3 }}>time{total !== 1 ? 's' : ''}</span>
               </div>
               )}
               {(supportCount > 0 || guestCount > 0 || festivalCount > 0) && (
-                <div style={{ fontSize: 9, color: '#4a4870', fontFamily: "'DM Mono', monospace", textAlign: 'right' }}>
+                <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textAlign: 'right' }}>
                   {[pastCount > 0 && `${pastCount}h`, supportCount > 0 && `${supportCount}s`, guestCount > 0 && `${guestCount}g`, festivalCount > 0 && `${festivalCount}f`].filter(Boolean).join('·')}
                 </div>
               )}
@@ -7641,7 +7643,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
               <DetailSubtitle lines={[[selectedSong.artist, duration]]} />
               {selectedSong.spotifyId && !selectedSong.durationMs && (
                 <button onClick={handleRefreshSongInfo} disabled={refreshingInfo}
-                  style={{ display: 'block', background: 'none', border: 'none', padding: '4px 0 0', color: '#4a4870', fontSize: 10, fontFamily: "'DM Mono', monospace", cursor: refreshingInfo ? 'default' : 'pointer', textDecoration: 'underline', textUnderlineOffset: 2 }}>
+                  style={{ display: 'block', background: 'none', border: 'none', padding: '4px 0 0', color: 'var(--text-muted)', fontSize: 10, fontFamily: "'DM Mono', monospace", cursor: refreshingInfo ? 'default' : 'pointer', textDecoration: 'underline', textUnderlineOffset: 2 }}>
                   {refreshingInfo ? 'fetching…' : 'fetch duration & track info'}
                 </button>
               )}
@@ -7663,18 +7665,18 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${tileCount}, 1fr)`, gap: 6, padding: '12px 16px 0' }}>
               <div style={{ background: '#13131f', borderRadius: 10, padding: '8px 4px', textAlign: 'center' }}>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 13, fontWeight: 800, color: '#a78bfa', lineHeight: 1 }}>{appearances.length}×</div>
-                <div style={{ fontSize: 7.5, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>live</div>
+                <div style={{ fontSize: 7.5, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>live</div>
               </div>
               {criedCount > 0 && (
                 <div style={{ background: '#13131f', borderRadius: 10, padding: '8px 4px', textAlign: 'center' }}>
                   <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 13, fontWeight: 800, color: '#3a6ea5', lineHeight: 1 }}>💧{criedCount}×</div>
-                  <div style={{ fontSize: 7.5, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>cried</div>
+                  <div style={{ fontSize: 7.5, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>cried</div>
                 </div>
               )}
               {typeof selectedSong.popularity === 'number' && (
                 <div style={{ background: '#13131f', borderRadius: 10, padding: '8px 4px', textAlign: 'center' }}>
                   <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 13, fontWeight: 800, color: '#1DB954', lineHeight: 1 }}>{selectedSong.popularity}</div>
-                  <div style={{ fontSize: 7.5, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>popularity</div>
+                  <div style={{ fontSize: 7.5, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>popularity</div>
                 </div>
               )}
             </div>
@@ -7697,8 +7699,8 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
                 </div>
               </div>
               <div style={{ fontSize: 12, color: '#c4c2f0', fontWeight: 600 }}>{artist}{cover ? <span style={{ color: '#fb923c', fontWeight: 400 }}> · cover</span> : null}</div>
-              <div style={{ fontSize: 11, color: '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>{online ? formatOnlineLocation(c) : <>{c.venue}{c.room ? ` · ${c.room}` : ''} · {c.city}</>}</div>
-              {info && <div style={{ fontSize: 11, color: '#4a4870', fontFamily: "'DM Mono', monospace" }}>{info}</div>}
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{online ? formatOnlineLocation(c) : <>{c.venue}{c.room ? ` · ${c.room}` : ''} · {c.city}</>}</div>
+              {info && <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{info}</div>}
             </button>
           )})}
         </div>
@@ -7715,10 +7717,10 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
           <div style={{ padding: '14px 16px 0' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
               <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 34, fontWeight: 800, color: 'var(--accent)', lineHeight: 1 }}><CountUp value={visibleTotals.songs} id="songs-total" /></span>
-              <span style={{ fontSize: 12, color: '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>songs heard</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>songs heard</span>
             </div>
             {(visibleTotals.shows > 0 || totalArtists > 0) && (
-              <div style={{ fontSize: 11, color: '#4a4870', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
                 across {visibleTotals.shows} show{visibleTotals.shows !== 1 ? 's' : ''}{totalArtists > 0 ? `, ${totalArtists} artist${totalArtists !== 1 ? 's' : ''}` : ''}
               </div>
             )}
@@ -7750,8 +7752,8 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
       </div>
       {showSongSort && (
         <div style={{ margin: '0 16px 8px', background: '#13131f', border: '1px solid #1f1f35', borderRadius: 10, padding: '10px 12px' }}>
-          {(sortBy !== 'count' || topN !== null) && <button onClick={() => { setSortBy('count'); setTopN(null); }} style={{ marginBottom: 8, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
-          <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Sort by</div>
+          {(sortBy !== 'count' || topN !== null) && <button onClick={() => { setSortBy('count'); setTopN(null); }} style={{ marginBottom: 8, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Sort by</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
             {[{id:'count',label:'Most heard'},{id:'alpha',label:'A–Z'}].map(o => (
               <button key={o.id} onClick={() => setSortBy(o.id)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: sortBy===o.id ? '#a78bfa' : '#0c0c14', color: sortBy===o.id ? '#0c0c14' : '#6b6a8f', border: `1px solid ${sortBy===o.id ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace", fontWeight: sortBy===o.id ? 700 : 400 }}>{o.label}</button>
@@ -7760,7 +7762,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
               {sortDir === 'asc' ? '↑ asc' : '↓ desc'}
             </button>
           </div>
-          <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Show</div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Show</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {[{v:null,label:'All'},{v:5,label:'Top 5'},{v:10,label:'Top 10'},{v:20,label:'Top 20'}].map(o => (
               <button key={o.label} onClick={() => setTopN(o.v)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: topN===o.v ? '#3d3564' : '#0c0c14', color: topN===o.v ? '#c4c2f0' : '#6b6a8f', border: `1px solid ${topN===o.v ? '#6d5fa8' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace", fontWeight: topN===o.v ? 700 : 400 }}>{o.label}</button>
@@ -7770,7 +7772,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
       )}
       {showSongFilters && (
         <div style={{ margin: '0 16px 8px', background: '#13131f', border: '1px solid #1f1f35', borderRadius: 10, padding: '10px 12px' }}>
-          {filterSpotify !== 'all' && <button onClick={() => setFilterSpotify('all')} style={{ marginBottom: 8, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
+          {filterSpotify !== 'all' && <button onClick={() => setFilterSpotify('all')} style={{ marginBottom: 8, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {[['all','All'],['linked','Linked'],['unlinked','Unlinked'],['unreleased','Unreleased']].map(([id, label]) => (
               <button key={id} onClick={() => setFilterSpotify(id)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: filterSpotify===id ? '#a78bfa' : '#0c0c14', color: filterSpotify===id ? '#0c0c14' : '#6b6a8f', border: `1px solid ${filterSpotify===id ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace", fontWeight: filterSpotify===id ? 700 : 400 }}>{label}</button>
@@ -7797,7 +7799,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
                   background: ['#facc15', '#cbd5e1', '#d97706'][i], color: '#0c0c14', fontSize: 10, fontWeight: 800, fontFamily: "'DM Mono', monospace",
                 }}>{i + 1}</span>
               ) : (
-                <span style={{ color: '#4a4870', fontSize: 10, fontFamily: "'DM Mono', monospace", width: 20, textAlign: 'right', flexShrink: 0 }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: "'DM Mono', monospace", width: 20, textAlign: 'right', flexShrink: 0 }}>
                   {sortBy === 'count' ? `#${i+1}` : null}
                 </span>
               ))}
@@ -7810,10 +7812,10 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
                   {e.unreleasedAtShow && <span style={{color:'#fbbf24',fontSize:9,flexShrink:0}}>Unreleased at show</span>}
                   {e.spotifyId && !e.albumArt && <span title="Linked to Spotify" style={{ color: '#1DB954', fontSize: 9, flexShrink: 0, lineHeight: 1 }}>●</span>}
                 </span>
-                {!compact && <span style={{ color: '#6b6a8f', fontSize: 10, fontFamily: "'DM Mono', monospace", display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.artist}</span>}
+                {!compact && <span style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: "'DM Mono', monospace", display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.artist}</span>}
               </span>
             </div>
-            <span style={{ color: '#6b6a8f', fontSize: 11, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>{e.count}×</span>
+            <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>{e.count}×</span>
           </button>
           {!e.spotifyId&&<button type="button" disabled={!settings.spotifyAccessToken} title={!settings.spotifyAccessToken ? 'Connect Spotify in Settings first' : 'Link this song'} onClick={()=>setSongMatcher(e)} style={{background:'none',border:0,color:'#1DB954',cursor:'pointer',padding:'4px 12px 10px',minHeight:44,fontSize:12}}>{settings.spotifyAccessToken ? 'Link to Spotify →' : 'Connect Spotify in Settings to link'}</button>}
           </div>
@@ -7846,15 +7848,15 @@ function ArtistShowRow({ concert, onOpen, showArtist = true }) {
           {showArtist && <span style={{ fontSize: 13, color: "#e2e0ff", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{concert.artist}</span>}
           <span style={{ fontSize: 13, color: showArtist ? "#6b6a8f" : "#e2e0ff", fontWeight: showArtist ? 500 : 500, flexShrink: 0 }}>{showArtist ? `· ${formatDate(concert.date)}` : formatDate(concert.date)}</span>
         </div>
-        <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>
+        <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>
           {online ? formatOnlineLocation(concert) : <>{concert.venue}{concert.room ? ` · ${concert.room}` : ""} · {concert.city}</>}
         </div>
-        {concert.tour && <div style={{ fontSize: 10, color: "#4a4870", marginTop: 2 }}>{concert.tour}</div>}
-        {getFriends(concert).length > 0 && <div style={{ fontSize: 10, color: "#4a4870", marginTop: 2 }}>w. {getFriends(concert).join(", ")}</div>}
+        {concert.tour && <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>{concert.tour}</div>}
+        {getFriends(concert).length > 0 && <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>w. {getFriends(concert).join(", ")}</div>}
         {concert.rating && <div style={{ fontSize: 11, color: "#a78bfa", marginTop: 3 }}>{"★".repeat(Math.min(concert.rating, 10))}</div>}
       </div>
       <div style={{ textAlign: "right", flexShrink: 0 }}>
-        {ticketTotal(concert) > 0 && <div style={{ fontSize: 11, color: "#4a4870", fontFamily: "'DM Mono', monospace" }}>€{ticketTotal(concert).toFixed(2)}</div>}
+        {ticketTotal(concert) > 0 && <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>€{ticketTotal(concert).toFixed(2)}</div>}
         {!past && <div style={{ fontSize: 9, color: "#a78bfa", fontFamily: "'DM Mono', monospace" }}>upcoming</div>}
       </div>
     </button>
@@ -7882,7 +7884,7 @@ function PhotoWallView({ concerts, onOpen, onBack }) {
         <button onClick={onBack} style={{ background: "none", border: "none", color: "#a78bfa", fontSize: 20, cursor: "pointer", padding: 0, lineHeight: 1 }}>←</button>
         <div>
           <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: "#e2e0ff" }}>Memories</div>
-          <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>{withPhotos.length} photo{withPhotos.length === 1 ? "" : "s"}</div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{withPhotos.length} photo{withPhotos.length === 1 ? "" : "s"}</div>
         </div>
       </div>
       {withPhotos.length === 0 ? (
@@ -8102,7 +8104,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
             <div style={{ width: '100%', maxHeight: '85vh', overflowY: 'auto', WebkitOverflowScrolling: 'touch', background: '#13131f', borderRadius: '16px 16px 0 0', padding: '20px 20px 40px', boxSizing: 'border-box' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: '#e2e0ff' }}>Edit venue</div>
-                <button onClick={() => setEditingVenueInfo(false)} style={{ background: 'none', border: 'none', color: '#6b6a8f', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
+                <button onClick={() => setEditingVenueInfo(false)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
               </div>
               {[
                 { key: 'url', label: 'Website', placeholder: 'https://venue-website.com' },
@@ -8110,7 +8112,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
                 { key: 'transit', label: 'Public transport', placeholder: 'e.g. Amsterdam Centraal, tram 5' },
               ].map(({ key, label, placeholder }) => (
                 <div key={key} style={{ marginBottom: 14 }}>
-                  <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>{label}</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>{label}</div>
                   <input
                     value={venueEditInput[key] || ''}
                     onChange={e => setVenueEditInput(p => ({ ...p, [key]: e.target.value }))}
@@ -8120,7 +8122,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
                 </div>
               ))}
               <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>Rooms / stages</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>Rooms / stages</div>
                 <TagManager
                   items={venueEditInput.rooms || []}
                   onRemove={room => setVenueEditInput(p => ({ ...p, rooms: p.rooms.filter(r => r !== room) }))}
@@ -8131,7 +8133,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
                 />
               </div>
               <div style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>Tags</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>Tags</div>
                 <TagManager
                   items={venueEditInput.tags || []}
                   onRemove={tag => setVenueEditInput(p => ({ ...p, tags: p.tags.filter(t => t !== tag) }))}
@@ -8159,24 +8161,24 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(tileCount, 4)}, 1fr)`, gap: 6, padding: '14px 16px 0' }}>
             <div style={{ background: '#13131f', borderRadius: 10, padding: '9px 4px', textAlign: 'center' }}>
               <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, color: '#a78bfa', lineHeight: 1 }}>{v.pastCount}×</div>
-              <div style={{ fontSize: 8, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>visited</div>
+              <div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>visited</div>
             </div>
             {totalSpent > 0 && (
               <div style={{ background: '#13131f', borderRadius: 10, padding: '9px 4px', textAlign: 'center' }}>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, color: '#a78bfa', lineHeight: 1 }}>€{totalSpent.toFixed(0)}</div>
-                <div style={{ fontSize: 8, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>total spent</div>
+                <div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>total spent</div>
               </div>
             )}
             {v.avgRating && (
               <div style={{ background: '#13131f', borderRadius: 10, padding: '9px 4px', textAlign: 'center' }}>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, color: '#a78bfa', lineHeight: 1 }}>★{v.avgRating.toFixed(1)}</div>
-                <div style={{ fontSize: 8, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>avg rating</div>
+                <div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>avg rating</div>
               </div>
             )}
             {artists.length > 0 && (
               <div style={{ background: '#13131f', borderRadius: 10, padding: '9px 4px', textAlign: 'center' }}>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, color: '#a78bfa', lineHeight: 1 }}>{artists.length}</div>
-                <div style={{ fontSize: 8, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>artists</div>
+                <div style={{ fontSize: 8, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.03em', marginTop: 4 }}>artists</div>
               </div>
             )}
             {festivalActs.length > 0 && (
@@ -8194,7 +8196,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
               const next = (settings.wantToVisitVenues || []).filter(w => w.name.toLowerCase() !== selectedVenue.toLowerCase());
               onUpdateSetting('wantToVisitVenues', next);
               setSelectedVenue(null);
-            }} style={{ background: 'none', border: '1px solid #2e2e50', borderRadius: 8, color: '#6b6a8f', fontSize: 11, padding: '7px 12px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>
+            }} style={{ background: 'none', border: '1px solid #2e2e50', borderRadius: 8, color: 'var(--text-muted)', fontSize: 11, padding: '7px 12px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>
               Remove from want-to-go list
             </button>
           </div>
@@ -8208,7 +8210,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
           if (displayRooms.length === 0 && displayTags.length === 0) return null;
           return (
             <div style={{ padding: '10px 16px 0' }}>
-              {displayRooms.length > 0 && <div style={{ fontSize: 11, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", marginBottom: displayTags.length > 0 ? 6 : 0 }}>Rooms/stages: {displayRooms.join(', ')}</div>}
+              {displayRooms.length > 0 && <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginBottom: displayTags.length > 0 ? 6 : 0 }}>Rooms/stages: {displayRooms.join(', ')}</div>}
               {displayTags.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                   {displayTags.map(t => (
@@ -8269,7 +8271,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
                 <button key={c.id} onClick={() => onOpen(c)} style={{ width: '100%', textAlign: 'left', background: '#0e0e1a', border: '1px solid #1f1f35', borderLeft: '3px solid #818cf8', borderRadius: 10, padding: '10px 14px', cursor: 'pointer', marginBottom: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <div style={{ fontSize: 13, color: '#e2e0ff', fontWeight: 500 }}>{c.artist}</div>
-                    <div style={{ fontSize: 11, color: '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>{formatDate(c.date)}{c.room ? ` · ${c.room}` : ''}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{formatDate(c.date)}{c.room ? ` · ${c.room}` : ''}</div>
                   </div>
                 </button>
               ))}
@@ -8277,10 +8279,10 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
           )}
           <button onClick={() => setShowVenuePast(p => !p)} style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 4px 8px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.1em' }}>Past shows</span>
+              <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.1em' }}>Past shows</span>
               <span style={{ fontSize: 10, color: '#2e2e50', fontFamily: "'DM Mono', monospace", background: '#13131f', border: '1px solid #1f1f35', borderRadius: 99, padding: '1px 7px' }}>{v.past.length}</span>
             </div>
-            <span style={{ fontSize: 11, color: '#4a4870', transform: showVenuePast ? 'rotate(180deg)' : 'none', display: 'inline-block', transition: 'transform 0.2s' }}>▾</span>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)', transform: showVenuePast ? 'rotate(180deg)' : 'none', display: 'inline-block', transition: 'transform 0.2s' }}>▾</span>
           </button>
           {showVenuePast && (() => {
             const sorted = [...v.past].sort((a, b) => {
@@ -8309,12 +8311,12 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div>
                         <div style={{ fontSize: 13, color: '#e2e0ff', fontWeight: 700 }}>{c.artist}</div>
-                        <div style={{ fontSize: 11, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>{c.city}</div>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>{c.city}</div>
                         <div style={{ fontSize: 10, color: '#f472b6', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>been {group.length}×</div>
                       </div>
                       <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: 8 }}>
                         {avgShowRating && <div style={{ fontSize: 11, color: '#a78bfa', fontFamily: "'DM Mono', monospace" }}>★ {avgShowRating} avg</div>}
-                        {avgSpend && <div style={{ fontSize: 10, color: '#4a4870', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>€{avgSpend} avg</div>}
+                        {avgSpend && <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>€{avgSpend} avg</div>}
                         {avgActRating && <div style={{ fontSize: 10, color: '#f472b6', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>★ {avgActRating} acts</div>}
                       </div>
                     </div>
@@ -8331,11 +8333,11 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
                       <div style={{ fontSize: 13, color: '#e2e0ff', fontWeight: 500 }}>{c.artist}</div>
-                      <div style={{ fontSize: 11, color: '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>{formatDate(c.date)}{c.room ? ` · ${c.room}` : ''}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{formatDate(c.date)}{c.room ? ` · ${c.room}` : ''}</div>
                     </div>
                     <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: 8 }}>
                       {c.rating && <div style={{ fontSize: 11, color: '#a78bfa', fontFamily: "'DM Mono', monospace" }}>★ {c.rating}</div>}
-                      {ticketTotal(c) > 0 && <div style={{ fontSize: 10, color: '#4a4870', fontFamily: "'DM Mono', monospace" }}>€{ticketTotal(c).toFixed(2)}</div>}
+                      {ticketTotal(c) > 0 && <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>€{ticketTotal(c).toFixed(2)}</div>}
                     </div>
                   </div>
                 </button>
@@ -8357,10 +8359,10 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
         <div style={{ padding: '14px 16px 0' }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
             <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 34, fontWeight: 800, color: 'var(--accent)', lineHeight: 1 }}><CountUp value={totalVenues} id="venues-total" /></span>
-            <span style={{ fontSize: 12, color: '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>venues visited</span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>venues visited</span>
           </div>
           {(uniqueCities > 0 || uniqueCountries > 0) && (
-            <div style={{ fontSize: 11, color: '#4a4870', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
               across {uniqueCities} cit{uniqueCities !== 1 ? 'ies' : 'y'}{uniqueCountries > 0 ? `, ${uniqueCountries} countr${uniqueCountries !== 1 ? 'ies' : 'y'}` : ''}
             </div>
           )}
@@ -8380,13 +8382,13 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
 
       {/* Add a "want to visit" venue */}
       {showAddVenueForm && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onClick={() => setShowAddVenueForm(false)}>
+        <ModalOverlay label="Venue you want to visit" style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onDismiss={() => setShowAddVenueForm(false)}>
           <div style={{ width: '100%', background: '#13131f', borderRadius: '16px 16px 0 0', padding: '20px 20px 40px', boxSizing: 'border-box' }} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: '#e2e0ff' }}>Venue you want to visit</div>
-              <button onClick={() => setShowAddVenueForm(false)} style={{ background: 'none', border: 'none', color: '#6b6a8f', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
+              <button onClick={() => setShowAddVenueForm(false)} aria-label="Close dialog" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
             </div>
-            <div style={{ fontSize: 11, color: '#6b6a8f', marginBottom: 16, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 16, lineHeight: 1.5 }}>
               Name and city are needed to place it correctly on the map — a venue name alone is often ambiguous. Everything else (website, parking, transit, tags) can be added later from its own page.
             </div>
             {[
@@ -8395,8 +8397,10 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
               { key: 'country', label: 'Country (optional)', placeholder: 'e.g. United Kingdom', required: false },
             ].map(({ key, label, placeholder, required }) => (
               <div key={key} style={{ marginBottom: 14 }}>
-                <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>{label}{required && <span style={{ color: '#a78bfa' }}> *</span>}</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5 }}>{label}{required && <span style={{ color: '#a78bfa' }}> *</span>}</div>
                 <input
+                  data-initial-focus={key === 'name' ? true : undefined}
+                  aria-label={label}
                   value={addVenueInput[key]}
                   onChange={e => { setAddVenueInput(p => ({ ...p, [key]: e.target.value })); setAddVenueError(null); }}
                   placeholder={placeholder}
@@ -8436,12 +8440,12 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
                 onUpdateSetting('wantToVisitVenues', next);
                 setShowAddVenueForm(false);
                 setSelectedVenue(entry.name);
-              }} style={{ width: '100%', background: 'none', border: '1px solid #2e2e50', borderRadius: 10, color: '#6b6a8f', fontSize: 12, padding: '10px', cursor: 'pointer', fontFamily: "'DM Mono', monospace", marginTop: 8 }}>
+              }} style={{ width: '100%', background: 'none', border: '1px solid #2e2e50', borderRadius: 10, color: 'var(--text-muted)', fontSize: 12, padding: '10px', cursor: 'pointer', fontFamily: "'DM Mono', monospace", marginTop: 8 }}>
                 Save without a map pin
               </button>
             )}
           </div>
-        </div>
+        </ModalOverlay>
       )}
       {/* Search + sort */}
       <div style={{ padding: '8px 16px 12px', display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -8462,7 +8466,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
       </div>
       {showSort && (
         <div style={{ margin: '0 16px 8px', background: '#13131f', border: '1px solid #1f1f35', borderRadius: 10, padding: '10px 12px' }}>
-          {sortBy !== 'most-visited' && <button onClick={() => setSortBy('most-visited')} style={{ marginBottom: 8, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
+          {sortBy !== 'most-visited' && <button onClick={() => setSortBy('most-visited')} style={{ marginBottom: 8, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {[{id:'most-visited',label:'Most visited'},{id:'alpha',label:'A–Z'},{id:'recent',label:'Recently visited'},{id:'rating',label:'Best rated'}].map(s => (
               <button key={s.id} onClick={() => setSortBy(s.id)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: sortBy === s.id ? '#a78bfa' : '#0c0c14', color: sortBy === s.id ? '#0c0c14' : '#6b6a8f', border: `1px solid ${sortBy === s.id ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace" }}>{s.label}</button>
@@ -8475,10 +8479,10 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
       )}
       {showFilters && (
         <div style={{ margin: '0 16px 8px', background: '#13131f', border: '1px solid #1f1f35', borderRadius: 10, padding: '10px 12px' }}>
-          {activeFilterCount > 0 && <button onClick={() => { setFilterCountry('all'); setFilterWantToGo(false); setFilterMinVisited(0); }} style={{ marginBottom: 8, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
+          {activeFilterCount > 0 && <button onClick={() => { setFilterCountry('all'); setFilterWantToGo(false); setFilterMinVisited(0); }} style={{ marginBottom: 8, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
           {allVenueCountries.length > 1 && (
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Country</div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Country</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 <button onClick={() => setFilterCountry('all')} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: filterCountry === 'all' ? '#a78bfa' : '#0c0c14', color: filterCountry === 'all' ? '#0c0c14' : '#6b6a8f', border: `1px solid ${filterCountry === 'all' ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace" }}>All</button>
                 {allVenueCountries.map(c => (
@@ -8488,7 +8492,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
             </div>
           )}
           <div style={{ marginBottom: 10 }}>
-            <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Min. times visited</div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Min. times visited</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {[0, 2, 3, 5].map(n => (
                 <button key={n} onClick={() => setFilterMinVisited(n)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: filterMinVisited === n ? '#a78bfa' : '#0c0c14', color: filterMinVisited === n ? '#0c0c14' : '#6b6a8f', border: `1px solid ${filterMinVisited === n ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace" }}>{n === 0 ? 'Any' : `${n}+`}</button>
@@ -8496,7 +8500,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Want to go</div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Want to go</div>
             <button onClick={() => setFilterWantToGo(w => !w)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: filterWantToGo ? '#34d399' : '#0c0c14', color: filterWantToGo ? '#0c0c14' : '#6b6a8f', border: `1px solid ${filterWantToGo ? '#34d399' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace" }}>Only want-to-go</button>
           </div>
         </div>
@@ -8513,7 +8517,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
         return (
           <div style={{ padding: '0 16px' }}>
             <VenueMap points={mapPoints} fitPoints={fitPoints && fitPoints.length > 0 ? fitPoints : null} onSelect={name => setSelectedVenue(name)} />
-            <div style={{ display: 'flex', gap: 12, marginTop: 8, fontSize: 9, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", whiteSpace: 'nowrap', overflowX: 'auto' }}>
+            <div style={{ display: 'flex', gap: 12, marginTop: 8, fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", whiteSpace: 'nowrap', overflowX: 'auto' }}>
               <span style={{ flexShrink: 0 }}><span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#a78bfa', marginRight: 3 }} />visited</span>
               <span style={{ flexShrink: 0 }}><span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#818cf8', marginRight: 3 }} />upcoming</span>
               <span style={{ flexShrink: 0 }}><span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#fbbf24', marginRight: 3 }} />want to go</span>
@@ -8536,14 +8540,14 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
                 {!compact && v.wantToVisit && <span style={{ fontSize: 9, color: '#34d399', fontFamily: "'DM Mono', monospace", border: '1px solid #1e3a2e', borderRadius: 99, padding: '1px 6px', flexShrink: 0 }}>want to go</span>}
               </div>
               {!compact && (
-                <div style={{ fontSize: 11, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>
                   {v.wantToVisit ? (v.city || v.country || 'no shows logged yet') : `${v.city ? `${v.city} · ` : ''}${v.pastCount}× past${v.upcoming.length > 0 ? ` · ${v.upcoming.length} upcoming` : ''}`}
                 </div>
               )}
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
               {!compact && v.avgRating && <div style={{ fontSize: 11, color: '#a78bfa', fontFamily: "'DM Mono', monospace" }}>★ {v.avgRating.toFixed(1)}</div>}
-              {compact ? <span style={{ fontSize: 10, color: '#4a4870', fontFamily: "'DM Mono', monospace" }}>{v.pastCount}×</span> : (v.avgTicket && <div style={{ fontSize: 10, color: '#4a4870', fontFamily: "'DM Mono', monospace" }}>€{v.avgTicket.toFixed(0)} avg</div>)}
+              {compact ? <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{v.pastCount}×</span> : (v.avgTicket && <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>€{v.avgTicket.toFixed(0)} avg</div>)}
             </div>
           </button>
         ))}
@@ -8788,23 +8792,23 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
   const fieldLabel = (text) => {
     const key = /^(Artist|Festival name)/.test(text) ? 'artist' : /^(Start date|Date)/.test(text) ? 'date' : /^(Venue(?: name)?(?: \*)?$|Festival site|Festival grounds)/.test(text) ? 'venue' : /^City/.test(text) ? 'city' : /^Country/.test(text) ? 'country' : null
     const label = key ? text.replace(/ \*$/, '') + (requiredField(key) ? ' *' : ' (optional)') : text
-    return <label htmlFor={key ? 'add-show-' + key : undefined} style={{ display: 'block', fontSize: 11, color: '#6b6a8f', marginBottom: 6, fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em' }}>{label}</label>
+    return <label htmlFor={key ? 'add-show-' + key : undefined} style={{ display: 'block', fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em' }}>{label}</label>
   }
 
   const allFriendChoices = [...new Set([...friends, ...form.friends])].sort()
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 100, display: 'flex', alignItems: 'flex-end' }}>
-      <div style={{ width: '100%', maxHeight: '94vh', background: '#0c0c14', borderRadius: '20px 20px 0 0', boxShadow: '0 -8px 40px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div className="show-editor" style={{ width: '100%', maxHeight: '94dvh', background: '#0c0c14', borderRadius: '20px 20px 0 0', boxShadow: '0 -8px 40px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ display: 'flex', justifyContent: 'center', padding: '10px 0 0', flexShrink: 0 }}>
           <div style={{ width: 36, height: 4, borderRadius: 2, background: '#2e2e50' }} />
         </div>
         <div style={{ padding: '12px 20px 14px', borderBottom: '1px solid #1e3028', display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: '#a78bfa', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: form.type === 'festival' ? '#f472b6' : '#e2e0ff' }}>{form.type === 'festival' ? 'Add festival' : 'Add concert'}</div>
+          <button onClick={onClose} aria-label="Close show editor" style={{ minWidth: 44, minHeight: 44, background: 'none', border: 'none', color: '#a78bfa', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontFamily: "'Syne', sans-serif", fontSize: '1rem', overflowWrap: 'anywhere', fontWeight: 800, color: form.type === 'festival' ? '#f472b6' : '#e2e0ff' }}>{form.type === 'festival' ? 'Add festival' : 'Add concert'}</div>
           </div>
-          {!showChoices && <button onClick={handleSave} disabled={photoBusy} style={{ background: '#a78bfa', border: '1px solid #a78bfa', color: '#0c0c14', borderRadius: 8, padding: '7px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>Save</button>}
+          {!showChoices && <button onClick={handleSave} disabled={photoBusy} style={{ background: 'var(--accent-strong)', border: '1px solid var(--accent-strong)', color: '#0c0c14', borderRadius: 8, padding: '7px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>Save</button>}
         </div>
         {!showChoices && <div style={{ margin: '12px 20px 0', padding: '8px 11px', borderRadius: 9, background: '#211b33', border: '1px solid #51416e', display: 'flex', alignItems: 'center', gap: 8, color: '#cbb8ff', fontSize: 12, flexShrink: 0 }}>
           <span aria-hidden="true">✓</span>
@@ -8871,7 +8875,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                     {iconKey && sectionIcon(ICONS[iconKey], iconColor)}
                     <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, color: open ? '#e2e0ff' : '#9b97d4' }}>{title}{!open && hasData && <span style={{ color: '#4ade80', fontSize: 11, marginLeft: 6 }}>●</span>}</span>
                   </span>
-                  <span style={{ color: '#4a4870', fontSize: 12, fontFamily: "'DM Mono', monospace" }}>{open ? '−' : '+'}</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 12, fontFamily: "'DM Mono', monospace" }}>{open ? '−' : '+'}</span>
                 </button>
                 {open && <div style={{ padding: '0 16px 16px' }}>{content}</div>}
               </div>
@@ -8891,7 +8895,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                   </div>
                 </div>
               )}
-              <TicketsFields value={form.tickets} onChange={v => update('tickets', v)} labelStyle={{ fontSize: 11, color: '#6b6a8f', marginBottom: 6, fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em' }} inputStyle={inputStyle} />
+              <TicketsFields value={form.tickets} onChange={v => update('tickets', v)} labelStyle={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em' }} inputStyle={inputStyle} />
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>{fieldLabel('Merch')}<button onClick={addMerchItem} style={{ background: 'none', border: '1px solid #2a4a3a', borderRadius: 6, color: '#a78bfa', fontSize: 11, padding: '3px 10px', cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>+ Add item</button></div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {(form.merch || []).map((m, i) => (
@@ -8901,10 +8905,10 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                         {merchCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                         <option value='__custom__'>Custom…</option>
                       </select>
-                      <span style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', color: '#6b6a8f', fontSize: 10, pointerEvents: 'none' }}>▾</span>
+                      <span style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', fontSize: 10, pointerEvents: 'none' }}>▾</span>
                     </div>
                     {(!merchCategories.includes(m.item) || m.item === '') && <input value={m.item === '__custom__' ? '' : m.item} placeholder="Custom item…" onChange={e => updateMerch(i, 'item', e.target.value)} onBlur={e => { const v = e.target.value.trim(); if (v && !merchCategories.some(c => c.toLowerCase() === v.toLowerCase())) setPendingTag({ value: v, settingsKey: 'merchCategories', label: 'merch tags' }); }} style={{ ...inputStyle, flex: 1 }} autoFocus />}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ color: '#6b6a8f', fontSize: 12 }}>€</span><input type="number" value={m.price} placeholder="0" onChange={e => updateMerch(i, 'price', e.target.value)} style={{ ...inputStyle, width: 70 }} /></div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><span style={{ color: 'var(--text-muted)', fontSize: 12 }}>€</span><input type="number" value={m.price} placeholder="0" onChange={e => updateMerch(i, 'price', e.target.value)} style={{ ...inputStyle, width: 70 }} /></div>
                     <button onClick={() => removeMerch(i)} style={{ background: 'none', border: 'none', color: '#4a6a5a', fontSize: 16, cursor: 'pointer', padding: 0 }}>×</button>
                   </div>
                 ))}
@@ -9000,10 +9004,10 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                 {!form.venue && <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:8}}>{frequentVenues(concerts).map(name => <button type="button" key={name} onClick={()=>selectVenue(name)} style={{background:'#1a1a30',color:'#c4c2f0',border:'1px solid #3d3564',borderRadius:8,padding:'6px 10px'}}>↳ {name}</button>)}</div>}
                 <div style={{ position: 'relative', marginBottom: 8 }}>
                   <input {...fieldProps('venue')} value={form.venue} onChange={e => handleVenueChange(e.target.value)} onBlur={() => setTimeout(() => setVenueSuggestions([]), 150)} placeholder="Venue name" style={errors.venue ? errStyle : inputStyle} />
-                  {venueSuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{venueSuggestions.map(v => <button key={v} onMouseDown={() => selectVenue(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: '#6b6a8f', fontSize: 11 }}>{venueBook[v]?.city ? ` · ${venueBook[v].city}` : ''}</span></button>)}</div>}
+                  {venueSuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{venueSuggestions.map(v => <button key={v} onMouseDown={() => selectVenue(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{venueBook[v]?.city ? ` · ${venueBook[v].city}` : ''}</span></button>)}</div>}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
-                  <div style={{ position: 'relative' }}>{fieldLabel('City *')}<input {...fieldProps('city')} value={form.city} onChange={e => handleCityChange(e.target.value)} onBlur={() => setTimeout(() => setCitySuggestions([]), 150)} placeholder="City" style={errors.city ? errStyle : inputStyle} />{citySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{citySuggestions.map(v => <button key={v} onMouseDown={() => selectCity(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: '#6b6a8f', fontSize: 11 }}>{cityBook[v] ? ` · ${cityBook[v]}` : ''}</span></button>)}</div>}</div>
+                  <div style={{ position: 'relative' }}>{fieldLabel('City *')}<input {...fieldProps('city')} value={form.city} onChange={e => handleCityChange(e.target.value)} onBlur={() => setTimeout(() => setCitySuggestions([]), 150)} placeholder="City" style={errors.city ? errStyle : inputStyle} />{citySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{citySuggestions.map(v => <button key={v} onMouseDown={() => selectCity(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{cityBook[v] ? ` · ${cityBook[v]}` : ''}</span></button>)}</div>}</div>
                   <div style={{ position: 'relative' }}>{fieldLabel('Country *')}<input {...fieldProps('country')} value={form.country} onChange={e => handleCountryChange(e.target.value)} onBlur={() => setTimeout(() => setCountrySuggestions([]), 150)} placeholder="Country" style={errors.country ? errStyle : inputStyle} />{countrySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{countrySuggestions.map(v => <button key={v} onMouseDown={() => selectCountry(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}</button>)}</div>}</div>
                 </div>
                 </>}
@@ -9017,7 +9021,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
               </>)}
                 {/* Ticket sale info */}
                 <div style={{ borderTop: '1px solid #1a1a2e', marginTop: 12, paddingTop: 12 }}>
-                  <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>Ticket sale</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>Ticket sale</div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
                     <div>{fieldLabel('Date')}<input type="date" value={(form.ticketSaleAt||'').slice(0,10)} onChange={e => update('ticketSaleAt', e.target.value ? e.target.value + (form.ticketSaleAt?.slice(10)||'T10:00') : '')} style={inputStyle} /></div>
                     <div>{fieldLabel('Time')}<input type="time" value={(form.ticketSaleAt||'').slice(11,16)||'10:00'} onChange={e => update('ticketSaleAt', (form.ticketSaleAt||new Date().toISOString().slice(0,10))?.slice(0,10) + 'T' + e.target.value)} style={inputStyle} /></div>
@@ -9046,10 +9050,10 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                 {fieldLabel('Festival site *')}
                 <div style={{ position: 'relative', marginBottom: 8 }}>
                   <input {...fieldProps('venue')} value={form.venue} onChange={e => handleVenueChange(e.target.value)} onBlur={() => setTimeout(() => setVenueSuggestions([]), 150)} placeholder="Festival site / grounds" style={errors.venue ? errStyle : inputStyle} />
-                  {venueSuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{venueSuggestions.map(v => <button key={v} onMouseDown={() => selectVenue(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: '#6b6a8f', fontSize: 11 }}>{venueBook[v]?.city ? ` · ${venueBook[v].city}` : ''}</span></button>)}</div>}
+                  {venueSuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{venueSuggestions.map(v => <button key={v} onMouseDown={() => selectVenue(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{venueBook[v]?.city ? ` · ${venueBook[v].city}` : ''}</span></button>)}</div>}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
-                  <div style={{ position: 'relative' }}>{fieldLabel('City *')}<input {...fieldProps('city')} value={form.city} onChange={e => handleCityChange(e.target.value)} onBlur={() => setTimeout(() => setCitySuggestions([]), 150)} placeholder="City" style={errors.city ? errStyle : inputStyle} />{citySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{citySuggestions.map(v => <button key={v} onMouseDown={() => selectCity(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: '#6b6a8f', fontSize: 11 }}>{cityBook[v] ? ` · ${cityBook[v]}` : ''}</span></button>)}</div>}</div>
+                  <div style={{ position: 'relative' }}>{fieldLabel('City *')}<input {...fieldProps('city')} value={form.city} onChange={e => handleCityChange(e.target.value)} onBlur={() => setTimeout(() => setCitySuggestions([]), 150)} placeholder="City" style={errors.city ? errStyle : inputStyle} />{citySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{citySuggestions.map(v => <button key={v} onMouseDown={() => selectCity(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{cityBook[v] ? ` · ${cityBook[v]}` : ''}</span></button>)}</div>}</div>
                   <div style={{ position: 'relative' }}>{fieldLabel('Country *')}<input {...fieldProps('country')} value={form.country} onChange={e => handleCountryChange(e.target.value)} onBlur={() => setTimeout(() => setCountrySuggestions([]), 150)} placeholder="Country" style={errors.country ? errStyle : inputStyle} />{countrySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{countrySuggestions.map(v => <button key={v} onMouseDown={() => selectCountry(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}</button>)}</div>}</div>
                 </div>
                 {form.wishlist ? null : quickUpcoming
@@ -9082,10 +9086,10 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                 {fieldLabel('Festival grounds')}
                 <div style={{ position: 'relative', marginBottom: 8 }}>
                   <input {...fieldProps('venue')} value={form.venue} onChange={e => handleVenueChange(e.target.value)} onBlur={() => setTimeout(() => setVenueSuggestions([]), 150)} placeholder="Festival site / grounds" style={errors.venue ? errStyle : inputStyle} />
-                  {venueSuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{venueSuggestions.map(v => <button key={v} onMouseDown={() => selectVenue(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: '#6b6a8f', fontSize: 11 }}>{venueBook[v]?.city ? ` · ${venueBook[v].city}` : ''}</span></button>)}</div>}
+                  {venueSuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{venueSuggestions.map(v => <button key={v} onMouseDown={() => selectVenue(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{venueBook[v]?.city ? ` · ${venueBook[v].city}` : ''}</span></button>)}</div>}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <div style={{ position: 'relative' }}>{fieldLabel('City *')}<input {...fieldProps('city')} value={form.city} onChange={e => handleCityChange(e.target.value)} onBlur={() => setTimeout(() => setCitySuggestions([]), 150)} placeholder="City" style={errors.city ? errStyle : inputStyle} />{citySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{citySuggestions.map(v => <button key={v} onMouseDown={() => selectCity(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: '#6b6a8f', fontSize: 11 }}>{cityBook[v] ? ` · ${cityBook[v]}` : ''}</span></button>)}</div>}</div>
+                  <div style={{ position: 'relative' }}>{fieldLabel('City *')}<input {...fieldProps('city')} value={form.city} onChange={e => handleCityChange(e.target.value)} onBlur={() => setTimeout(() => setCitySuggestions([]), 150)} placeholder="City" style={errors.city ? errStyle : inputStyle} />{citySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{citySuggestions.map(v => <button key={v} onMouseDown={() => selectCity(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{cityBook[v] ? ` · ${cityBook[v]}` : ''}</span></button>)}</div>}</div>
                   <div style={{ position: 'relative' }}>{fieldLabel('Country *')}<input {...fieldProps('country')} value={form.country} onChange={e => handleCountryChange(e.target.value)} onBlur={() => setTimeout(() => setCountrySuggestions([]), 150)} placeholder="Country" style={errors.country ? errStyle : inputStyle} />{countrySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{countrySuggestions.map(v => <button key={v} onMouseDown={() => selectCountry(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}</button>)}</div>}</div>
                 </div>
               </>)}
@@ -9142,11 +9146,11 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                 {fieldLabel('Venue name *')}
                 <div style={{ position: 'relative', marginBottom: 8 }}>
                   <input {...fieldProps('venue')} value={form.venue} onChange={e => handleVenueChange(e.target.value)} onBlur={() => setTimeout(() => setVenueSuggestions([]), 150)} placeholder="Venue name" style={errors.venue ? errStyle : inputStyle} />
-                  {venueSuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{venueSuggestions.map(v => <button key={v} onMouseDown={() => selectVenue(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: '#6b6a8f', fontSize: 11 }}>{venueBook[v]?.city ? ` · ${venueBook[v].city}` : ''}</span></button>)}</div>}
+                  {venueSuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{venueSuggestions.map(v => <button key={v} onMouseDown={() => selectVenue(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{venueBook[v]?.city ? ` · ${venueBook[v].city}` : ''}</span></button>)}</div>}
                 </div>
                 <input value={form.room} onChange={e => update('room', e.target.value)} placeholder="Room / stage (optional)" style={{ ...inputStyle, marginBottom: 8 }} />
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
-                  <div style={{ position: 'relative' }}>{fieldLabel('City *')}<input {...fieldProps('city')} value={form.city} onChange={e => handleCityChange(e.target.value)} onBlur={() => setTimeout(() => setCitySuggestions([]), 150)} placeholder="City" style={errors.city ? errStyle : inputStyle} />{citySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{citySuggestions.map(v => <button key={v} onMouseDown={() => selectCity(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: '#6b6a8f', fontSize: 11 }}>{cityBook[v] ? ` · ${cityBook[v]}` : ''}</span></button>)}</div>}</div>
+                  <div style={{ position: 'relative' }}>{fieldLabel('City *')}<input {...fieldProps('city')} value={form.city} onChange={e => handleCityChange(e.target.value)} onBlur={() => setTimeout(() => setCitySuggestions([]), 150)} placeholder="City" style={errors.city ? errStyle : inputStyle} />{citySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{citySuggestions.map(v => <button key={v} onMouseDown={() => selectCity(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}<span style={{ color: 'var(--text-muted)', fontSize: 11 }}>{cityBook[v] ? ` · ${cityBook[v]}` : ''}</span></button>)}</div>}</div>
                   <div style={{ position: 'relative' }}>{fieldLabel('Country *')}<input {...fieldProps('country')} value={form.country} onChange={e => handleCountryChange(e.target.value)} onBlur={() => setTimeout(() => setCountrySuggestions([]), 150)} placeholder="Country" style={errors.country ? errStyle : inputStyle} />{countrySuggestions.length > 0 && <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 200, overflow: 'hidden', marginTop: 2 }}>{countrySuggestions.map(v => <button key={v} onMouseDown={() => selectCountry(v)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', background: 'none', border: 'none', borderBottom: '1px solid #2e2e50', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }}>{v}</button>)}</div>}</div>
                 </div>
                 {fieldLabel('Venue size')}
@@ -9156,7 +9160,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                 {fieldLabel('Seen as')}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 14 }}>{['Headliner','Support','Guest'].map(opt => <button key={opt} onClick={() => update('seenAs', form.seenAs===opt ? null : opt)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: form.seenAs===opt ? '#a78bfa' : '#0c0c14', color: form.seenAs===opt ? '#0c0c14' : '#6b6a8f', border: `1px solid ${form.seenAs===opt ? '#a78bfa' : '#2e2e50'}`, fontWeight: form.seenAs===opt ? 700 : 400 }}>{opt}</button>)}</div>
                 {fieldLabel('Support acts')}
-                {form.support.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 8 }}>{form.support.map(s => { const name = getSupportName(s); const role = getSupportRole(s); const toggleRole = () => setForm(f => ({ ...f, support: f.support.map(x => getSupportName(x)===name ? { name, role: getSupportRole(x)==='guest' ? 'support' : 'guest' } : x) })); return <span key={name} style={{ display: 'flex', alignItems: 'center', gap: 4, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 99, padding: '3px 10px', fontSize: 12, color: '#a78bfa' }}>{name}<button onClick={toggleRole} style={{ fontSize: 9, color: role==='guest' ? '#f472b6' : '#4a4870', fontFamily: "'DM Mono',monospace", padding: '1px 4px', background: role==='guest' ? '#1a1030' : 'none', borderRadius: 99, border: `1px solid ${role==='guest' ? '#f472b6' : '#2e2e50'}`, cursor: 'pointer', lineHeight: 1.4 }}>{role}</button><button onClick={() => setForm(f => ({ ...f, support: f.support.filter(x => getSupportName(x)!==name) }))} style={{ background: 'none', border: 'none', color: '#6b6a8f', cursor: 'pointer', fontSize: 13, padding: 0, lineHeight: 1 }}>×</button></span>; })}</div>}
+                {form.support.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 8 }}>{form.support.map(s => { const name = getSupportName(s); const role = getSupportRole(s); const toggleRole = () => setForm(f => ({ ...f, support: f.support.map(x => getSupportName(x)===name ? { name, role: getSupportRole(x)==='guest' ? 'support' : 'guest' } : x) })); return <span key={name} style={{ display: 'flex', alignItems: 'center', gap: 4, background: '#1a1a30', border: '1px solid #2e2e50', borderRadius: 99, padding: '3px 10px', fontSize: 12, color: '#a78bfa' }}>{name}<button onClick={toggleRole} style={{ fontSize: 9, color: role==='guest' ? '#f472b6' : '#4a4870', fontFamily: "'DM Mono',monospace", padding: '1px 4px', background: role==='guest' ? '#1a1030' : 'none', borderRadius: 99, border: `1px solid ${role==='guest' ? '#f472b6' : '#2e2e50'}`, cursor: 'pointer', lineHeight: 1.4 }}>{role}</button><button onClick={() => setForm(f => ({ ...f, support: f.support.filter(x => getSupportName(x)!==name) }))} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13, padding: 0, lineHeight: 1 }}>×</button></span>; })}</div>}
                 <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>{['support','guest'].map(r => <button key={r} onClick={() => setSupportRole(r)} style={{ padding: '3px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: supportRole===r ? '#a78bfa' : '#0c0c14', color: supportRole===r ? '#0c0c14' : '#6b6a8f', border: `1px solid ${supportRole===r ? '#a78bfa' : '#2e2e50'}`, fontWeight: supportRole===r ? 700 : 400, fontFamily: "'DM Mono',monospace" }}>{r}</button>)}</div>
                 <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}><input value={supportInput} onChange={e => setSupportInput(e.target.value)} onKeyDown={e => e.key==='Enter' && addSupport()} placeholder="Add support act..." style={{ ...inputStyle, flex: 1 }} /><button onClick={addSupport} style={{ background: 'none', border: '1px solid #2a4a3a', borderRadius: 6, color: '#a78bfa', fontSize: 11, padding: '0 12px', cursor: 'pointer' }}>+</button></div>
                 {fieldLabel('Genre')}
@@ -9215,7 +9219,7 @@ function SettingsRow({ label, sub, children }) {
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "11px 2px", borderBottom: "1px solid #1a1a24", gap: 12 }}>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: 13, color: "#e2e0ff", fontFamily: "'DM Sans', sans-serif", fontWeight: 600 }}>{label}</div>
-        {sub && <div style={{ fontSize: 10.5, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif", marginTop: 2 }}>{sub}</div>}
+        {sub && <div style={{ fontSize: 10.5, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif", marginTop: 2 }}>{sub}</div>}
       </div>
       {children}
     </div>
@@ -9225,9 +9229,9 @@ function SettingsRow({ label, sub, children }) {
 function SettingsStepper({ value, onChange, min = 3, max = 20 }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 0, background: "#19182a", border: "1px solid #343052", borderRadius: 12, overflow: "hidden", flexShrink: 0 }}>
-      <button onClick={() => onChange(Math.max(min, value - 1))} style={{ background: "none", border: "none", color: "#6b6a8f", fontSize: 16, cursor: "pointer", padding: "6px 12px", lineHeight: 1 }}>−</button>
+      <button onClick={() => onChange(Math.max(min, value - 1))} style={{ background: "none", border: "none", color: 'var(--text-muted)', fontSize: 16, cursor: "pointer", padding: "6px 12px", lineHeight: 1 }}>−</button>
       <span style={{ fontSize: 13, color: "#e2e0ff", fontFamily: "'DM Mono', monospace", minWidth: 24, textAlign: "center" }}>{value}</span>
-      <button onClick={() => onChange(Math.min(max, value + 1))} style={{ background: "none", border: "none", color: "#6b6a8f", fontSize: 16, cursor: "pointer", padding: "6px 12px", lineHeight: 1 }}>+</button>
+      <button onClick={() => onChange(Math.min(max, value + 1))} style={{ background: "none", border: "none", color: 'var(--text-muted)', fontSize: 16, cursor: "pointer", padding: "6px 12px", lineHeight: 1 }}>+</button>
     </div>
   );
 }
@@ -9257,7 +9261,7 @@ function PreferenceBlock({ label, sub, value, options, onChange, isLast = false,
   return (
     <div style={{ padding: "12px 2px", borderBottom: isLast ? "none" : "1px solid #1a1a24" }}>
       <div style={{ fontSize: 13, color: "#e2e0ff", fontFamily: "'DM Sans', sans-serif", fontWeight: 700, marginBottom: sub ? 2 : 8 }}>{label}</div>
-      {sub && <div style={{ fontSize: 10.5, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif", marginBottom: 8 }}>{sub}</div>}
+      {sub && <div style={{ fontSize: 10.5, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif", marginBottom: 8 }}>{sub}</div>}
       <div style={{ display: "flex", flexWrap: compact ? "nowrap" : "wrap", gap: compact ? 4 : 5 }}>
         {options.map(o => (
           <button key={o.id} onClick={() => onChange(o.id)} style={{
@@ -9289,12 +9293,12 @@ function SettingsSliderRow({ label, sub, value, min, max, onChange, isLast = fal
         <span style={{ fontSize: 14, color: "#e2e0ff", fontFamily: "'DM Sans', sans-serif", fontWeight: 600 }}>{label}</span>
         <span style={{ fontSize: 13, color: "#a78bfa", fontWeight: 700, fontFamily: "'DM Mono', monospace" }}>{value}</span>
       </div>
-      {sub && <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif", marginTop: 2 }}>{sub}</div>}
+      {sub && <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif", marginTop: 2 }}>{sub}</div>}
       <input type="range" min={min} max={max} value={value} onChange={e => onChange(Number(e.target.value))}
         style={{ width: "100%", accentColor: "#a78bfa", marginTop: 10, height: 4 }} />
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 2 }}>
-        <span style={{ fontSize: 9, color: "#4a4870", fontFamily: "'DM Mono', monospace" }}>{min}</span>
-        <span style={{ fontSize: 9, color: "#4a4870", fontFamily: "'DM Mono', monospace" }}>{max}</span>
+        <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{min}</span>
+        <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{max}</span>
       </div>
     </div>
   );
@@ -9375,7 +9379,7 @@ function SettingsSection({ title, icon, children, collapsible = false, defaultOp
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             {!isOpen && subtitle && <span style={{ fontSize: 10, color: subtitle.color || '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>{subtitle.label}</span>}
-            <span style={{ fontSize: 12, color: '#4a4870', transform: isOpen ? 'rotate(180deg)' : 'none', display: 'inline-block', transition: 'transform 0.2s' }}>▾</span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', transform: isOpen ? 'rotate(180deg)' : 'none', display: 'inline-block', transition: 'transform 0.2s' }}>▾</span>
           </span>
         </button>
       ) : (
@@ -9482,7 +9486,7 @@ const TagManager = ({ items, onRemove, input, onInput, onAdd, placeholder }) => 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: items.length ? 10 : 0 }}>
         {items.map(item => (
           <div key={item} style={tagStyle}>{item}
-            <button onClick={() => onRemove(item)} style={{ background: "none", border: "none", color: "#4a4870", cursor: "pointer", fontSize: 13, padding: 0, lineHeight: 1, marginLeft: 2 }}>×</button>
+            <button onClick={() => onRemove(item)} style={{ background: "none", border: "none", color: 'var(--text-muted)', cursor: "pointer", fontSize: 13, padding: 0, lineHeight: 1, marginLeft: 2 }}>×</button>
           </div>
         ))}
       </div>
@@ -10273,22 +10277,25 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
     const existingById = new Map(concerts.map(c => [c.id, c]));
     const toWrite = valid.filter(c => !existingById.has(c.id) || (mode !== 'merge' && hasImportChanges(existingById.get(c.id), c)));
     let failed = 0;
+    let queued = 0;
     for (const c of toWrite) {
       const result = await onSaveConcert(c);
       if (result?.error) failed++;
+      else if (result?.queued) queued++;
     }
     const imported = toWrite.length - failed;
     const keptMine = valid.length - toWrite.length;
     setImportReport({ total: rows.length, imported, skipped: skipped + keptMine, failed });
+    const syncNote = queued ? ' Changes were saved to this device. Check sync status for your account.' : '';
     if (failed > 0) {
       setImportStatus("error");
-      setImportMessage(`Imported ${imported}, skipped ${skipped}, failed ${failed}.`);
+      setImportMessage(`Imported ${imported}, skipped ${skipped + keptMine}, failed ${failed}.${syncNote}`);
       onNotify('Import finished with errors', 'error');
       return;
     }
     setImportStatus("success");
-    setImportMessage(`Imported ${imported} concert${imported !== 1 ? 's' : ''}${skipped > 0 ? ` (${skipped} skipped)` : ''}.`);
-    onNotify('Import finished');
+    setImportMessage(`Imported ${imported} concert${imported !== 1 ? 's' : ''}${skipped > 0 ? ` (${skipped} skipped)` : ''}.${syncNote}`);
+    onNotify(queued ? 'Import saved to this device' : 'Import finished');
   };
 
   const handleImport = async () => {
@@ -10485,14 +10492,14 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               {saved ? "Saved" : `${dirtyCount} unsaved change${dirtyCount === 1 ? "" : "s"}`}
             </div>
             {!saved && (
-              <div style={{ fontSize: 9.5, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 1 }}>
+              <div style={{ fontSize: 9.5, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 1 }}>
                 Leaving Settings discards them
               </div>
             )}
           </div>
           {!saved && (
             <button onClick={handleSettingsDiscard} style={{
-              background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: "#6b6a8f",
+              background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: 'var(--text-muted)',
               fontSize: 11, padding: "7px 12px", cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0,
             }}>Discard</button>
           )}
@@ -10559,7 +10566,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                   </span>
                   <span>{label}</span>
                 </span>
-                <span aria-hidden="true" style={{ color: '#4a4870', fontSize: 13, flexShrink: 0 }}>›</span>
+                <span aria-hidden="true" style={{ color: 'var(--text-muted)', fontSize: 13, flexShrink: 0 }}>›</span>
               </button>
             ))}
           </nav>
@@ -10582,14 +10589,14 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                     </span>
                     <span>{label}</span>
                   </span>
-                  <span style={{ color: "#4a4870", fontSize: 13, flexShrink: 0 }}>↗</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 13, flexShrink: 0 }}>↗</span>
                 </a>
               ))}
             </SettingsSection>
 
             {/* Social links — quiet footer credit instead of its own card */}
             <div style={{ textAlign: "center", padding: "10px 0 4px", fontSize: 9.5, color: "#4a4870", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
-              <div>Built by <span style={{ color: "#6b6a8f" }}>@annuhfloor</span></div>
+              <div>Built by <span style={{ color: 'var(--text-muted)' }}>@annuhfloor</span></div>
               <div><a href="https://buymeacoffee.com/annuhfloor" target="_blank" rel="noopener noreferrer" style={{ color: "#a78bfa", textDecoration: "none" }}>Buy Me a Coffee</a></div>
               <div style={{ whiteSpace: "nowrap" }}>
                 {socialLinks.map(({ href, label }, i) => (
@@ -10616,7 +10623,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: "#e2e0ff", flex: 1 }}>
                   What's new
                 </div>
-                <button onClick={close} style={{ background: "none", border: "none", color: "#6b6a8f", fontSize: 20, cursor: "pointer", padding: 0, lineHeight: 1 }}>×</button>
+                <button onClick={close} style={{ background: "none", border: "none", color: 'var(--text-muted)', fontSize: 20, cursor: "pointer", padding: 0, lineHeight: 1 }}>×</button>
               </div>
               <div style={{ overflowY: "auto", WebkitOverflowScrolling: "touch", flex: 1, minHeight: 0 }}>
                 {shown.map(r => (
@@ -10646,7 +10653,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
       {activeSettingsPage === 'logging' && <>
         <Collapsible title="Show defaults" icon="star" defaultOpen={false} {...sec('g-app')}
-          subtitle={{ label: `${local.ratingSystem || 5} stars`, color: '#6b6a8f' }}>
+          subtitle={{ label: `${local.ratingSystem || 5} stars`, color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
             <PreferenceBlock label="Rating system" sub="Existing ratings are converted automatically" value={String(local.ratingSystem || 5)} options={[{id:"5",label:"5 stars"},{id:"10",label:"10 stars"}]} onChange={handleRatingSystemChange} />
             <SettingsRow label="Default country" sub="Pre-filled when adding a show">
@@ -10689,7 +10696,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </Collapsible>
 
         <Collapsible title="Setlist" icon="list" defaultOpen={false} {...sec('p-setlist')}
-          subtitle={{ label: local.setlistSort === 'album' ? 'By album' : 'Order of the night', color: '#6b6a8f' }}>
+          subtitle={{ label: local.setlistSort === 'album' ? 'By album' : 'Order of the night', color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
           <SettingsRow label="Known vs. discovered live" sub="✓ / ✨ markers on individual songs">
             <SettingsToggle checked={local.showKnownMarkers || false} onChange={checked => { lUpdate("showKnownMarkers", checked); }} />
@@ -10702,7 +10709,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           />
           <div style={{ padding: "12px 2px 4px" }}>
             <div style={{ fontSize: 13, color: "#e2e0ff", fontFamily: "'DM Sans', sans-serif", fontWeight: 700, marginBottom: 2 }}>Default filters shown</div>
-            <div style={{ fontSize: 10.5, color: "#6b6a8f", fontFamily: "'DM Sans', sans-serif", marginBottom: 8 }}>Surprise/secret songs are always shown, not offered as a filter</div>
+            <div style={{ fontSize: 10.5, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif", marginBottom: 8 }}>Surprise/secret songs are always shown, not offered as a filter</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
               {[['notes','Notes'],['ments','Ments'],['encore','Encore'],['headers','Era headers'],['albums','Albums'],['covers','Covers']].map(([key, label]) => {
                 const view = { notes: true, albums: false, ments: true, encore: true, surprise: true, headers: true, covers: true, ...(local.setlistView || {}) };
@@ -10788,7 +10795,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         const tagPill = (list, value, count, kind) => {
           const styles = {
             unsaved: { border: '1px solid #4a3a28', background: '#1a1410', color: '#e0a35f' },
-            unused: { border: '1px dashed #3a3858', background: 'none', color: '#4a4870' },
+            unused: { border: '1px dashed #3a3858', background: 'none', color: 'var(--text-muted)' },
             kept: { border: '1px solid #2b3a4a', background: '#0e1620', color: '#6f93ad' },
             hot: { border: '1px solid #a78bfa', background: '#241d47', color: '#fff' },
             warm: { border: '1px solid #3a2f66', background: '#0c0c14', color: '#c4c2f0' },
@@ -10838,8 +10845,8 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               const gUnused = g.lists.reduce((n, l) => n + analysis[l.key].unused.length, 0);
               const gCount = g.lists.reduce((n, l) => n + l.items.length, 0);
               const flag = gUnsaved > 0 ? { label: `${gUnsaved} to add`, color: '#e0a35f' }
-                : gUnused > 0 ? { label: `${gUnused} unused`, color: '#4a4870' }
-                : { label: String(gCount), color: '#6b6a8f' };
+                : gUnused > 0 ? { label: `${gUnused} unused`, color: 'var(--text-muted)' }
+                : { label: String(gCount), color: 'var(--text-muted)' };
               return (
                 <Collapsible key={g.id} title={g.label} icon={g.icon} defaultOpen={false} subtitle={flag} {...sec(g.id)}>
                   <div style={{ background: '#0c0c14', borderRadius: 10, padding: '12px' }}>
@@ -10848,7 +10855,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                       const max = Math.max(1, ...Object.values(a.counts));
                       return (
                         <div key={l.key} style={{ marginBottom: li < g.lists.length - 1 ? 18 : 0 }}>
-                          <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: '#6b6a8f', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 8 }}>
+                          <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 9, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: 8 }}>
                             {l.label} · {l.items.length}
                           </div>
 
@@ -10930,12 +10937,12 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
                       <div>
                         <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 18, fontWeight: 800, color: '#e2e0ff' }}>{tagDetail.value}</div>
-                        <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: '#6b6a8f', marginTop: 2 }}>
+                        <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>
                           {tagDetail.label} · {tagDetail.count} show{tagDetail.count === 1 ? '' : 's'}
                           {tagDetail.unsaved && ' · not in your list'}
                         </div>
                       </div>
-                      <button onClick={() => { setTagDetail(null); setTagRename(''); }} style={{ background: 'none', border: 'none', color: '#6b6a8f', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
+                      <button onClick={() => { setTagDetail(null); setTagRename(''); }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
                     </div>
 
                     {shows.length > 0 && (
@@ -10943,7 +10950,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                         {shows.slice(0, 40).map(c => (
                           <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '6px 0', borderBottom: '1px solid #1a1a2e', fontSize: 12 }}>
                             <span style={{ color: '#c4c2f0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.artist}</span>
-                            <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: '#6b6a8f', flexShrink: 0 }}>'{(c.date || '').slice(2, 4)}</span>
+                            <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: 'var(--text-muted)', flexShrink: 0 }}>'{(c.date || '').slice(2, 4)}</span>
                           </div>
                         ))}
                       </div>
@@ -10951,7 +10958,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
                     {/* ! Rename rewrites the value on every show carrying it. Deleting and
                         ! re-adding never did that — the shows kept the old spelling. */}
-                    <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5, marginTop: 14 }}>Rename</div>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 5, marginTop: 14 }}>Rename</div>
                     <input aria-label={tagDetail.value}
                       value={tagRename}
                       onChange={e => setTagRename(e.target.value)}
@@ -11011,7 +11018,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
       {activeSettingsPage === 'appearance' && <>
         <Collapsible title="Theme & colors" icon="palette" defaultOpen={false} {...sec('p-colors')}
-          subtitle={{ label: local.lightMode ? 'Light' : 'Dark', color: '#6b6a8f' }}>
+          subtitle={{ label: local.lightMode ? 'Light' : 'Dark', color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
           <PreferenceBlock
             label="Appearance" sub="Same colors, flipped background/text"
@@ -11060,7 +11067,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </Collapsible>
 
         <Collapsible title="Opening defaults" icon="eye" defaultOpen={false} {...sec('g-open')}
-          subtitle={{ label: (defaultViewOptions.find(o => o.id === local.defaultTab) || {}).label || 'Shows', color: '#6b6a8f' }}>
+          subtitle={{ label: (defaultViewOptions.find(o => o.id === local.defaultTab) || {}).label || 'Shows', color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
             <SettingsRow label="Show past concerts" sub="On by default when opening app">
               <SettingsToggle checked={local.defaultShowPast === 'open'} onChange={checked => { const v = checked ? 'open' : 'closed'; lUpdate("defaultShowPast", v); }} />
@@ -11076,7 +11083,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </Collapsible>
 
         <Collapsible title="Shows list" icon="card" defaultOpen={false} {...sec('p-cards')}
-          subtitle={{ label: `${[local.showVenueOnCards !== false, local.showGenreTagsOnCards !== false, !!local.groupByYear].filter(Boolean).length} of 3`, color: '#6b6a8f' }}>
+          subtitle={{ label: `${[local.showVenueOnCards !== false, local.showGenreTagsOnCards !== false, !!local.groupByYear].filter(Boolean).length} of 3`, color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
             <SettingsRow label="Show venue" sub="Display venue name on cards">
               <SettingsToggle checked={local.showVenueOnCards !== false} onChange={checked => { lUpdate("showVenueOnCards", checked); }} />
@@ -11100,7 +11107,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </Collapsible>
 
         <Collapsible title="Venue details" icon="layout" defaultOpen={false} {...sec('p-venue')}
-          subtitle={{ label: `${[local.showVenueParking !== false, local.showVenueTransit !== false, local.showVenueRooms !== false, local.showVenueTags !== false].filter(Boolean).length} of 4`, color: '#6b6a8f' }}>
+          subtitle={{ label: `${[local.showVenueParking !== false, local.showVenueTransit !== false, local.showVenueRooms !== false, local.showVenueTags !== false].filter(Boolean).length} of 4`, color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
           <SettingsRow label="Parking" sub="Show the parking link on venue pages">
             <SettingsToggle checked={local.showVenueParking !== false} onChange={checked => { lUpdate("showVenueParking", checked); }} />
@@ -11118,7 +11125,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </Collapsible>
 
         <Collapsible title="Summary & stats" icon="chart" defaultOpen={false} {...sec('p-stats')}
-          subtitle={{ label: local.summaryYear && local.summaryYear !== 'all' ? String(local.summaryYear) : 'All time', color: '#6b6a8f' }}>
+          subtitle={{ label: local.summaryYear && local.summaryYear !== 'all' ? String(local.summaryYear) : 'All time', color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
           <PreferenceBlock
             label="Summary scope" sub="Default time range on summary page"
@@ -11181,7 +11188,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                   style={{ width: "100%", boxSizing: "border-box", background: "#0c0c14", border: "1px solid #2e2e50", borderRadius: 8, color: "#c4c2f0", padding: "9px 12px", fontFamily: "'DM Mono', monospace", fontSize: 12 }}
                 />
                 {local.spotifyClientId && !settings.spotifyAccessToken && (
-                  <button onClick={() => lUpdate('spotifyClientId', '')} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", marginTop: 8, fontSize: 11, color: "#4a4870", fontFamily: "'DM Mono', monospace", textDecoration: "underline", textUnderlineOffset: 2 }}>
+                  <button onClick={() => lUpdate('spotifyClientId', '')} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", marginTop: 8, fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textDecoration: "underline", textUnderlineOffset: 2 }}>
                     remove
                   </button>
                 )}
@@ -11204,7 +11211,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                         setSaved(false)
                         if (onUpdateAll) onUpdateAll(next)
                       }}
-                      style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 11, color: "#4a4870", fontFamily: "'DM Mono', monospace", textDecoration: "underline", textUnderlineOffset: 2 }}
+                      style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textDecoration: "underline", textUnderlineOffset: 2 }}
                     >
                       disconnect
                     </button>
@@ -11239,11 +11246,11 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12, color: "#e2e0ff", fontWeight: 600 }}>Photo storage</div>
-                  <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 2 }}>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>
                     {storageInfo ? `${storageInfo.files.length} files · ${formatBytes(storageInfo.used)}` : 'Not checked yet'}
                   </div>
                 </div>
-                <button onClick={loadStorageInfo} disabled={storageBusy} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: "#6b6a8f", fontSize: 11, padding: "6px 12px", cursor: storageBusy ? "default" : "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
+                <button onClick={loadStorageInfo} disabled={storageBusy} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: 'var(--text-muted)', fontSize: 11, padding: "6px 12px", cursor: storageBusy ? "default" : "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
                   {storageBusy ? '…' : storageInfo ? 'Refresh' : 'Check'}
                 </button>
               </div>
@@ -11270,7 +11277,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                         <div style={{ fontSize: 12, color: "#e2e0ff", fontWeight: 600 }}>
                           {storageInfo.orphans.length === 0 ? 'No unused photos' : `${storageInfo.orphans.length} unused photo${storageInfo.orphans.length === 1 ? '' : 's'}`}
                         </div>
-                        <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 2 }}>
+                        <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>
                           {storageInfo.orphans.length === 0
                             ? `All ${storageInfo.files.length} files are still in use`
                             : `${formatBytes(storageInfo.orphanBytes)} · ${storageInfo.files.length - storageInfo.orphans.length} of ${storageInfo.files.length} files stay`}
@@ -11286,7 +11293,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                     {storageInfo.orphans.length > 0 && (
                       <div style={{ marginTop: 9, maxHeight: 132, overflowY: "auto", background: "#0c0c14", border: "1px solid #1f1f35", borderRadius: 8, padding: "8px 10px" }}>
                         {storageInfo.orphans.map(f => (
-                          <div key={f.path} style={{ fontFamily: "'DM Mono', monospace", fontSize: 9.5, color: "#6b6a8f", lineHeight: 1.8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          <div key={f.path} style={{ fontFamily: "'DM Mono', monospace", fontSize: 9.5, color: 'var(--text-muted)', lineHeight: 1.8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                             {f.name} <span style={{ color: "#3a3858" }}>· {formatBytes(f.size)}</span>
                           </div>
                         ))}
@@ -11310,19 +11317,19 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               <span style={{ width: 8, height: 8, borderRadius: "50%", background: backupAge.color, flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 12, color: "#e2e0ff", fontWeight: 600 }}>{backupAge.title}</div>
-                <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginTop: 2 }}>{backupAge.detail}</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>{backupAge.detail}</div>
               </div>
             </div>
 
             {/* What an export actually contains — "download a copy" of what, exactly. */}
             <div style={{ padding: "12px 16px", borderBottom: "1px solid #1f1f35" }}>
-              <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginBottom: 7 }}>In your library</div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginBottom: 7 }}>In your library</div>
               <div style={{ display: "flex", height: 7, borderRadius: 4, background: "#16162a", overflow: "hidden" }}>
                 {dataBreakdown.filter(d => d.n > 0).map(d => (
                   <div key={d.k} style={{ width: `${(d.n / dataBreakdown.reduce((s, x) => s + x.n, 0)) * 100}%`, background: d.c }} />
                 ))}
               </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "5px 11px", marginTop: 7, fontFamily: "'DM Mono', monospace", fontSize: 9, color: "#6b6a8f" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "5px 11px", marginTop: 7, fontFamily: "'DM Mono', monospace", fontSize: 9, color: 'var(--text-muted)' }}>
                 {dataBreakdown.filter(d => d.n > 0).map(d => (
                   <span key={d.k}><span style={{ display: "inline-block", width: 7, height: 7, borderRadius: 2, background: d.c, marginRight: 4 }} />{d.n} {d.k}</span>
                 ))}
@@ -11338,7 +11345,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
             <div style={{ padding: "14px 16px", borderBottom: "1px solid #1f1f35" }}>
               <div style={{ marginBottom: 10 }}>
                 <div style={{ color: "#c4c2f0", fontSize: 12, fontFamily: "'DM Sans', sans-serif", fontWeight: 700 }}>Export</div>
-                <div style={{ fontSize: 10, color: "#4a4870", fontFamily: "'DM Mono', monospace", marginTop: 2 }}>Export concert records. Settings and photo files are not included.</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>Export concert records. Settings and photo files are not included.</div>
               </div>
               {/* Scope — everything, or a slice worth sharing on its own. */}
               <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 10 }}>
@@ -11355,18 +11362,18 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                     fontFamily: "'DM Mono', monospace", fontWeight: exportScope === o.id ? 700 : 400,
                   }}>{o.label}</button>
                 ))}
-                <span style={{ alignSelf: "center", fontSize: 9.5, color: "#4a4870", fontFamily: "'DM Mono', monospace" }}>{exportRows.length} shows</span>
+                <span style={{ alignSelf: "center", fontSize: 9.5, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{exportRows.length} shows</span>
               </div>
               <div style={{ display: "flex", gap: 8 }}>
                 <button onClick={handleXlsxExport} style={{ flex: 1, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "#1a1a30", border: "1px solid #a78bfa", color: "#a78bfa", fontFamily: "'DM Mono', monospace", fontWeight: 700 }}>↓ XLSX</button>
                 {!exportData
                   ? <button onClick={handleExport} style={{ flex: 1, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "none", border: "1px solid #2e2e50", color: "#c4c2f0", fontFamily: "'DM Mono', monospace" }}>Preview JSON</button>
-                  : <button onClick={() => setExportData(null)} style={{ flex: 1, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "none", border: "1px solid #1f1f35", color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>Close</button>
+                  : <button onClick={() => setExportData(null)} style={{ flex: 1, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "none", border: "1px solid #1f1f35", color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>Close</button>
                 }
               </div>
               {exportData && (
                 <div style={{ marginTop: 10 }}>
-                  <textarea readOnly value={exportData} rows={3} style={{ width: "100%", background: "rgba(167,139,250,0.05)", border: "1px solid #1f1f35", borderRadius: 8, color: "#6b6a8f", padding: "10px", fontSize: 10, fontFamily: "'DM Mono', monospace", resize: "none", boxSizing: "border-box", marginBottom: 8 }} />
+                  <textarea readOnly value={exportData} rows={3} style={{ width: "100%", background: "rgba(167,139,250,0.05)", border: "1px solid #1f1f35", borderRadius: 8, color: 'var(--text-muted)', padding: "10px", fontSize: 10, fontFamily: "'DM Mono', monospace", resize: "none", boxSizing: "border-box", marginBottom: 8 }} />
                   <button onClick={handleCopy} style={{ width: "100%", padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: exportStatus === "copied" ? "#a78bfa" : "#1a1a30", border: `1px solid ${exportStatus === "copied" ? "#a78bfa" : "#2e2e50"}`, color: exportStatus === "copied" ? "#0c0c14" : "#a78bfa", fontFamily: "'DM Sans', sans-serif", fontWeight: 600 }}>{exportStatus === "copied" ? "Copied ✓" : "Copy to clipboard"}</button>
                 </div>
               )}
@@ -11379,14 +11386,14 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               <input type="file" accept=".xlsx" id="import-xlsx" onChange={handleXlsxImport} style={{ display: "none" }} />
               <div style={{ marginBottom: 10 }}>
                 <div style={{ color: "#c4c2f0", fontSize: 12, fontFamily: "'DM Sans', sans-serif", fontWeight: 700 }}>Import</div>
-                <div style={{ fontSize: 10, color: "#4a4870", fontFamily: "'DM Mono', monospace", marginTop: 2 }}>Load concerts from a file</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>Load concerts from a file</div>
               </div>
               <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
                 <button onClick={() => document.getElementById('import-xlsx').click()} style={{ flex: 1, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "#1a1a30", border: "1px solid #a78bfa", color: "#a78bfa", fontFamily: "'DM Mono', monospace", fontWeight: 700 }}>↑ XLSX</button>
                 <button onClick={() => document.getElementById('import-json').click()} style={{ flex: 1, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "none", border: "1px solid #2e2e50", color: "#c4c2f0", fontFamily: "'DM Mono', monospace" }}>↑ JSON</button>
                 <button onClick={() => document.getElementById('import-csv').click()} style={{ flex: 1, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "none", border: "1px solid #2e2e50", color: "#c4c2f0", fontFamily: "'DM Mono', monospace" }}>↑ CSV</button>
               </div>
-              <button onClick={() => setShowAdvancedImport(v => !v)} style={{ background: "none", border: "none", color: "#4a4870", fontSize: 10, fontFamily: "'DM Mono', monospace", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", gap: 4 }}>
+              <button onClick={() => setShowAdvancedImport(v => !v)} style={{ background: "none", border: "none", color: 'var(--text-muted)', fontSize: 10, fontFamily: "'DM Mono', monospace", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", gap: 4 }}>
                 <span style={{ fontSize: 9 }}>{showAdvancedImport ? "▾" : "▸"}</span> advanced options
               </button>
             </div>
@@ -11394,10 +11401,10 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
             {/* Advanced: paste JSON + templates */}
             {showAdvancedImport && (
               <div style={{ padding: "14px 16px", borderTop: "1px solid #1f1f35" }}>
-                <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginBottom: 8 }}>Paste JSON directly</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginBottom: 8 }}>Paste JSON directly</div>
                 <textarea aria-label="Paste JSON here..." value={importText} onChange={e => setImportText(e.target.value)} placeholder="Paste JSON here..." rows={2} style={{ width: "100%", background: "rgba(167,139,250,0.05)", border: `1px solid ${importStatus === "error" ? "#f472b6" : "#1f1f35"}`, borderRadius: 8, color: "#c4c2f0", padding: "10px", fontSize: 10, fontFamily: "'DM Mono', monospace", resize: "none", boxSizing: "border-box", marginBottom: 8 }} />
                 <button onClick={handleImport} disabled={!importText.trim()} style={{ width: "100%", padding: "9px", borderRadius: 8, fontSize: 12, cursor: importText.trim() ? "pointer" : "not-allowed", background: "none", border: "1px solid #1f1f35", color: importText.trim() ? "#c4c2f0" : "#2e2e4a", fontFamily: "'DM Sans', sans-serif", marginBottom: 14 }}>Restore from paste</button>
-                <div style={{ fontSize: 11, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginBottom: 8 }}>Download blank templates</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginBottom: 8 }}>Download blank templates</div>
                 <div style={{ display: "flex", gap: 8 }}>
                   {[
                     { label: "CSV template", fn: () => {
@@ -11411,7 +11418,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([template], { type: 'application/json' })); a.download = 'settracker-template.json'; a.click();
                     }},
                   ].map(({ label, fn }) => (
-                    <button key={label} onClick={fn} style={{ flex: 1, padding: "8px", borderRadius: 8, fontSize: 11, cursor: "pointer", background: "none", border: "1px solid #1f1f35", color: "#4a4870", fontFamily: "'DM Mono', monospace" }}>↓ {label}</button>
+                    <button key={label} onClick={fn} style={{ flex: 1, padding: "8px", borderRadius: 8, fontSize: 11, cursor: "pointer", background: "none", border: "1px solid #1f1f35", color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>↓ {label}</button>
                   ))}
                 </div>
               </div>
@@ -11424,13 +11431,13 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                 <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, lineHeight: 1.8 }}>
                   <div style={{ color: "#34d399" }}>+ {pendingImport.added} new show{pendingImport.added === 1 ? '' : 's'}</div>
                   {pendingImport.changed > 0 && <div style={{ color: "#facc15" }}>~ {pendingImport.changed} already here, with differences</div>}
-                  {pendingImport.unchanged > 0 && <div style={{ color: "#4a4870" }}>· {pendingImport.unchanged} identical</div>}
+                  {pendingImport.unchanged > 0 && <div style={{ color: 'var(--text-muted)' }}>· {pendingImport.unchanged} identical</div>}
                   {pendingImport.skipped > 0 && <div style={{ color: "#f87171" }}>× {pendingImport.skipped} unreadable row{pendingImport.skipped === 1 ? '' : 's'}</div>}
                 </div>
 
                 {pendingImport.changed > 0 && (
                   <div style={{ marginTop: 11 }}>
-                    <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", marginBottom: 6 }}>For shows that already exist</div>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginBottom: 6 }}>For shows that already exist</div>
                     <div style={{ display: "flex", gap: 5 }}>
                       {[{ id: 'merge', label: 'Keep mine' }, { id: 'replace', label: "Use the file's" }].map(o => (
                         <button key={o.id} onClick={() => setImportMode(o.id)} style={{
@@ -11446,7 +11453,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                 )}
 
                 <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                  <button onClick={() => setPendingImport(null)} style={{ flex: 1, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "none", border: "1px solid #2e2e50", color: "#6b6a8f", fontFamily: "'DM Mono', monospace" }}>Cancel</button>
+                  <button onClick={() => setPendingImport(null)} style={{ flex: 1, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "none", border: "1px solid #2e2e50", color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>Cancel</button>
                   <button
                     onClick={async () => { const p = pendingImport; setPendingImport(null); await doImport(p.rows, importMode); }}
                     style={{ flex: 2, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "#a78bfa", border: "none", color: "#0c0c14", fontFamily: "'DM Sans', sans-serif", fontWeight: 700 }}
@@ -11465,7 +11472,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                     {[["Rows", importReport.total], ["Saved", importReport.imported], ["Skipped", importReport.skipped], ["Failed", importReport.failed]].map(([label, value]) => (
                       <div key={label} style={{ background: "#0c0c14", border: "1px solid #1f1f35", borderRadius: 8, padding: "7px 4px", textAlign: "center" }}>
                         <div style={{ color: label === "Failed" && value > 0 ? "#f472b6" : "#a78bfa", fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 800, lineHeight: 1 }}>{value}</div>
-                        <div style={{ color: "#4a4870", fontFamily: "'DM Mono', monospace", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 3 }}>{label}</div>
+                        <div style={{ color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", fontSize: 8, textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 3 }}>{label}</div>
                       </div>
                     ))}
                   </div>
@@ -11521,13 +11528,13 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                 <button onClick={openEdit} style={{ flex: 1, minWidth: 0, background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left" }}>
                   {local.userName
                     ? <div style={{ color: "#e2e0ff", fontSize: 13, fontFamily: "'DM Sans', sans-serif", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{local.userName}</div>
-                    : <div style={{ color: "#4a4870", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>+ add name</div>
+                    : <div style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>+ add name</div>
                   }
-                  <div style={{ color: "#6b6a8f", fontSize: 10, fontFamily: "'DM Mono', monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}>
+                  <div style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: "'DM Mono', monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}>
                     {userEmail === 'guest' ? 'guest mode · data stored locally' : userEmail}
                   </div>
                 </button>
-                <button onClick={onSignOut} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: "#6b6a8f", fontSize: 11, padding: "7px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
+                <button onClick={onSignOut} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: 'var(--text-muted)', fontSize: 11, padding: "7px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
                   {userEmail === 'guest' ? 'Exit' : 'Sign out'}
                 </button>
               </div>
@@ -11541,14 +11548,14 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
             <div style={{ width: "100%", background: "#13131f", borderRadius: "16px 16px 0 0", padding: "20px 20px 40px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: "#e2e0ff" }}>Edit profile</div>
-                <button onClick={() => setEditingInitials(false)} style={{ background: "none", border: "none", color: "#6b6a8f", fontSize: 20, cursor: "pointer", padding: 0, lineHeight: 1 }}>×</button>
+                <button onClick={() => setEditingInitials(false)} style={{ background: "none", border: "none", color: 'var(--text-muted)', fontSize: 20, cursor: "pointer", padding: 0, lineHeight: 1 }}>×</button>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 18 }}>
                 <div style={{ width: 52, height: 52, borderRadius: 99, background: "#201a34", border: "1px solid #3d2f6b", color: "#a78bfa", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'DM Mono', monospace", fontWeight: 700, fontSize: 16, letterSpacing: "0.05em", flexShrink: 0 }}>
                   {initialsInput.slice(0, 3) || "?"}
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 5 }}>Initials</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 5 }}>Initials</div>
                   <input aria-label="e.g. AF"
                     value={initialsInput}
                     onChange={e => setInitialsInput(e.target.value.toUpperCase().slice(0, 3))}
@@ -11560,7 +11567,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                 </div>
               </div>
               <div style={{ marginBottom: 18 }}>
-                <div style={{ fontSize: 10, color: "#6b6a8f", fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 5 }}>Name</div>
+                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 5 }}>Name</div>
                 <input aria-label="e.g. Annuh Floor"
                   value={local.userName || ""}
                   onChange={e => lUpdate("userName", e.target.value)}
@@ -11603,7 +11610,7 @@ function FilterGroup({ id, label, activeLabel, openId, onToggle, children }) {
           <span style={{ fontSize: 10, color: activeLabel ? '#a78bfa' : '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: activeLabel ? 700 : 400 }}>{label}</span>
           {activeLabel && <span style={{ fontSize: 10, color: '#0c0c14', fontFamily: "'DM Mono', monospace", background: '#a78bfa', borderRadius: 99, padding: '1px 7px' }}>{activeLabel}</span>}
         </div>
-        <span style={{ fontSize: 11, color: '#4a4870', transform: open ? 'rotate(180deg)' : 'none', display: 'inline-block', transition: 'transform 0.2s' }}>▾</span>
+        <span style={{ fontSize: 11, color: 'var(--text-muted)', transform: open ? 'rotate(180deg)' : 'none', display: 'inline-block', transition: 'transform 0.2s' }}>▾</span>
       </button>
       {open && <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 5 }}>{children}</div>}
     </div>
@@ -12199,7 +12206,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     })
     return groups.map(group => (
       <div key={group.key}>
-        <div style={{ fontSize: 10, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 4px 8px' }}>{group.label}</div>
+        <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 4px 8px' }}>{group.label}</div>
         {group.items.map(c => (
           <ConcertCard
             key={c.id}
@@ -12279,10 +12286,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     <button key={id} aria-current={active ? 'page' : undefined} onClick={onClick} style={{
       flex: 1, background: 'none', border: 'none', cursor: 'pointer',
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-      padding: '8px 0', color: active ? 'var(--accent)' : '#9290b2',
+      minHeight: 44, minWidth: 0, padding: '8px 2px', color: active ? 'var(--accent-strong)' : '#aaa8c7',
     }}>
       <span style={{ fontSize: 18, lineHeight: 1 }}>{icon}</span>
-      <span style={{ fontSize: 10, fontFamily: "'DM Mono', monospace", letterSpacing: '0.05em', fontWeight: active ? 700 : 400 }}>{label}</span>
+      <span style={{ fontSize: '0.6875rem', fontFamily: "'DM Mono', monospace", overflowWrap: 'anywhere', maxWidth: '100%', fontWeight: active ? 700 : 400 }}>{label}</span>
       {active && <div style={{ width: 16, height: 2, borderRadius: 1, background: 'var(--accent)', marginTop: 1 }} />}
     </button>
   )
@@ -12395,17 +12402,18 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       {/* Header */}
       {!((view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
       <div style={{ flexShrink: 0, padding: '36px 16px 0', background: '#0c0c14', borderBottom: '1px solid #0d1a14' }}>
-        <div style={{ marginBottom: 20, textAlign: 'center', position: 'relative' }}>
-          <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 26, fontWeight: 800, color: '#e2e0ff', lineHeight: 1 }}>{shellTitle}</div>
-          <button onClick={() => { setView('stats'); setStatsTab('summary'); }} aria-label="Stats" style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: view === 'stats' && statsTab === 'summary' ? '#a78bfa' : '#6b6a8f', cursor: 'pointer', padding: '6px 4px', lineHeight: 1, display: 'inline-flex', alignItems: 'center' }}>
+        <div style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
+          <h1 style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
+          <button onClick={() => { setView('stats'); setStatsTab('summary'); }} aria-label="Stats" aria-current={view === 'stats' && statsTab === 'summary' ? 'page' : undefined} style={{ gridColumn: 1, gridRow: 1, minHeight: 44, background: 'none', border: 'none', color: view === 'stats' && statsTab === 'summary' ? '#a78bfa' : 'var(--text-muted)', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="2" y="15" width="3.5" height="6" rx="1" fill="currentColor"/><rect x="8" y="9" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="14" y="12" width="3.5" height="9" rx="1" fill="currentColor"/><rect x="20" y="5" width="3.5" height="16" rx="1" fill="currentColor"/><path d="M3.75 11L9.75 6L15.75 9.5L21.75 2.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/><circle cx="3.75" cy="11" r="2" fill="currentColor"/><circle cx="9.75" cy="6" r="2" fill="currentColor"/><circle cx="15.75" cy="9.5" r="2" fill="currentColor"/><circle cx="21.75" cy="2.5" r="2" fill="currentColor"/></svg>
           </button>
-          <button onClick={() => setView('settings')} aria-label="Settings" style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: view === 'settings' ? '#a78bfa' : '#6b6a8f', fontSize: 20, cursor: 'pointer', padding: '6px 4px', lineHeight: 1, letterSpacing: '1px' }}>⋯</button>
+          <button onClick={() => setView('settings')} aria-label="Settings" aria-current={view === 'settings' ? 'page' : undefined} style={{ gridColumn: 3, gridRow: 1, minWidth: 44, minHeight: 44, background: 'none', border: 'none', color: view === 'settings' ? '#a78bfa' : 'var(--text-muted)', fontSize: 20, cursor: 'pointer', padding: '6px 4px', lineHeight: 1, letterSpacing: '1px' }}>⋯</button>
           {isSummaryHeader && (
-            <div style={{ fontSize: 10, color: '#5a5880', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>
+            <div style={{ gridColumn: '1 / -1', fontSize: '0.6875rem', color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>
             {allPast.filter(c => c.type !== 'festival').length} concerts · {allPast.filter(c => c.type === 'festival').length} festivals · {combinedShows.filter(c => !isWish(c) && !isPastDate(c.date)).length} upcoming
             </div>
           )}
+          {isSummaryHeader && <button type="button" onClick={() => setAddFlowStep('type')} style={{ gridColumn: '1 / -1', justifySelf: 'center', minHeight: 44, padding: '6px 15px', marginTop: 8, borderRadius: 9, border: 0, background: 'var(--accent-strong)', color: '#0c0c14', cursor: 'pointer', fontWeight: 700 }}>Add show</button>}
         </div>
 
       </div>
@@ -12444,7 +12452,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
                   <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 34, fontWeight: 800, color: 'var(--accent)', lineHeight: 1 }}><CountUp value={pastAll.length} id="shows-total" /></span>
-                  <span style={{ fontSize: 12, color: '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>shows attended</span>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>shows attended</span>
                 </div>
                 {pastAll.some(c => c.photo) && (
                   <button onClick={() => setView('photos')} aria-label="Memories" title="Memories" style={{ background: 'none', border: 'none', padding: 4, color: 'var(--accent)', cursor: 'pointer', lineHeight: 1, display: 'flex' }}>
@@ -12453,7 +12461,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                 )}
               </div>
               {(distinctArtists > 0 || distinctVenues > 0 || distinctCountries > 0) && (
-                <div style={{ fontSize: 11, color: '#4a4870', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
                   across {distinctArtists} artist{distinctArtists !== 1 ? 's' : ''}, {distinctVenues} venue{distinctVenues !== 1 ? 's' : ''}{distinctCountries > 0 ? `, ${distinctCountries} countr${distinctCountries !== 1 ? 'ies' : 'y'}` : ''}
                 </div>
               )}
@@ -12495,7 +12503,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
         {view === 'home' && showSort && (
           <ShowControlSheet title="Sort shows" onClose={()=>setShowSort(false)}>
-            {sortOrder !== defaultSortId && <button onClick={resetSort} style={{ marginBottom: 10, background: 'none', border: 'none', color: '#4a4870', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
+            {sortOrder !== defaultSortId && <button onClick={resetSort} style={{ marginBottom: 10, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {[{id:'newest',label:'Newest'},{id:'oldest',label:'Oldest'},{id:'alpha',label:'A→Z'},{id:'price',label:'Price ↓'},{id:'rating',label:'Rating ↓'}].map(s => (
                 <button key={s.id} onClick={() => setSortOrder(s.id)} aria-pressed={sortOrder===s.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',width:'100%',minHeight:52,padding:'10px 0',background:'none',border:0,borderBottom:'1px solid #25243a',color:'#c4c2f0',fontSize:14,textAlign:'left'}}>{s.label}<span style={{color:'#a78bfa'}}>{sortOrder===s.id?'✓':''}</span></button>
@@ -12592,7 +12600,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
             <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: '#e2e0ff', marginBottom: 6 }}>
               Link songs to Spotify?
             </div>
-            <div style={{ fontSize: 12, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", marginBottom: 22 }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginBottom: 22 }}>
               {spotifyPrompt.artist} · {getSongList(spotifyPrompt.setlist).length} song{getSongList(spotifyPrompt.setlist).length !== 1 ? 's' : ''} added. Want to link them to Spotify now?
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -12601,7 +12609,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                 Link now
               </button>
               <button onClick={() => setSpotifyPrompt(null)}
-                style={{ padding: '12px 18px', borderRadius: 9, background: 'none', border: '1px solid #2a2850', color: '#6b6a8f', fontSize: 12, cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>
+                style={{ padding: '12px 18px', borderRadius: 9, background: 'none', border: '1px solid #2a2850', color: 'var(--text-muted)', fontSize: 12, cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>
                 Skip
               </button>
             </div>

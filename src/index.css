@@ -13,6 +13,8 @@ html, body, #root {
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
   --accent: #a78bfa;
+  --accent-strong: #b8a1fa;
+  --text-muted: #a19fbe;
   /* The app is drawn dark and light mode inverts it with a filter, so native controls
      (checkboxes, file pickers, date pickers) must render dark too or they invert to black. */
   color-scheme: dark;
@@ -138,3 +140,42 @@ input[type='number']::-webkit-outer-spin-button {
 
 /* Settings shows its own update line, so the floating update bar is hidden there. */
 body[data-settings-open] .sw-update-banner { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .milestone-confetti {
+    display: none;
+  }
+
+  .skeleton,
+  .nav-loading-bar,
+  .slide-in-detail,
+  .slide-out-detail,
+  .tab-fade-in,
+  .stagger-list > *,
+  .toast-bounce-in {
+    animation: none;
+  }
+
+  .toast-bounce-in {
+    transform: translateX(-50%);
+  }
+
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+
+  button:active {
+    transform: none;
+  }
+
+  .nav-loading-bar {
+    width: 100%;
+  }
+}
+
+.show-editor :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 1rem !important;
+}

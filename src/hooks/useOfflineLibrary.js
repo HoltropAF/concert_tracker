@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { acknowledgeOperation, changedFields, editLibrary, emptyLibrary, libraryValue } from '../lib/offlineLibrary'
 import { createLibraryRemote } from '../lib/libraryRemote'
+import { drainLibraryQueue } from '../lib/drainLibraryQueue'
 import { supabase } from '../lib/supabase'
 
 const offline = () => navigator.onLine === false
@@ -51,12 +52,12 @@ export function useOfflineLibrary(userId, canConnect, domain, normalize) {
     const reconnect = async () => {
       report({ syncing: true, syncError: null })
       try {
-        let next = publish(await read())
-        while (active && connected() && next.pending.length) {
-          const operation = next.pending[0]
-          const saved = await remote.save(operation)
-          next = await write(state => acknowledgeOperation(state, domain, operation, saved))
-        }
+        const { state: next, rejected } = await drainLibraryQueue({
+          state: publish(await read()),
+          canSync: () => active && connected(),
+          save: remote.save,
+          acknowledge: (operation, saved) => write(state => acknowledgeOperation(state, domain, operation, saved)),
+        })
         if (!active || !connected()) return
         if (refreshRequested || next.value === null) {
           refreshRequested = false
@@ -64,8 +65,8 @@ export function useOfflineLibrary(userId, canConnect, domain, normalize) {
           if (!active) return
           await write(state => ({ ...state, value: latest }))
         }
-        retryAt = 0
-        report({ loadError: null })
+        retryAt = rejected ? Date.now() + 30000 : 0
+        report({ loadError: null, syncError: rejected })
       } catch (error) {
         retryAt = Date.now() + 30000
         report({ loadError: error, syncError: error })

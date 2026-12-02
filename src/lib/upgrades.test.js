@@ -16,7 +16,7 @@ test('complete backup restores bytes and remaps concert and artist paths, exclud
   assert.equal(backup.settings.spotifyRefreshToken,undefined)
   let written, settings
   const result = await restoreCompleteBackup({backup,currentSettings:{spotifyAccessToken:'current',other:true},uploadPhoto:async bytes=>{assert.equal(bytes,photo);return 'new-user/new-photo.png'},saveConcert:async c=>{written=c;return {error:null}},saveSettings:async s=>{settings=s;return {error:null}}})
-  assert.deepEqual(result,{saved:1,photos:1})
+  assert.deepEqual(result,{saved:1,photos:1,cloudSyncQueued:false})
   assert.equal(written.photo,'new-user/new-photo.png')
   assert.deepEqual(written.songs,concert.songs)
   assert.equal(written.notes,concert.notes)
@@ -64,4 +64,13 @@ test('map input validates bounds and excludes online events',()=>{
 })
 test('quick venue suggestions rank frequency then recency without online or wishlist entries',()=>{
   assert.deepEqual(frequentVenues([{venue:'A',date:'2026-01-01'},{venue:'A',date:'2026-01-02'},{venue:'B',date:'2026-02-01'},{venue:'C',wishlist:true},{venue:'Stream',attendanceMode:'online'}]),['A','B'])
+})
+
+test('restore distinguishes account queue acceptance from confirmation', async () => {
+  const result = await restoreCompleteBackup({
+    backup: await fixture(), currentSettings: {}, uploadPhoto: async () => 'new/path',
+    saveConcert: async () => ({ error: null, queued: true }),
+    saveSettings: async () => ({ error: null }),
+  })
+  assert.deepEqual(result, { saved: 1, photos: 1, cloudSyncQueued: true })
 })

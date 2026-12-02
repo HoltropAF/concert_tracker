@@ -138,3 +138,18 @@ input[type='number']::-webkit-outer-spin-button {
 
 /* Settings shows its own update line, so the floating update bar is hidden there. */
 body[data-settings-open] .sw-update-banner { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .milestone-confetti {
+    display: none;
+  }
+
+  .skeleton,
+  .nav-loading-bar {
+    animation: none;
+  }
+
+  .nav-loading-bar {
+    width: 100%;
+  }
+}

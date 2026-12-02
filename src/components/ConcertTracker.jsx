@@ -161,7 +161,7 @@ function Confetti({ onDone }) {
     size: 6 + Math.random() * 5,
   })), []);
   return (
-    <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 500, overflow: 'hidden' }}>
+    <div className="milestone-confetti" aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 500, overflow: 'hidden' }}>
       {pieces.map(p => (
         <div key={p.id} style={{
           position: 'absolute', top: -20, left: `${p.left}%`, width: p.size, height: p.size * 0.6,

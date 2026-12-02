@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.43 — 2 December 2026
+- Add Buy Me a Coffee under the creator credit in Settings.
+
 ## 1.1.42 — 12 November 2026
 - Treat unrecorded member attendance as a full group by default, without changing saved lineups.
 - Show only missing-member exceptions as a compact Members X/Y disclosure below past-show tags and in upcoming Timetables.

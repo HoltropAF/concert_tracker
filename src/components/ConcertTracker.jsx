@@ -10590,7 +10590,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
             {/* Social links — quiet footer credit instead of its own card */}
             <div style={{ textAlign: "center", padding: "10px 0 4px", fontSize: 9.5, color: "#4a4870", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
               <div>Built by <span style={{ color: "#6b6a8f" }}>@annuhfloor</span></div>
-              <a href="https://buymeacoffee.com/annuhfloor" target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 10px", color: "#c4b5fd", fontSize: 12, textDecoration: "underline" }}>Buy Me a Coffee</a>
+              <div><a href="https://buymeacoffee.com/annuhfloor" target="_blank" rel="noopener noreferrer" style={{ color: "#a78bfa", textDecoration: "none" }}>Buy Me a Coffee</a></div>
               <div style={{ whiteSpace: "nowrap" }}>
                 {socialLinks.map(({ href, label }, i) => (
                   <span key={label}>

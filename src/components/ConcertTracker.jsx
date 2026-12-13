@@ -376,7 +376,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.44'
+const APP_VERSION = '1.1.45'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -12249,7 +12249,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     }}>{children}</button>
   )
 
-  const appShell = { height: '100dvh', display: 'flex', flexDirection: 'column', background: '#0c0c14', maxWidth: 480, margin: '0 auto', fontFamily: "'DM Sans', sans-serif", filter: combinedFilter || undefined, overflow: 'hidden' }
+  // --app-height is set only by guest mode, which has a banner above the app.
+  const appShell = { height: 'var(--app-height, 100dvh)', display: 'flex', flexDirection: 'column', background: '#0c0c14', maxWidth: 480, margin: '0 auto', fontFamily: "'DM Sans', sans-serif", filter: combinedFilter || undefined, overflow: 'hidden' }
   useEffect(() => {
     document.documentElement.style.setProperty('--settracker-display-filter', combinedFilter || 'none')
     const id = 'theme-img-counter'

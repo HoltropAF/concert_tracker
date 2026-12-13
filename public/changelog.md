@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.45 — 13 December 2026
+- Honor Reduce Motion in loading, celebration, tab, message and show-detail effects.
+- Use the keyboard in Receipt, Add a friend and Add a venue: focus stays in the dialog and Escape closes it. Confirm or cancel a new custom tag with Enter, Tab and Escape.
+- Read muted labels and the selected navigation tab more easily, and get text versions of the friend, artist and favorites charts for screen readers.
+- Use larger navigation buttons and a roomier show editor on narrow screens and with enlarged text, and add a show straight from the Stats header.
+- After an import or restore, see when changes are saved on this device but not yet synced. A rejected record no longer holds up the others.
+- Keep the guest-mode banner from covering Back, Save and other header buttons in light mode and color themes.
+
 ## 1.1.44 — 2 December 2026
 - Give the Settings creator credit a centered signature and place the support link after the social links.
 

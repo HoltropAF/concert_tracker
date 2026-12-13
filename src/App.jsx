@@ -332,10 +332,12 @@ export default function App() {
   if (booting) return null
 
   if (guestMode) return (
-    <>
+    // * The banner takes its own row instead of floating over the app. The
+    // * transform makes full-screen views fit the space under it, not the window.
+    <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
       {!guestBannerDismissed && (
         <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 90,
+          position: 'relative', flexShrink: 0,
           background: '#13121f', borderBottom: '1px solid #2a2550',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: '9px 40px 9px 16px',
@@ -357,21 +359,23 @@ export default function App() {
         </div>
       )}
       <Suspense fallback={null}><SWUpdateBanner /></Suspense>
-      <AppErrorBoundary>
-        <SaveTrackedTracker key="guest"
-          concerts={guest.concerts}
-          settings={guest.settings}
-          onSaveConcert={guest.saveConcert}
-          onDeleteConcert={guest.deleteConcert}
-          onUpdateSetting={guest.saveSetting}
-          onUpdateSettings={guest.saveSettings}
-          onSignOut={exitGuest}
-          userEmail="guest"
-          settingsLoaded
-        />
-      </AppErrorBoundary>
+      <div style={{ flex: 1, minHeight: 0, transform: 'translateZ(0)', '--app-height': '100%' }}>
+        <AppErrorBoundary>
+          <SaveTrackedTracker key="guest"
+            concerts={guest.concerts}
+            settings={guest.settings}
+            onSaveConcert={guest.saveConcert}
+            onDeleteConcert={guest.deleteConcert}
+            onUpdateSetting={guest.saveSetting}
+            onUpdateSettings={guest.saveSettings}
+            onSignOut={exitGuest}
+            userEmail="guest"
+            settingsLoaded
+          />
+        </AppErrorBoundary>
+      </div>
       {banner}
-    </>
+    </div>
   )
 
   if (dbSleeping) return (

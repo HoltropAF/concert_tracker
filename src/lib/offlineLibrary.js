@@ -49,13 +49,14 @@ export function libraryValue(state, domain) {
 export const emptyLibrary = { value: null, pending: [], revision: 0 }
 
 export function acknowledgeOperation(state, domain, operation, saved) {
-  if (state.pending[0]?.id !== operation.id) return state
+  const index = state.pending.findIndex(item => item.entity === operation.entity)
+  if (index < 0 || state.pending[index].id !== operation.id) return state
   let value = saved
   if (domain === 'concerts') {
     value = state.value.filter(concert => concert.id !== operation.entity)
     if (saved) value.push(saved)
   }
-  return { ...state, value, pending: state.pending.slice(1) }
+  return { ...state, value, pending: state.pending.filter((_, position) => position !== index) }
 }
 
 export async function editLibrary(account, domain, update, fallback = emptyLibrary) {

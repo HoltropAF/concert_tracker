@@ -56,6 +56,7 @@ export async function restoreCompleteBackup({backup, currentSettings, uploadPhot
   const data = validateBackup(backup)
   const paths = new Map()
   let saved = 0
+  let cloudSyncQueued = false
   try {
     for (const photo of data.photos) {
       onProgress(`Restoring photo ${paths.size + 1} of ${data.photos.length}…`)
@@ -65,12 +66,15 @@ export async function restoreCompleteBackup({backup, currentSettings, uploadPhot
       onProgress(`Restoring concert ${saved + 1} of ${data.concerts.length}…`)
       const result = await saveConcert(remapPhotoPaths(c, paths))
       if (result?.error) throw result.error
+      cloudSyncQueued ||= result?.queued === true
       saved++
     }
     const result = await saveSettings({...currentSettings,...remapPhotoPaths(data.settings,paths)})
     if (result?.error) throw result.error
-    return {saved,photos:paths.size}
+    cloudSyncQueued ||= result?.queued === true
+    return { saved, photos: paths.size, cloudSyncQueued }
   } catch (error) {
-    throw new Error(`Restore stopped after ${saved} concerts and ${paths.size} photos. Some changes may already be saved. ${error.message || 'Try again.'}`)
+    const syncNote = cloudSyncQueued ? ' Check sync status for changes saved to this device.' : ''
+    throw new Error(`Restore stopped after ${saved} concerts and ${paths.size} photos. Some changes may already be saved. ${error.message || 'Try again.'}${syncNote}`)
   }
 }

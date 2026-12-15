@@ -66,7 +66,6 @@ export function activeSeasons(date = new Date(), preview = null) {
 }
 
 export const isSeasonActive = (id, date = new Date(), preview = readPreview()) => activeSeasons(date, preview).includes(id)
-export const snowSeasonActive = (date = new Date()) => isSeasonActive('snow', date)
 
 // * Names and icons for the info strip and the Seasons panel.
 export const SEASON_INFO = {

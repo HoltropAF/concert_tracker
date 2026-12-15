@@ -404,7 +404,6 @@ export function closestToUnlocking(items, limit = 3) {
     .sort((a, b) => (b.value / b.next) - (a.value / a.next) || b.progress - a.progress)
     .slice(0, limit)
 }
-export const nextUp = items => closestToUnlocking(items, 1)[0] || null
 
 // * Search and filter for the Badges view. `status` is 'all', 'earned' or 'locked'.
 export function filterBadges(items, { query = '', status = 'all', group = 'all' } = {}) {

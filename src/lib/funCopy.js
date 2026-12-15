@@ -16,11 +16,6 @@ export function playful(message, pick = Math.random) {
   return options[Math.min(options.length - 1, Math.floor(pick() * options.length))]
 }
 
-const LOADING = ['Warming up the amps…', 'Finding your seat…', 'Tuning up…', 'Checking the setlist…']
-export function loadingLine(pick = Math.random) {
-  return LOADING[Math.min(LOADING.length - 1, Math.floor(pick() * LOADING.length))]
-}
-
 export const UNDO_LINES = { removed: 'Removed', undone: 'Back in the log.' }
 export const EGG_LINES = {
   afterglow: 'You found a secret: the Afterglow colour is now in Theme & colors.',

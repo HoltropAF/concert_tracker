@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { badgeStats, evaluateBadges, evaluateBadge, BADGES, BADGE_GROUPS, closestToUnlocking, nextUp, describeKey, levelFor, filterBadges, cleanShowcase, tierNamesFor } from './badges.js'
+import { badgeStats, evaluateBadges, evaluateBadge, BADGES, BADGE_GROUPS, closestToUnlocking, describeKey, levelFor, filterBadges, cleanShowcase, tierNamesFor } from './badges.js'
 
 const today = '2026-12-15'
 let n = 0
@@ -233,8 +233,6 @@ test('closest to unlocking lists started badges and never spoils locked secrets'
   const close = closestToUnlocking(r.list, 3)
   assert.ok(close.length > 0 && close.length <= 3)
   assert.ok(close.every(b => b.next != null && b.value > 0 && !b.secret))
-  assert.ok(nextUp(r.list))
-  assert.equal(nextUp(evaluateBadges([], { today }).list), null)
 })
 
 test('search and filters work on names, hints, status and category', () => {

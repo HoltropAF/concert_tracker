@@ -121,11 +121,6 @@ button:active {
 }
 
 
-@keyframes confettiFall {
-  from { transform: translateY(0) rotate(0deg); opacity: 1; }
-  to { transform: translateY(110vh) rotate(540deg); opacity: 0.4; }
-}
-
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -142,10 +137,6 @@ input[type='number']::-webkit-outer-spin-button {
 body[data-settings-open] .sw-update-banner { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .milestone-confetti {
-    display: none;
-  }
-
   .skeleton,
   .nav-loading-bar,
   .slide-in-detail,

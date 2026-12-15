@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { canPlay, buzz, setFunPref } from '../lib/funPrefs'
+import { buzz, setFunPref } from '../lib/funPrefs'
 import { seasonIsOn } from '../lib/seasonState'
 import { markSeen, readSeen, onceKey } from '../lib/seasonalTriggers'
 import { parseBirthday } from '../lib/birthday'

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { countdownFor, refreshInterval } from './countdown.js'
+import { countdownFor } from './countdown.js'
 
 const at = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min)
 
@@ -34,8 +34,4 @@ test('wishlist, undated and placeholder dates have no countdown', () => {
   assert.equal(countdownFor({}, now), null)
   assert.equal(countdownFor({ date: '9999-12-31' }, now), null)
   assert.equal(countdownFor(null, now), null)
-})
-
-test('refresh is quick only on the day', () => {
-  assert.equal(refreshInterval({ date: '2000-01-01' }), 300000)
 })

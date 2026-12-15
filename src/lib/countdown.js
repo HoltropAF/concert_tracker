@@ -26,5 +26,3 @@ export function countdownFor(concert, now = new Date()) {
   return { kind: 'days', days, text: `in ${days} days`, detail: '', glow: false }
 }
 
-// * How often a live label needs to refresh: every 30 s on the day, otherwise every 5 minutes.
-export const refreshInterval = concert => countdownFor(concert)?.kind === 'tonight' ? 30000 : 300000

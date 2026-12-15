@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { playful, loadingLine, CELEBRATION_LINES } from './funCopy.js'
+import { playful, CELEBRATION_LINES } from './funCopy.js'
 
 test('known toasts get a variant, everything else is left alone', () => {
   assert.equal(playful('Show saved', () => 0), 'Show saved')
@@ -11,8 +11,6 @@ test('known toasts get a variant, everything else is left alone', () => {
 
 test('picks stay inside the list even at the edges', () => {
   assert.ok(playful('Show saved', () => 1))
-  assert.ok(loadingLine(() => 1))
-  assert.ok(loadingLine(() => 0))
 })
 
 test('summary wording is plural-aware', () => {

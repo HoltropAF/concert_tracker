@@ -4,13 +4,8 @@ import { SEASON_INFO } from '../lib/seasons'
 
 const svgProps = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false }
 
-// * Centre button icons. The raised button opens "Add a show"; it is deliberately not a plus.
-export const CENTRE_ICONS = {
-  spark: <svg {...svgProps} width="28" height="28" strokeWidth="2"><path d="M9 18V6l8-2v11" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="14.5" cy="15" r="2.5" /><path d="M19 3l.7 1.8 1.8.7-1.8.7L19 8l-.7-1.8-1.8-.7 1.8-.7z" /></svg>,
-  ticket: <svg {...svgProps} width="28" height="28" strokeWidth="2"><path d="M3 8h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z" /><path d="M15 8v10" strokeDasharray="2 2" /></svg>,
-  mic: <svg {...svgProps} width="28" height="28" strokeWidth="2"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" /></svg>,
-  pick: <svg {...svgProps} width="28" height="28" strokeWidth="2"><path d="M12 3c4.2 0 7 2 7 6 0 5-4 11.5-7 12.5C9 20.5 5 14 5 9c0-4 2.8-6 7-6z" /><path d="M9 9.5c1-1 5-1 6 0" /></svg>,
-}
+// * The round centre button opens "Add a show"; its icon is a music note with a spark (not a plus).
+const CENTRE_ICON = <svg {...svgProps} width="28" height="28" strokeWidth="2"><path d="M9 18V6l8-2v11" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="14.5" cy="15" r="2.5" /><path d="M19 3l.7 1.8 1.8.7-1.8.7L19 8l-.7-1.8-1.8-.7 1.8-.7z" /></svg>
 
 const ICONS = {
   shows: <svg {...svgProps} width="24" height="24"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5z" /><path d="M9 7v10" strokeDasharray="2.5 2.5" /></svg>,
@@ -21,7 +16,7 @@ const ICONS = {
 
 // * Icons-only bottom bar: Shows | Library | centre | Stats | You. Names live in
 // * aria-labels and a title, and a long press shows the name for a moment.
-export function BottomBar({ active, onShows, onLibrary, onAdd, onStats, onYou, centreIcon = 'spark', youDot = false }) {
+export function BottomBar({ active, onShows, onLibrary, onAdd, onStats, onYou, youDot = false }) {
   const [hint, setHint] = useState(null)
   const timer = useRef(null)
   const press = label => { clearTimeout(timer.current); timer.current = setTimeout(() => { setHint(label); timer.current = setTimeout(() => setHint(null), 1400) }, 450) }
@@ -42,7 +37,7 @@ export function BottomBar({ active, onShows, onLibrary, onAdd, onStats, onYou, c
       <button type="button" aria-label="Add a show" title="Add a show" onClick={onAdd}
         onPointerDown={() => press('Add a show')} onPointerUp={release} onPointerLeave={release} onContextMenu={e => e.preventDefault()}
         style={{ flex: 1, background: 'none', border: 0, cursor: 'pointer', display: 'grid', placeItems: 'center', minWidth: 0 }}>
-        <span style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--accent)', color: '#0c0c14', display: 'grid', placeItems: 'center', marginTop: -26, border: '4px solid #0c0c14', boxShadow: '0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent)' }}>{CENTRE_ICONS[centreIcon] || CENTRE_ICONS.spark}</span>
+        <span style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--accent)', color: '#0c0c14', display: 'grid', placeItems: 'center', marginTop: -26, border: '4px solid #0c0c14', boxShadow: '0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent)' }}>{CENTRE_ICON}</span>
       </button>
       {item('stats', 'Stats', ICONS.stats, onStats)}
       {item('you', 'You: profile, settings, badges and data', ICONS.you, onYou)}

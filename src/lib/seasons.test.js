@@ -1,16 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { inWindow, activeSeasons, snowSeasonActive, SEASONS, easterSunday, readPreview } from './seasons.js'
+import { inWindow, activeSeasons, isSeasonActive, SEASONS, easterSunday, readPreview } from './seasons.js'
 
 const d = (y, m, day) => new Date(y, m - 1, day, 12)
 const ids = date => activeSeasons(date, null)
 
 test('snow runs from 1 December through 6 January, across the new year', () => {
-  assert.equal(snowSeasonActive(d(2026, 11, 30)), false)
-  assert.equal(snowSeasonActive(d(2026, 12, 1)), true)
-  assert.equal(snowSeasonActive(d(2027, 1, 6)), true)
-  assert.equal(snowSeasonActive(d(2027, 1, 7)), false)
-  assert.equal(snowSeasonActive(d(2027, 7, 15)), false)
+  assert.equal(isSeasonActive('snow', d(2026, 11, 30), null), false)
+  assert.equal(isSeasonActive('snow', d(2026, 12, 1), null), true)
+  assert.equal(isSeasonActive('snow', d(2027, 1, 6), null), true)
+  assert.equal(isSeasonActive('snow', d(2027, 1, 7), null), false)
+  assert.equal(isSeasonActive('snow', d(2027, 7, 15), null), false)
 })
 
 test('every approved season has its own window', () => {

@@ -75,15 +75,6 @@ function Detail({ badge, pinned, canPin, onPin, onShare, onClose }) {
   )
 }
 
-// * Slim card for places that only want the headline (level and count).
-export function BadgesCard({ badges, onOpen }) {
-  return (
-    <button type="button" onClick={onOpen} style={{ ...card, display: 'block', width: '100%', boxSizing: 'border-box', textAlign: 'left', minHeight: 44, cursor: 'pointer', color: '#c4c2f0' }}>
-      <strong style={{ fontFamily: "'Syne', sans-serif", color: '#e2e0ff' }}>Level {badges.level.level} · {badges.level.title}</strong> <span style={muted}>{badges.earned} of {badges.total} badges</span>
-    </button>
-  )
-}
-
 // * The full Badges page: level, showcase, what is closest to unlocking, then every badge
 // * by category with search and filters. Locked secret badges only ever show "???".
 export default function BadgesView({ badges, onBack, embedded = false, showcase = [], onPin = () => {}, onNotify = () => {} }) {

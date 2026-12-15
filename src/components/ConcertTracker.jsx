@@ -87,6 +87,8 @@ import CountdownChip from './Countdown'
 import { useSeasonal } from '../hooks/useSeasonal'
 import { EasterEgg, BirthdayField } from './SeasonalExtras'
 import { clearSeen } from '../lib/seasonalTriggers'
+import TicketStub from './TicketStub'
+import { clearTorn } from '../lib/ticketStub'
 import { clearCelebrated } from '../lib/milestones'
 
 // * Fires a short vibration where supported (mostly Android Chrome); silently
@@ -368,7 +370,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.50'
+const APP_VERSION = '1.1.51'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -2531,6 +2533,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
             </div>
           )}
 
+          <TicketStub concert={concert} scope={ticketAccount} ratingMax={settings.ratingSystem || 5} dateText={formatDate(concert.date) + (concert.endDate && concert.endDate !== concert.date ? ' – ' + formatDate(concert.endDate) : '')} place={isOnline(concert) ? 'Online' : [concert.venue, concert.city].filter(Boolean).join(', ')} />
           {ticketSaleBlock}
           {/* Stat cards */}
           {statCards.length > 0 && (
@@ -9769,6 +9772,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       } else if (confirmed) {
         clearCelebrated(globalThis.localStorage, userEmail || 'guest'); // a fresh log can celebrate its first show again
         clearSeen(globalThis.localStorage, userEmail || 'guest');
+        clearTorn(globalThis.localStorage, userEmail || 'guest');
         onNotify('Everything deleted');
       } else {
         onNotify('Deleted here · cloud changes still syncing');

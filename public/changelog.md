@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.1.50 — 15 December 2026
+## 1.1.51 — 15 December 2026
+- See each show as a ticket at the top of its page. Tap the ticket to flip it and read the setlist, who you went with, your rating and a note.
+- Watch the ticket stub tear off the first time you open a show you attended in the last week. With Reduce Motion the ticket flips instantly and the stub does not tear.
+
+
+ 1.1.50 — 15 December 2026
 - Add seasonal touches behind the Seasonal touches switch: snow in winter, a small fireworks burst on New Year's Day, hearts when you give a top rating in Valentine's week, a spooky tint and a passing bat in the last week of October, a hidden egg around Easter, wristband confetti when you add or attend a festival in summer, an orange tint on King's Day and a greeting on 5 December.
 - Add an optional Birthday in Settings > Account. Day and month are enough. On the day you get a party hat on the title and a burst of confetti. It is saved with your settings, so it comes back with a backup and is removed by Delete all data.
 - Everything seasonal is off while Reduce Motion is on.

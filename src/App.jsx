@@ -21,6 +21,7 @@ import SaveStatus from './components/SaveStatus'
 import { createSaveQueue } from './lib/saveQueue'
 import { clearCelebrated } from './lib/milestones'
 import { clearSeen } from './lib/seasonalTriggers'
+import { clearTorn } from './lib/ticketStub'
 
 function SaveTrackedTracker(props) {
   const [status, setStatus] = useState({pending:0,failed:0,completed:false})
@@ -164,6 +165,7 @@ function useGuestMode() {
     localStorage.removeItem('guest_mode')
     clearCelebrated(localStorage, 'guest') // leaving guest mode starts a fresh log
     clearSeen(localStorage, 'guest')
+    clearTorn(localStorage, 'guest')
   }
 
   const initWithSamples = useCallback((samples, sampleSettings = {}) => {

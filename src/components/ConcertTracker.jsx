@@ -8974,9 +8974,11 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                 {(form.wishlist || quickUpcoming) ? (
                   <div style={{ marginBottom: 10 }}>{fieldLabel(form.wishlist ? 'Date (if known)' : 'Date *')}<input type="date" {...fieldProps('date')} value={form.date} onChange={e => update('date', e.target.value)} style={errors.date ? errStyle : inputStyle} /></div>
                 ) : (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
-                    <div>{fieldLabel(form.wishlist ? 'Date (optional)' : 'Date *')}<input type="date" {...fieldProps('date')} value={form.date} onChange={e => update('date', e.target.value)} style={errors.date ? errStyle : inputStyle} /></div>
-                    <div>{fieldLabel('Rating')}<div style={{ minHeight: 36, display: 'flex', alignItems: 'center' }}><StarRating value={form.rating} onChange={v => update('rating', v)} max={settings.ratingSystem || 5} /></div></div>
+                  <div className="date-rating-box">
+                    <div className={`date-rating${settings.ratingSystem === 10 ? ' ten-stars' : ''}`}>
+                      <div>{fieldLabel(form.wishlist ? 'Date (optional)' : 'Date *')}<input type="date" {...fieldProps('date')} value={form.date} onChange={e => update('date', e.target.value)} style={errors.date ? errStyle : inputStyle} /></div>
+                      <div>{fieldLabel('Rating')}<div style={{ minHeight: 36, display: 'flex', alignItems: 'center' }}><StarRating value={form.rating} onChange={v => update('rating', v)} max={settings.ratingSystem || 5} /></div></div>
+                    </div>
                   </div>
                 )}
                 {!form.wishlist && !quickUpcoming && <>

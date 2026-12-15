@@ -16,6 +16,7 @@ export const SETTINGS_INDEX = [
   { label: 'Mood colours', page: 'appearance', section: 'g-fun', words: 'glow stage light cover photo gradient colour theme' },
   { label: 'Haptics', page: 'appearance', section: 'g-fun', words: 'vibration vibrate buzz' },
   { label: 'Celebrations', page: 'appearance', section: 'g-fun', words: 'confetti milestones' },
+  { label: 'Seasons', page: 'appearance', section: 'g-fun', words: 'which seasons available now coming next dates preview switch ' },
   { label: 'Seasonal touches', page: 'appearance', section: 'g-fun', words: 'snow december winter halloween easter valentine fireworks new year summer festival kings day sinterklaas' },
   { label: 'Opening defaults', page: 'appearance', section: 'g-open', words: 'start tab opening view' },
   { label: 'Shows list', page: 'appearance', section: 'p-cards', words: 'cards compact photos sort' },

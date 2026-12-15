@@ -57,3 +57,43 @@ import { SEASON_INFO } from './seasons.js'
 test('every season has a name and icon for the info strip', () => {
   for (const s of SEASONS) assert.ok(SEASON_INFO[s.id]?.icon && SEASON_INFO[s.id]?.label, s.id)
 })
+
+import { seasonStatus, windowText } from './seasons.js'
+const byId = id => SEASONS.find(s => s.id === id)
+
+test('a season that is on says so and counts the days left', () => {
+  const s = seasonStatus(byId('snow'), d(2026, 12, 15))
+  assert.equal(s.active, true)
+  assert.equal(s.endsIn, 22)
+  assert.equal(windowText(s), '1 Dec – 6 Jan')
+})
+
+test('a season that is off says when it starts, also across the new year', () => {
+  const s = seasonStatus(byId('halloween'), d(2026, 12, 15))
+  assert.equal(s.active, false)
+  assert.equal(s.from.getFullYear(), 2027)
+  assert.equal(s.startsIn, Math.round((new Date(2027, 9, 25) - new Date(2026, 11, 15)) / 86400000))
+  const ny = seasonStatus(byId('newyear'), d(2026, 12, 15))
+  assert.equal(ny.from.getFullYear(), 2027)
+  assert.equal(ny.startsIn, 17)
+  assert.equal(windowText(ny), '1 Jan')
+})
+
+test('the day after a season ends the next one is a year away', () => {
+  const s = seasonStatus(byId('snow'), d(2027, 1, 7))
+  assert.equal(s.active, false)
+  assert.equal(s.from.getFullYear(), 2027)
+  assert.equal(s.from.getMonth(), 11)
+})
+
+test('Easter has its own computed window each year', () => {
+  const s = seasonStatus(byId('easter'), d(2026, 12, 15))
+  assert.equal(s.active, false)
+  assert.equal(s.from.getFullYear(), 2027)
+  const on = seasonStatus(byId('easter'), d(2026, 4, 5))
+  assert.equal(on.active, true)
+})
+
+test('every season gets a status and a window text', () => {
+  for (const s of SEASONS) { const st = seasonStatus(s, d(2026, 6, 15)); assert.ok(windowText(st).length > 3, s.id); assert.ok(st.active || st.startsIn > 0, s.id) }
+})

@@ -84,12 +84,13 @@ import { useMilestones } from '../hooks/useMilestones'
 import { useBadges } from '../hooks/useBadges'
 import BadgesView from './BadgesView'
 import { BottomBar, SegmentBar, YouTabs, InfoStrip, SEASON_INFO } from './AppNav'
-import { activeSeasons, readPreview } from '../lib/seasons'
+import { activeSeasonIds } from '../lib/seasonState'
 import CountdownChip from './Countdown'
 import { useSeasonal } from '../hooks/useSeasonal'
 import { EasterEgg, BirthdayField } from './SeasonalExtras'
 import { clearSeen } from '../lib/seasonalTriggers'
 import TicketStub from './TicketStub'
+import SeasonsSheet from './SeasonsSheet'
 import MoodGlow from './MoodGlow'
 import ShareCollage from './ShareCollage'
 import { travelSummary } from '../lib/travel'
@@ -376,7 +377,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.59'
+const APP_VERSION = '1.1.60'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -11826,6 +11827,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const [view, setView] = useState(settings.defaultTab || 'home')
   const [youPage, setYouPage] = useState('account')
   const [libraryLast, setLibraryLast] = useState('artists')
+  const [seasonsOpen, setSeasonsOpen] = useState(false)
   const [showsTab, setShowsTab] = useState(showsGroup.includes(settings.defaultTab) ? settings.defaultTab : 'home')
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [onboardingStep, setOnboardingStep] = useState(0)
@@ -11991,6 +11993,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   }, [])
   // * Other modules (celebrations, easter eggs) ask for a toast through the fun bus.
   useEffect(() => onFun('toast', ({ message, type }) => notify(message, type || 'success')), [notify])
+  useEffect(() => onFun('seasons', () => setSeasonsOpen(true)), [])
 
   // * Delete with an Undo bar: the show is removed at once, and Undo saves it back
   // * exactly as it was (same id, photos paths untouched, since deleting a show never
@@ -12305,7 +12308,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const { prefs: funPrefsNow } = useFunPrefs()
   const nextShow = concerts.filter(c => !isWish(c) && c.date && c.date !== '9999-12-31' && c.date >= todayDate).sort((x, y) => x.date.localeCompare(y.date))[0] || null
   const seasonNow = funPrefsNow.seasonal && canPlay('seasonal')
-    ? (activeSeasons(new Date(), readPreview()).filter(id => SEASON_INFO[id]).map(id => ({ id, ...SEASON_INFO[id] }))[0] || null)
+    ? (activeSeasonIds().filter(id => SEASON_INFO[id]).map(id => ({ id, ...SEASON_INFO[id] }))[0] || null)
     : null
   useEffect(() => { if (inLibrary) setLibraryLast(libraryNow) }, [inLibrary, libraryNow])
   // * One-time move to the new layout: the app now opens on Shows. Anyone who had the
@@ -12437,6 +12440,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     <div data-theme-shell="" style={appShell}>
 
       {dayControls}
+      {seasonsOpen && <SeasonsSheet onClose={() => setSeasonsOpen(false)} birthday={settings.birthday} />}
 
       {/* Header */}
       {!((view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
@@ -12454,7 +12458,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         <InfoStrip next={nextShow} badges={badges} season={seasonNow}
           onNext={() => nextShow && handleOpenConcert(nextShow)}
           onBadges={() => { setYouPage('badges'); setView('settings'); }}
-          onSeason={() => { setYouPage('appearance'); setView('settings'); }} />
+          onSeason={() => setSeasonsOpen(true)} />
       </div>
       )}
 

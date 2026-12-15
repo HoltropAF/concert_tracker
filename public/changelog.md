@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.60 — 15 December 2026
+- See which seasonal touches are on now and which come next: open Seasons from You > Look > Fun & motion, or tap the season in the strip under the title. Each season shows its dates, whether it is active now, when it starts next, its own switch and a Preview button, with one switch for all of them.
+- Preview a season for a few seconds to see what it does. Previews are off while Reduce Motion is on.
+
+
 ## 1.1.59 — 15 December 2026
 - Play your Year in review as a story: full-screen slides in bright, plain colours with flat drawings, a progress bar, and Back, Next and Share buttons (or swipe, or the arrow keys).
 - Pick any year or All time on the Year tab. The slides now cover your show count, top artists, most-seen act, top venues, cities, countries and kilometres between venues, songs you heard again and again, who you went out with, your average and best ratings, your busiest month and longest run of months, your first and last show, and what you spent on tickets when you saved prices. Slides with nothing to say are skipped.

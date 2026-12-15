@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { canPlay, buzz, watchSystemMotion, subscribeFunPrefs, setFunPref, getFunPrefs } from '../lib/funPrefs'
 import { makeConfetti, stepConfetti, flakeCount, makeFlakes, stepFlakes, makeWristbands, makeFireworks, stepSparks, makeHearts, stepHearts, makeBat, stepBat } from '../lib/particles'
-import { snowSeasonActive, isSeasonActive } from '../lib/seasons'
+import { subscribePreview } from '../lib/seasons'
+import { seasonIsOn } from '../lib/seasonState'
 import { onFun, emitFun, fun } from '../lib/funBus'
 import { createSequenceMatcher, isTypingTarget } from '../lib/eggs'
 import { EGG_LINES } from '../lib/funCopy'
@@ -28,7 +29,7 @@ export default function FunLayer() {
     }
     resize()
 
-    const snowWanted = () => canPlay('seasonal') && snowSeasonActive() && !document.hidden
+    const snowWanted = () => seasonIsOn('snow') && !document.hidden
     const clear = () => ctx.clearRect(0, 0, canvas.width, canvas.height)
 
     const frame = now => {
@@ -104,14 +105,15 @@ export default function FunLayer() {
       onFun('wristbands', seasonal(() => { s.confetti = s.confetti.concat(makeWristbands(60, s.size.w, s.size.h)).slice(-160); ensureLoop() })),
       onFun('fireworks', seasonal(() => { s.sparks = s.sparks.concat(makeFireworks(s.size.w, s.size.h)); ensureLoop() })),
       onFun('hearts', seasonal(() => { s.hearts = s.hearts.concat(makeHearts(14, s.size.w, s.size.h)).slice(-40); ensureLoop() })),
-      onFun('rate', seasonal(({ n, max } = {}) => { if (n === max && isSeasonActive('valentine')) { s.hearts = s.hearts.concat(makeHearts(14, s.size.w, s.size.h)).slice(-40); ensureLoop() } })),
+      onFun('rate', seasonal(({ n, max } = {}) => { if (n === max && seasonIsOn('valentine')) { s.hearts = s.hearts.concat(makeHearts(14, s.size.w, s.size.h)).slice(-40); ensureLoop() } })),
       onFun('bat', seasonal(() => { if (!s.bat) { s.bat = makeBat(s.size.w, s.size.h); ensureLoop() } })),
     ]
     // Halloween: now and then a bat flies across, only while the tab is visible.
     const batTimer = setInterval(() => {
-      if (!document.hidden && canPlay('seasonal') && isSeasonActive('halloween') && Math.random() < 0.6) emitFun('bat')
+      if (!document.hidden && seasonIsOn('halloween') && Math.random() < 0.6) emitFun('bat')
     }, 25000)
     const offPrefs = subscribeFunPrefs(refresh)
+    const offPreview = subscribePreview(refresh)
     document.addEventListener('visibilitychange', refresh)
     window.addEventListener('resize', resize)
     refresh()
@@ -144,7 +146,7 @@ export default function FunLayer() {
     document.addEventListener('click', onClick)
 
     return () => {
-      offConfetti(); offPrefs(); stopWatching(); offSeasonal.forEach(off => off()); clearInterval(batTimer)
+      offConfetti(); offPrefs(); offPreview(); stopWatching(); offSeasonal.forEach(off => off()); clearInterval(batTimer)
       document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('resize', resize)
       window.removeEventListener('keydown', onKey)

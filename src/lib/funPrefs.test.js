@@ -41,3 +41,9 @@ test('mood colours are a still wash: they follow their own switch, not Reduce Mo
   assert.equal(effectAllowed('mood', { ...FUN_DEFAULTS, mood: false }, false), false)
   assert.equal(effectAllowed('mood', { ...FUN_DEFAULTS, animations: false }, false), true)
 })
+
+test('muted seasons are stored as a list of ids and junk is dropped', () => {
+  assert.deepEqual(parseFunPrefs(null).mutedSeasons, [])
+  assert.deepEqual(parseFunPrefs(JSON.stringify({ mutedSeasons: ['snow', 5, 'halloween'] })).mutedSeasons, ['snow', 'halloween'])
+  assert.deepEqual(parseFunPrefs(JSON.stringify({ mutedSeasons: 'snow' })).mutedSeasons, [])
+})

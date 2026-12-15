@@ -15,6 +15,7 @@ export const FUN_DEFAULTS = Object.freeze({
   afterglow: false, // easter egg: secret accent colour unlocked
   // Which easter eggs this device has found (they unlock secret badges).
   eggVersion: false, eggKonami: false, eggLogo: false, eggEaster: false,
+  mutedSeasons: [], // season ids the user switched off in the Seasons sheet
 })
 export const FUN_TOGGLES = ['animations', 'haptics', 'celebrations', 'seasonal', 'mood']
 
@@ -26,6 +27,7 @@ export function parseFunPrefs(raw) {
   if (stored && typeof stored === 'object') {
     for (const key of Object.keys(FUN_DEFAULTS)) {
       if (typeof stored[key] === 'boolean') out[key] = stored[key]
+      else if (key === 'mutedSeasons' && Array.isArray(stored[key])) out[key] = stored[key].filter(x => typeof x === 'string')
     }
   }
   return out
@@ -58,7 +60,8 @@ function load() {
 export const getFunPrefs = () => load()
 
 export function setFunPref(key, value) {
-  if (!(key in FUN_DEFAULTS) || typeof value !== 'boolean') return
+  if (!(key in FUN_DEFAULTS)) return
+  if (key === 'mutedSeasons' ? !Array.isArray(value) : typeof value !== 'boolean') return
   current = { ...load(), [key]: value }
   try { globalThis.localStorage?.setItem(FUN_KEY, JSON.stringify(current)) } catch { /* private mode */ }
   syncMotionAttribute()

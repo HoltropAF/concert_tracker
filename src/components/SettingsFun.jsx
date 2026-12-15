@@ -3,6 +3,7 @@ import { FUN_TOGGLES, setFunPref, systemPrefersReducedMotion, buzz } from '../li
 import { activeSeasons } from '../lib/seasons'
 import { useFunPrefs } from '../hooks/useFunPrefs'
 import { searchSettings } from '../lib/settingsIndex'
+import { emitFun } from '../lib/funBus'
 
 const ROWS = {
   animations: { label: 'Animations', sub: 'Slides, fades and pops. Turn off for a calm, still app.' },
@@ -30,6 +31,7 @@ export function FunSettings() {
                 {ROWS[key].sub}{key === 'seasonal' && activeSeasons().length === 0 ? ' Nothing in season right now.' : ''}
               </div>
             </div>
+            {key === 'seasonal' && <button type="button" onClick={() => emitFun('seasons')} style={{ minHeight: 44, padding: '0 10px', background: 'none', border: '1px solid #2e2e50', borderRadius: 10, color: 'var(--accent)', fontSize: 12, cursor: 'pointer', flexShrink: 0 }}>Seasons</button>}
             <button type="button" role="switch" aria-checked={on} aria-labelledby={`fun-${key}`}
               onClick={() => { setFunPref(key, !on); if (!on && key === 'haptics') buzz('tap') }}
               style={{ width: 52, height: 44, flexShrink: 0, background: 'none', border: 0, padding: 0, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>

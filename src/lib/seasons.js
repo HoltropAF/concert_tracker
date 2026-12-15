@@ -50,7 +50,9 @@ export function inWindow(date, window) {
 }
 
 // * `preview` is the id from ?season=; it forces that one season on.
-export function readPreview(search = typeof location !== 'undefined' ? location.search : '') {
+export function readPreview(search) {
+  if (search === undefined && previewOverride) return previewOverride
+  if (search === undefined) search = typeof location !== 'undefined' ? location.search : ''
   try {
     const value = new URLSearchParams(search).get('season')
     return value && /^[a-z]+$/.test(value) ? value : null
@@ -77,3 +79,41 @@ export const SEASON_INFO = {
   halloween: { icon: '🎃', label: 'Halloween' },
   sinterklaas: { icon: '🎁', label: 'Sinterklaas' },
 }
+
+// * Preview: the Seasons sheet can switch one season on for a few seconds so you can see
+// * what it does. Kept in memory only; the ?season= address still works too.
+let previewOverride = null
+let previewTimer = null
+const previewListeners = new Set()
+export function setPreviewSeason(id, ms = 8000) {
+  previewOverride = id || null
+  clearTimeout(previewTimer)
+  previewListeners.forEach(fn => fn(previewOverride))
+  if (id) previewTimer = setTimeout(() => setPreviewSeason(null), ms)
+}
+export const subscribePreview = fn => { previewListeners.add(fn); return () => previewListeners.delete(fn) }
+
+const DAY = 86400000
+const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+
+// * Where a season stands right now: active (with days left) or its next start. Dates are
+// * on the device's calendar. `from` and `to` are the first and last day of the window.
+export function seasonStatus(season, now = new Date()) {
+  const today = startOfDay(now)
+  const windows = []
+  for (const y of [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1]) {
+    if (season.test) {
+      const e = startOfDay(easterSunday(y))
+      windows.push([new Date(e.getTime() - 7 * DAY), new Date(e.getTime() + DAY)])
+    } else {
+      const wraps = key(season.start.month, season.start.day) > key(season.end.month, season.end.day)
+      windows.push([new Date(y, season.start.month - 1, season.start.day), new Date(y + (wraps ? 1 : 0), season.end.month - 1, season.end.day)])
+    }
+  }
+  const [from, to] = windows.find(([, end]) => today.getTime() <= end.getTime())
+  const active = today.getTime() >= from.getTime()
+  return { active, from, to, startsIn: active ? 0 : Math.round((from - today) / DAY), endsIn: active ? Math.round((to - today) / DAY) : null }
+}
+
+const SHORT = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+export const windowText = status => status.from.getTime() === status.to.getTime() ? SHORT(status.from) : `${SHORT(status.from)} – ${SHORT(status.to)}`

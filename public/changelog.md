@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.49 — 15 December 2026
+- See a live countdown on upcoming shows: "in 12 days", "Tomorrow", and on the day "Tonight!" with a soft glow and the time left when you saved a show time. It appears on show cards and in the Up next block on Stats. With Reduce Motion the glow stays still.
+
 ## 1.1.48 — 15 December 2026
 - Add Badges: 28 badges earned from your own shows, such as First show, First festival, Same artist again, Passport stamps and Back to back. Open them from the new Badges card at the top of Stats, or from Settings.
 - See locked badges as silhouettes with a hint on how to earn them, and bronze, silver and gold levels where it makes sense.

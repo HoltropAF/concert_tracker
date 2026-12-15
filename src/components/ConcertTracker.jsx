@@ -83,6 +83,7 @@ import { playful, UNDO_LINES, EGG_LINES } from '../lib/funCopy'
 import { useMilestones } from '../hooks/useMilestones'
 import { useBadges } from '../hooks/useBadges'
 import BadgesView, { BadgesCard } from './BadgesView'
+import CountdownChip from './Countdown'
 import { clearCelebrated } from '../lib/milestones'
 
 // * Fires a short vibration where supported (mostly Android Chrome); silently
@@ -364,7 +365,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.48'
+const APP_VERSION = '1.1.49'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -1652,7 +1653,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
           )}
           {!past && (
             <div style={{ fontSize: 10, color: "#818cf8", fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
-              upcoming
+              <CountdownChip concert={concert} />
             </div>
           )}
           {(getSongList(concert.setlist).length > 0 || Object.values(concert.supportSetlists || {}).some(s => getSongList(s).length > 0)) && (
@@ -4568,6 +4569,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 11, fontWeight: 600, color: "#e2e0ff", fontFamily: "'DM Sans', sans-serif", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.artist}</div>
                         <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif" }}>{isOnline(c) ? formatOnlineLocation(c) : `${c.venue} · ${c.city}`}</div>
+                        {days <= 1 && <div style={{ marginTop: 3 }}><CountdownChip concert={c} align="left" /></div>}
                       </div>
                       <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
                         {new Date(c.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}

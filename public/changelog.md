@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.1.51 — 15 December 2026
+## 1.1.52 — 15 December 2026
+- Add Year in review: open it from the card on Stats, pick a year, and step through slides with your show count, top artists, most-seen act, top venues, cities and countries, and best-rated show. Past years work too.
+- Share a year as an image from the last slide. The image is made on your device and only leaves it through the share sheet you choose.
+- With Reduce Motion the slides change without moving.
+
+
+ 1.1.51 — 15 December 2026
 - See each show as a ticket at the top of its page. Tap the ticket to flip it and read the setlist, who you went with, your rating and a note.
 - Watch the ticket stub tear off the first time you open a show you attended in the last week. With Reduce Motion the ticket flips instantly and the stub does not tear.
 

@@ -88,6 +88,7 @@ import { useSeasonal } from '../hooks/useSeasonal'
 import { EasterEgg, BirthdayField } from './SeasonalExtras'
 import { clearSeen } from '../lib/seasonalTriggers'
 import TicketStub from './TicketStub'
+import YearReview, { YearReviewCard } from './YearReview'
 import { clearTorn } from '../lib/ticketStub'
 import { clearCelebrated } from '../lib/milestones'
 
@@ -370,7 +371,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.51'
+const APP_VERSION = '1.1.52'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -3909,7 +3910,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
   // directly on Summary, and Year in pixels didn't have a natural home elsewhere.
   const CHART_GROUPS = [];
 
-  useBackButton(() => setStatsTab("summary"), statsTab === "charts" || statsTab === "badges");
+  useBackButton(() => setStatsTab("summary"), statsTab === "charts" || statsTab === "badges" || statsTab === "review");
   const swipeTouchStart = useRef({ x: 0, y: 0, t: 0 });
   const [selectedChart, setSelectedChart] = useRememberedState('StatsView.selectedChart',"artists");
   const [selectedSong, setSelectedSong] = useRememberedState('StatsView.selectedSong',null);
@@ -4175,6 +4176,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
         <div style={{ padding: "16px 16px 0", flex: fillHeight ? 1 : undefined, overflowY: fillHeight ? "auto" : undefined, minHeight: 0 }}>
 
           {badges && <BadgesCard badges={badges} onOpen={() => setStatsTab("badges")} />}
+          <YearReviewCard concerts={concerts} onOpen={() => setStatsTab("review")} />
 
           {/* Year scope toggle */}
           {(() => {
@@ -4591,6 +4593,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
         </div>
       )}
       {statsTab === "badges" && badges && <BadgesView badges={badges} onBack={() => setStatsTab("summary")} />}
+      {statsTab === "review" && <YearReview concerts={concerts} settings={settings} onBack={() => setStatsTab("summary")} onNotify={onNotify} />}
       {statsTab === "friends" && <FriendsView concerts={concerts} onOpen={onOpen} settings={settings} onUpdateSetting={onUpdateSetting} onSaveConcertQuiet={onSaveConcertQuiet} onNotify={onNotify} onBackToSummary={() => setStatsTab("summary")} initialSelectedFriend={initialSelectedFriend} onInitialFriendConsumed={onInitialFriendConsumed} onRememberFriend={onRememberFriend} />}
       </>}
     </div>
@@ -9503,7 +9506,7 @@ const TagManager = ({ items, onRemove, input, onInput, onAdd, placeholder }) => 
 // ! settings into `next` or they will wipe every unrelated preference.
 // * The XLSX library is imported lazily via loadXlsx() — it is large and most
 // * sessions never open import/export.
-function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveConcert, onSaveConcertQuiet = () => {}, onDeleteConcert, onSignOut, userEmail, librarySync, onNotify = () => {}, onThemePreview = () => {}, badges = null, onOpenBadges = () => {} }) {
+function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveConcert, onSaveConcertQuiet = () => {}, onDeleteConcert, onSignOut, userEmail, librarySync, onNotify = () => {}, onThemePreview = () => {}, badges = null, onOpenBadges = () => {}, onOpenReview = () => {} }) {
   // * While Settings is open its own update line is enough, so the floating update bar steps aside.
   useEffect(() => {
     document.body.dataset.settingsOpen = '1';
@@ -10563,6 +10566,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         )}
         <SettingsSearch onPick={({ page, section }) => {
           if (page === 'badges') { onOpenBadges(); return; }
+          if (page === 'review') { onOpenReview(); return; }
           previousSettingsPage.current = page;
           setOpenSection(section || null);
           setActiveSettingsPage(page);
@@ -12224,7 +12228,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                 ? 'Friends'
                 : statsTab === 'badges'
                   ? 'Badges'
-                  : 'Stats'
+                  : statsTab === 'review'
+                    ? 'Year in review'
+                    : 'Stats'
   const renderConcertList = (list, showPhoto, deletable = false) => {
     if (!settings.groupByYear) {
       return list.map(c => (
@@ -12633,7 +12639,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         {view === 'songs' && <SongsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} saveSettings={onUpdateSettings} onLinkSong={handleLinkSongSpotify} onDetailChange={setSongDetailOpen} initialSearch={pendingSongsSearch} onInitialSearchConsumed={() => setPendingSongsSearch(null)} initialSongSelect={pendingSongSelect} onInitialSongSelectConsumed={() => setPendingSongSelect(null)} onBackToOrigin={songReturnArtist ? () => { setView('artists'); setPendingArtistSelect(songReturnArtist); setSongReturnArtist(null); } : null} />}
         {view === 'artists' && <ArtistsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onUpdateSettings={onUpdateSettings} onSaveConcert={handleSave} onDetailChange={setArtistDetailOpen} initialSelectedArtist={pendingArtistSelect} onInitialArtistConsumed={() => setPendingArtistSelect(null)} onBackToOrigin={artistReturnConcert ? () => { setSelected(artistReturnConcert); setArtistReturnConcert(null); } : null} onNotify={notify} onNavigate={({ view: v, search: s, songSelect: ss, fromArtist: fa }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'songs' && s) setPendingSongsSearch(s); if (v === 'songs' && ss) { setPendingSongSelect(ss); setSongReturnArtist(fa); } } }} />}
         {view === 'venues' && <VenuesView concerts={concerts} onDiscover={openDiscoveryDraft} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onDetailChange={setVenueDetailOpen} initialSelectedVenue={pendingVenueSelect} onInitialVenueConsumed={() => setPendingVenueSelect(null)} onBackToOrigin={venueReturnConcert ? () => { setSelected(venueReturnConcert); setVenueReturnConcert(null); } : null} onNavigate={({ view: v }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(v); }} />}
-        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} onOpenBadges={() => { setView('stats'); setStatsTab('badges'); }} />}
+        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} onOpenBadges={() => { setView('stats'); setStatsTab('badges'); }} onOpenReview={() => { setView('stats'); setStatsTab('review'); }} />}
         {view === 'photos' && <PhotoWallView concerts={concerts} onOpen={handleOpenConcert} onBack={() => setView(settings.defaultTab || 'stats')} />}
         </div>
       </div>

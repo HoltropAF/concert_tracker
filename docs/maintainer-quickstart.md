@@ -10,6 +10,8 @@ Setlist lookup requires the optional server-side SETLISTFM_API_KEY. Keep it out 
 
 ## Whole-app verification
 
+To check a seasonal touch out of season, open the app with `?season=halloween` (or `newyear`, `valentine`, `kingsday`, `easter`, `summer`, `sinterklaas`, `birthday`); nothing is stored. The same previews are in You > Look > Fun & motion > Seasons.
+
 Use separate browser profiles for guest and account coverage. In the demo, enter the app, switch destinations, add a synthetic show, and reload. With a disposable signed-in account, also check add, edit and delete, offline queuing and reconnect, and a sync error. Check that the receipt, Add a friend, and Add a venue dialogs move focus inside, keep Tab within the modal, and return focus to the trigger after Escape.
 
 For a hosted restore, follow the setup guide on two disposable Supabase projects and configure a separate preview for each. Create a test show and an artist photo at the source. Export a complete backup, restore it at the destination, and reload. Compare show identity and metadata, image bytes, storage paths, and settings. Confirm that Spotify credentials are absent and that the destination still loads its photos if the source is unavailable.

@@ -132,8 +132,9 @@ function useExitingValue(value, duration = 280) {
 const ONBOARDING_STEPS = [
   { icon: '🎫', title: 'Track every show', body: 'Log concerts and festivals, with setlists, photos, ratings, and who you went with.' },
   { icon: '🎤', title: 'Artist pages, your way', body: 'Customize what shows on each artist\u2019s page — stats, photo gallery style, and important dates like birthdays and anniversaries.' },
-  { icon: '🎵', title: 'Songs heard live', body: 'Every song from every setlist collects here automatically, sortable by how often you\u2019ve heard it.' },
+  { icon: '🎵', title: 'Songs heard live', body: 'Every song from every setlist collects under Library > Songs automatically, sortable by how often you\u2019ve heard it.' },
   { icon: '👉', title: 'Small gestures, big shortcuts', body: 'Swipe or long-press a wishlist show to quickly remove it — no need to open it first.' },
+  { icon: '🧭', title: 'Find your way', body: 'Use the round button to add a show, Library for artists, songs, venues and friends, Stats for your numbers, and You for badges, settings and your data.' },
 ];
 
 // * Controlled — ConcertTracker owns `step` so the tour survives a re-render, and
@@ -376,7 +377,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.61'
+const APP_VERSION = '1.1.62'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -11235,9 +11236,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   }, [settingsLoaded, settings.hasSeenOnboarding])
   const dismissOnboarding = () => { setShowOnboarding(false); onUpdateSetting('hasSeenOnboarding', true) }
   const [navLoading, setNavLoading] = useState(false)
-  // * Every 50th show fires confetti. Tracked in a ref, not state, so the celebration
-  // * doesn't repeat when the count dips below and back over the threshold (delete,
-  // * re-add) within the same session.
 
   // * Everything on the Settings page is deferred until you press Save — except that
   // * picking a colour with no visible effect is a bad way to pick a colour. So the

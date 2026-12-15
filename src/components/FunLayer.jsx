@@ -7,9 +7,10 @@ import { onFun, emitFun, fun } from '../lib/funBus'
 import { createSequenceMatcher, isTypingTarget } from '../lib/eggs'
 import { EGG_LINES } from '../lib/funCopy'
 
-// * One fixed, click-through canvas draws every particle effect (confetti, snow), so
-// * there is a single animation loop, no layout cost and nothing to jump. The loop only
-// * runs while something is on screen, and snow pauses while the tab is hidden.
+// * One fixed, click-through canvas draws every particle effect (confetti, snow, fireworks,
+// * hearts, wristbands and the Halloween bat), so there is a single animation loop, no layout
+// * cost and nothing to jump. The loop only runs while something is on screen, and snow
+// * pauses while the tab is hidden.
 export default function FunLayer() {
   const canvasRef = useRef(null)
   const state = useRef({ confetti: [], flakes: [], sparks: [], hearts: [], bat: null, raf: 0, last: 0, size: { w: 0, h: 0 }, dpr: 1 })

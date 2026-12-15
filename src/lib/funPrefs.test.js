@@ -35,3 +35,9 @@ test('each switch controls only its own effect', () => {
   assert.equal(effectAllowed('celebrations', { ...FUN_DEFAULTS, haptics: false }, false), true)
   assert.equal(effectAllowed('seasonal', { ...FUN_DEFAULTS, celebrations: false }, false), true)
 })
+
+test('mood colours are a still wash: they follow their own switch, not Reduce Motion', () => {
+  assert.equal(effectAllowed('mood', FUN_DEFAULTS, true), true)
+  assert.equal(effectAllowed('mood', { ...FUN_DEFAULTS, mood: false }, false), false)
+  assert.equal(effectAllowed('mood', { ...FUN_DEFAULTS, animations: false }, false), true)
+})

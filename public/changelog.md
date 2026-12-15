@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.53 — 15 December 2026
+- Add Mood colours: a show page gets a soft stage-light glow in the main colour of its cover photo. The colour is worked out on your phone and nothing is sent anywhere. Turn it off with the new Mood colours switch in Fun & motion.
+- The glow sways slowly, and stays perfectly still with Reduce Motion.
+
+
 ## 1.1.52 — 15 December 2026
 - Add Year in review: open it from the card on Stats, pick a year, and step through slides with your show count, top artists, most-seen act, top venues, cities and countries, and best-rated show. Past years work too.
 - Share a year as an image from the last slide. The image is made on your device and only leaves it through the share sheet you choose.

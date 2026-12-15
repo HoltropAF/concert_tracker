@@ -8,6 +8,9 @@
 - Search Settings from the top of the Settings page.
 - See a small drawing in empty lists, and read a friendlier line in some confirmations.
 
+## 1.1.46 — 14 December 2026
+- Keep all rating stars visible in Add concert on small screens, with enlarged text and with 10-star ratings. The rating moves below the date when both don't fit on one line.
+
 ## 1.1.45 — 13 December 2026
 - Honor Reduce Motion in loading, celebration, tab, message and show-detail effects.
 - Use the keyboard in Receipt, Add a friend and Add a venue: focus stays in the dialog and Escape closes it. Confirm or cancel a new custom tag with Enter, Tab and Escape.

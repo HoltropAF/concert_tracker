@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.55 — 15 December 2026
+- Watch the pins on the Venues map drop in one after another. With Reduce Motion they simply appear.
+- See how far you have travelled for music: under the map, a line shows about how many kilometres lie between your venues, show to show, in a straight line. It uses only the map positions already saved in the app, and says how many shows are left out because they have no position yet.
+
+
 ## 1.1.54 — 15 December 2026
 - Share a show as a collage: on the page of a show you attended, tap Share as collage to make a picture with the cover photo, the ticket details, your rating and the setlist. It is made on your device and leaves it only through the share sheet you choose.
 

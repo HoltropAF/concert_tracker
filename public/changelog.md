@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.1.47 — 15 December 2026
+## 1.1.48 — 15 December 2026
+- Add Badges: 28 badges earned from your own shows, such as First show, First festival, Same artist again, Passport stamps and Back to back. Open them from the new Badges card at the top of Stats, or from Settings.
+- See locked badges as silhouettes with a hint on how to earn them, and bronze, silver and gold levels where it makes sense.
+- Unlock a badge with a small pop, confetti and a message, once. If you already have badges, one calm message tells you how many you earned.
+- Badges follow your shows, so they come back after a restore. Delete all data starts a fresh log that can celebrate again.
+
+ 1.1.47 — 15 December 2026
 - Add a Fun & motion group in Settings with four switches: Animations, Haptics, Celebrations and Seasonal touches. They apply at once, are remembered on this device, and everything stays off while Reduce Motion is on.
 - Undo a deleted show from the bar that appears at the bottom, or swipe-remove a wishlist show and watch it shrink away.
 - Celebrate your first show, your 10th, 25th, 50th and 100th, your first festival and a perfect rating with confetti. Each one plays once, and a restored library never replays old ones.

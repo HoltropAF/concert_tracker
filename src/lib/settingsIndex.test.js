@@ -26,6 +26,6 @@ test('blank queries return nothing, results are capped', () => {
 })
 
 test('every entry points at a real page', () => {
-  const pages = ['logging', 'appearance', 'connections', 'offline', 'account']
+  const pages = ['logging', 'appearance', 'connections', 'offline', 'account', 'badges']
   assert.ok(SETTINGS_INDEX.every(e => pages.includes(e.page)))
 })

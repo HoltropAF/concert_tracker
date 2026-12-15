@@ -81,6 +81,9 @@ import { createTapCounter } from '../lib/eggs'
 import { fun, onFun } from '../lib/funBus'
 import { playful, UNDO_LINES, EGG_LINES } from '../lib/funCopy'
 import { useMilestones } from '../hooks/useMilestones'
+import { useBadges } from '../hooks/useBadges'
+import BadgesView, { BadgesCard } from './BadgesView'
+import { clearCelebrated } from '../lib/milestones'
 
 // * Fires a short vibration where supported (mostly Android Chrome); silently
 // * does nothing everywhere else (iOS Safari, desktop), so it's always safe to call.
@@ -361,7 +364,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.47'
+const APP_VERSION = '1.1.48'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -3675,7 +3678,7 @@ function Collapsible({ title, icon, defaultOpen = true, children, open: controll
 // ! Financial figures here read c.ticketPrice directly rather than ticketTotal(c),
 // ! so shows entered with only itemized `tickets` are counted as free. See the
 // ! note on ticketTotal in the HELPERS block.
-function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSetting = () => {}, onSaveConcert = () => {}, onSaveConcertQuiet = () => {}, statsTab, setStatsTab, chartGroup, setChartGroup, onOpen = () => {}, onNotify = () => {}, initialSelectedFriend = null, onInitialFriendConsumed = () => {}, onRememberFriend = () => {}, hideTabs = false, fillHeight = false }) {
+function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSetting = () => {}, onSaveConcert = () => {}, onSaveConcertQuiet = () => {}, statsTab, setStatsTab, chartGroup, setChartGroup, onOpen = () => {}, onNotify = () => {}, initialSelectedFriend = null, onInitialFriendConsumed = () => {}, onRememberFriend = () => {}, hideTabs = false, fillHeight = false, badges = null }) {
   const {
     topArtistsRows = 6, topFriendsRows = 8,
     topVenuesRows = 5, topExpensiveRows = 10,
@@ -3899,7 +3902,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
   // directly on Summary, and Year in pixels didn't have a natural home elsewhere.
   const CHART_GROUPS = [];
 
-  useBackButton(() => setStatsTab("summary"), statsTab === "charts");
+  useBackButton(() => setStatsTab("summary"), statsTab === "charts" || statsTab === "badges");
   const swipeTouchStart = useRef({ x: 0, y: 0, t: 0 });
   const [selectedChart, setSelectedChart] = useRememberedState('StatsView.selectedChart',"artists");
   const [selectedSong, setSelectedSong] = useRememberedState('StatsView.selectedSong',null);
@@ -4163,6 +4166,8 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
       {/* ── SUMMARY ── */}
       {statsTab === "summary" && (
         <div style={{ padding: "16px 16px 0", flex: fillHeight ? 1 : undefined, overflowY: fillHeight ? "auto" : undefined, minHeight: 0 }}>
+
+          {badges && <BadgesCard badges={badges} onOpen={() => setStatsTab("badges")} />}
 
           {/* Year scope toggle */}
           {(() => {
@@ -4577,6 +4582,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
 
         </div>
       )}
+      {statsTab === "badges" && badges && <BadgesView badges={badges} onBack={() => setStatsTab("summary")} />}
       {statsTab === "friends" && <FriendsView concerts={concerts} onOpen={onOpen} settings={settings} onUpdateSetting={onUpdateSetting} onSaveConcertQuiet={onSaveConcertQuiet} onNotify={onNotify} onBackToSummary={() => setStatsTab("summary")} initialSelectedFriend={initialSelectedFriend} onInitialFriendConsumed={onInitialFriendConsumed} onRememberFriend={onRememberFriend} />}
       </>}
     </div>
@@ -9489,7 +9495,7 @@ const TagManager = ({ items, onRemove, input, onInput, onAdd, placeholder }) => 
 // ! settings into `next` or they will wipe every unrelated preference.
 // * The XLSX library is imported lazily via loadXlsx() — it is large and most
 // * sessions never open import/export.
-function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveConcert, onSaveConcertQuiet = () => {}, onDeleteConcert, onSignOut, userEmail, librarySync, onNotify = () => {}, onThemePreview = () => {} }) {
+function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveConcert, onSaveConcertQuiet = () => {}, onDeleteConcert, onSignOut, userEmail, librarySync, onNotify = () => {}, onThemePreview = () => {}, badges = null, onOpenBadges = () => {} }) {
   // * While Settings is open its own update line is enough, so the floating update bar steps aside.
   useEffect(() => {
     document.body.dataset.settingsOpen = '1';
@@ -9756,6 +9762,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       if (failed > 0) {
         onNotify(`${failed} show${failed === 1 ? '' : 's'} could not be deleted — run it again`, 'error');
       } else if (confirmed) {
+        clearCelebrated(globalThis.localStorage, userEmail || 'guest'); // a fresh log can celebrate its first show again
         onNotify('Everything deleted');
       } else {
         onNotify('Deleted here · cloud changes still syncing');
@@ -10538,7 +10545,14 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         {swUpdate.pending ? 'Save any open edits first; updating reloads the app.' : swUpdate.checking ? 'Checking for updates…' : ({ current: 'You’re up to date.', offline: 'You’re offline. Try again when connected.', failed: 'Check failed. Please try again.', unsupported: 'Update checks aren’t available here yet.' }[swUpdate.result] || '')}
         {!swUpdate.pending && !swUpdate.checking && swUpdate.checkedAt && <span> · Checked {new Date(swUpdate.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
       </div>
+        {badges && (
+          <button type="button" onClick={onOpenBadges} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', boxSizing: 'border-box', minHeight: 44, margin: '0 0 12px', padding: '6px 12px', background: '#111119', border: 0, borderRadius: 12, color: '#c4c2f0', fontSize: 13, cursor: 'pointer' }}>
+            <span><span aria-hidden="true">🏅 </span>Badges</span>
+            <span style={{ fontSize: 11, color: '#9491b8', fontFamily: "'DM Mono', monospace" }}>{badges.earned} of {badges.total} ›</span>
+          </button>
+        )}
         <SettingsSearch onPick={({ page, section }) => {
+          if (page === 'badges') { onOpenBadges(); return; }
           previousSettingsPage.current = page;
           setOpenSection(section || null);
           setActiveSettingsPage(page);
@@ -11853,6 +11867,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // * Milestone confetti (1st/10th/25th/50th/100th show, first festival, first perfect
   // * rating): see hooks/useMilestones. Fires once per account on this device.
   useMilestones({ concerts, scope: userEmail || 'guest', ratingMax: settings.ratingSystem || 5, ready: settingsLoaded })
+  // * Badges: derived from the shows (lib/badges); only "already celebrated" keys are stored.
+  const badges = useBadges({ concerts, scope: userEmail || 'guest', ratingMax: settings.ratingSystem || 5, ready: settingsLoaded })
   // * `selected` is the concert whose ConcertDetail is open, and doubles as the
   // * "is a detail page covering the list" flag. Holds the concert object, not an id,
   // * so it can go stale after a save — handleSave re-sets it with the new object.
@@ -12192,7 +12208,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
               ? 'Settings'
               : statsTab === 'friends'
                 ? 'Friends'
-                : 'Stats'
+                : statsTab === 'badges'
+                  ? 'Badges'
+                  : 'Stats'
   const renderConcertList = (list, showPhoto, deletable = false) => {
     if (!settings.groupByYear) {
       return list.map(c => (
@@ -12597,11 +12615,11 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
             </div>
           </>
         )}
-        {view === 'stats' && <StatsView concerts={concerts} settings={settings} onNavigate={({ view: v, filterType: ft }) => { setView(v); if (ft !== undefined) setFilterType(ft); }} onUpdateSetting={updateSetting} onSaveConcert={handleSave} onSaveConcertQuiet={onSaveConcert} statsTab={statsTab} setStatsTab={setStatsTab} chartGroup={chartGroup} setChartGroup={setChartGroup} onOpen={handleOpenConcert} onNotify={notify} initialSelectedFriend={pendingFriendSelect} onInitialFriendConsumed={() => setPendingFriendSelect(null)} onRememberFriend={(name, tab) => setPendingFriendSelect(name ? { name, tab } : null)} hideTabs fillHeight={statsTab === 'charts' || statsTab === 'summary'} />}
+        {view === 'stats' && <StatsView concerts={concerts} settings={settings} onNavigate={({ view: v, filterType: ft }) => { setView(v); if (ft !== undefined) setFilterType(ft); }} onUpdateSetting={updateSetting} onSaveConcert={handleSave} onSaveConcertQuiet={onSaveConcert} statsTab={statsTab} setStatsTab={setStatsTab} chartGroup={chartGroup} setChartGroup={setChartGroup} onOpen={handleOpenConcert} onNotify={notify} initialSelectedFriend={pendingFriendSelect} onInitialFriendConsumed={() => setPendingFriendSelect(null)} onRememberFriend={(name, tab) => setPendingFriendSelect(name ? { name, tab } : null)} hideTabs fillHeight={statsTab === 'charts' || statsTab === 'summary'} badges={badges} />}
         {view === 'songs' && <SongsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} saveSettings={onUpdateSettings} onLinkSong={handleLinkSongSpotify} onDetailChange={setSongDetailOpen} initialSearch={pendingSongsSearch} onInitialSearchConsumed={() => setPendingSongsSearch(null)} initialSongSelect={pendingSongSelect} onInitialSongSelectConsumed={() => setPendingSongSelect(null)} onBackToOrigin={songReturnArtist ? () => { setView('artists'); setPendingArtistSelect(songReturnArtist); setSongReturnArtist(null); } : null} />}
         {view === 'artists' && <ArtistsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onUpdateSettings={onUpdateSettings} onSaveConcert={handleSave} onDetailChange={setArtistDetailOpen} initialSelectedArtist={pendingArtistSelect} onInitialArtistConsumed={() => setPendingArtistSelect(null)} onBackToOrigin={artistReturnConcert ? () => { setSelected(artistReturnConcert); setArtistReturnConcert(null); } : null} onNotify={notify} onNavigate={({ view: v, search: s, songSelect: ss, fromArtist: fa }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'songs' && s) setPendingSongsSearch(s); if (v === 'songs' && ss) { setPendingSongSelect(ss); setSongReturnArtist(fa); } } }} />}
         {view === 'venues' && <VenuesView concerts={concerts} onDiscover={openDiscoveryDraft} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onDetailChange={setVenueDetailOpen} initialSelectedVenue={pendingVenueSelect} onInitialVenueConsumed={() => setPendingVenueSelect(null)} onBackToOrigin={venueReturnConcert ? () => { setSelected(venueReturnConcert); setVenueReturnConcert(null); } : null} onNavigate={({ view: v }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(v); }} />}
-        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} />}
+        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} onOpenBadges={() => { setView('stats'); setStatsTab('badges'); }} />}
         {view === 'photos' && <PhotoWallView concerts={concerts} onOpen={handleOpenConcert} onBack={() => setView(settings.defaultTab || 'stats')} />}
         </div>
       </div>

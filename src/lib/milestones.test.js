@@ -76,3 +76,26 @@ test('labels read naturally', () => {
   assert.equal(milestoneLabel('shows-10'), '10 shows')
   assert.equal(milestoneLabel('first-festival'), 'your first festival')
 })
+
+test('cancelled shows and same-day duplicates are not counted', () => {
+  const list = [
+    { id: 'a', artist: 'X', venue: 'V', date: '2020-01-01' },
+    { id: 'b', artist: 'x ', venue: 'v', date: '2020-01-01' },
+    { id: 'c', artist: 'Y', venue: 'V', date: '2020-01-02', cancelled: true },
+    { id: 'd', artist: 'Z', venue: 'V', date: '2020-01-03', status: 'cancelled' },
+  ]
+  assert.equal(attendedShows(list, today).length, 1)
+})
+
+test('clearing the flags starts a fresh log for that account only', async () => {
+  const { clearCelebrated, writeCelebrated, readCelebrated, BADGES_CELEBRATED_KEY } = await import('./milestones.js')
+  const store = new Map()
+  const storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) }
+  writeCelebrated(storage, 'a', new Set(['shows-1']))
+  writeCelebrated(storage, 'a', new Set(['first-show:earned']), BADGES_CELEBRATED_KEY)
+  writeCelebrated(storage, 'b', new Set(['shows-1']))
+  clearCelebrated(storage, 'a')
+  assert.equal(readCelebrated(storage, 'a'), null)
+  assert.equal(readCelebrated(storage, 'a', BADGES_CELEBRATED_KEY), null)
+  assert.ok(readCelebrated(storage, 'b'))
+})

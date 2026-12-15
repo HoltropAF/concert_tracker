@@ -59,3 +59,11 @@ html[data-motion="reduced"] .nav-loading-bar { width: 100%; }
   .toast-slide-up, .star-pop, .fun-wiggle, .badge-pop { animation: none !important; }
   .toast-slide-up { transform: translateX(-50%); }
 }
+
+@keyframes tonightGlow {
+  0%, 100% { box-shadow: 0 0 4px rgba(250,204,21,0.35); }
+  50% { box-shadow: 0 0 12px rgba(250,204,21,0.75); }
+}
+.tonight-glow { box-shadow: 0 0 8px rgba(250,204,21,0.5); animation: tonightGlow 2.4s ease-in-out infinite; }
+html[data-motion="reduced"] .tonight-glow { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .tonight-glow { animation: none; } }

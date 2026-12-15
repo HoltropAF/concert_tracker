@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FUN_TOGGLES, setFunPref, systemPrefersReducedMotion, buzz } from '../lib/funPrefs'
-import { snowSeasonActive } from '../lib/seasons'
+import { activeSeasons } from '../lib/seasons'
 import { useFunPrefs } from '../hooks/useFunPrefs'
 import { searchSettings } from '../lib/settingsIndex'
 
@@ -8,7 +8,7 @@ const ROWS = {
   animations: { label: 'Animations', sub: 'Slides, fades and pops. Turn off for a calm, still app.' },
   haptics: { label: 'Haptics', sub: 'A short buzz on ticks, saves, deletes and rating stars (where the phone allows it).' },
   celebrations: { label: 'Celebrations', sub: 'Confetti and friendly messages for milestones.' },
-  seasonal: { label: 'Seasonal touches', sub: 'Gentle snow in December and early January.' },
+  seasonal: { label: 'Seasonal touches', sub: 'Small touches through the year: snow in winter, fireworks on New Year, hearts, a bat, an egg, wristbands, and a birthday surprise.' },
 }
 
 // * The "Fun & motion" group body. Switches apply at once and are remembered on this
@@ -26,7 +26,7 @@ export function FunSettings() {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div id={`fun-${key}`} style={{ fontSize: 13, fontWeight: 600, color: '#e2e0ff' }}>{ROWS[key].label}</div>
               <div style={{ fontSize: 11, lineHeight: 1.45, color: '#9491b8' }}>
-                {ROWS[key].sub}{key === 'seasonal' && !snowSeasonActive() ? ' Not in season right now.' : ''}
+                {ROWS[key].sub}{key === 'seasonal' && activeSeasons().length === 0 ? ' Nothing in season right now.' : ''}
               </div>
             </div>
             <button type="button" role="switch" aria-checked={on} aria-labelledby={`fun-${key}`}

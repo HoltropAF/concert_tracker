@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { canPlay, buzz, watchSystemMotion, subscribeFunPrefs, setFunPref, getFunPrefs } from '../lib/funPrefs'
-import { makeConfetti, stepConfetti, flakeCount, makeFlakes, stepFlakes } from '../lib/particles'
-import { snowSeasonActive } from '../lib/seasons'
+import { makeConfetti, stepConfetti, flakeCount, makeFlakes, stepFlakes, makeWristbands, makeFireworks, stepSparks, makeHearts, stepHearts, makeBat, stepBat } from '../lib/particles'
+import { snowSeasonActive, isSeasonActive } from '../lib/seasons'
 import { onFun, emitFun, fun } from '../lib/funBus'
 import { createSequenceMatcher, isTypingTarget } from '../lib/eggs'
 import { EGG_LINES } from '../lib/funCopy'
@@ -11,7 +11,7 @@ import { EGG_LINES } from '../lib/funCopy'
 // * runs while something is on screen, and snow pauses while the tab is hidden.
 export default function FunLayer() {
   const canvasRef = useRef(null)
-  const state = useRef({ confetti: [], flakes: [], raf: 0, last: 0, size: { w: 0, h: 0 }, dpr: 1 })
+  const state = useRef({ confetti: [], flakes: [], sparks: [], hearts: [], bat: null, raf: 0, last: 0, size: { w: 0, h: 0 }, dpr: 1 })
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -33,7 +33,7 @@ export default function FunLayer() {
 
     const frame = now => {
       s.raf = 0
-      if (!canPlay('animations')) { s.confetti = []; s.flakes = []; clear(); return }
+      if (!canPlay('animations')) { s.confetti = []; s.flakes = []; s.sparks = []; s.hearts = []; s.bat = null; clear(); return }
       const dt = Math.min(3, (now - (s.last || now)) / 16.7)
       // Roughly 30 fps is plenty for snow and saves battery.
       if (now - s.last < 30 && s.last) { s.raf = requestAnimationFrame(frame); return }
@@ -44,6 +44,9 @@ export default function FunLayer() {
       if (!snow) s.flakes = []
       s.confetti = stepConfetti(s.confetti, dt, h)
       stepFlakes(s.flakes, dt, w, h)
+      s.sparks = stepSparks(s.sparks, dt)
+      s.hearts = stepHearts(s.hearts, dt)
+      if (s.bat) s.bat = stepBat(s.bat, dt, w)
       ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
       ctx.fillStyle = 'rgba(255,255,255,0.85)'
@@ -51,15 +54,40 @@ export default function FunLayer() {
       for (const f of s.flakes) { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); ctx.stroke() }
       for (const p of s.confetti) {
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot)
-        ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6)
+        ctx.fillStyle = p.color
+        if (p.band) { ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(-p.w / 2 + 3, -p.h / 2, 2, p.h) }
+        else ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6)
         ctx.restore()
       }
-      if (s.confetti.length || s.flakes.length) s.raf = requestAnimationFrame(frame)
+      for (const k of s.sparks) {
+        if (k.life <= 0) continue
+        ctx.globalAlpha = Math.max(0, 1 - k.life / k.max); ctx.fillStyle = k.color
+        ctx.beginPath(); ctx.arc(k.x, k.y, 2, 0, 6.283); ctx.fill()
+      }
+      ctx.fillStyle = '#fb7185'
+      for (const hh of s.hearts) {
+        const z = hh.size; ctx.globalAlpha = Math.max(0, Math.min(1, hh.y / 120 + 0.3))
+        ctx.beginPath(); ctx.moveTo(hh.x, hh.y + z * 0.35)
+        ctx.bezierCurveTo(hh.x - z, hh.y - z * 0.3, hh.x - z * 0.5, hh.y - z * 0.9, hh.x, hh.y - z * 0.4)
+        ctx.bezierCurveTo(hh.x + z * 0.5, hh.y - z * 0.9, hh.x + z, hh.y - z * 0.3, hh.x, hh.y + z * 0.35); ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      if (s.bat) {
+        const b = s.bat, flap = Math.sin(b.phase) * 8
+        ctx.fillStyle = '#1b1426'; ctx.beginPath(); ctx.ellipse(b.x, b.y, 4, 6, 0, 0, 6.283); ctx.fill()
+        for (const side of [-1, 1]) {
+          ctx.beginPath(); ctx.moveTo(b.x, b.y - 2)
+          ctx.quadraticCurveTo(b.x + side * 12, b.y - 10 - flap, b.x + side * 20, b.y - 2 - flap)
+          ctx.quadraticCurveTo(b.x + side * 13, b.y + 1, b.x + side * 9, b.y + 4)
+          ctx.quadraticCurveTo(b.x + side * 5, b.y + 1, b.x, b.y + 4); ctx.fill()
+        }
+      }
+      if (s.confetti.length || s.flakes.length || s.sparks.length || s.hearts.length || s.bat) s.raf = requestAnimationFrame(frame)
       else { s.last = 0; clear() }
     }
     const ensureLoop = () => { if (!s.raf) s.raf = requestAnimationFrame(frame) }
     const refresh = () => {
-      if (snowWanted() || s.confetti.length) ensureLoop()
+      if (snowWanted() || s.confetti.length || s.sparks.length || s.hearts.length || s.bat) ensureLoop()
       else { s.flakes = []; if (s.raf) { cancelAnimationFrame(s.raf); s.raf = 0 } clear() }
     }
 
@@ -71,6 +99,18 @@ export default function FunLayer() {
       s.confetti = s.confetti.concat(makeConfetti(Math.min(count, 120), s.size.w, s.size.h)).slice(-160)
       ensureLoop()
     })
+    const seasonal = fn => detail => { if (canPlay('seasonal')) fn(detail) }
+    const offSeasonal = [
+      onFun('wristbands', seasonal(() => { s.confetti = s.confetti.concat(makeWristbands(60, s.size.w, s.size.h)).slice(-160); ensureLoop() })),
+      onFun('fireworks', seasonal(() => { s.sparks = s.sparks.concat(makeFireworks(s.size.w, s.size.h)); ensureLoop() })),
+      onFun('hearts', seasonal(() => { s.hearts = s.hearts.concat(makeHearts(14, s.size.w, s.size.h)).slice(-40); ensureLoop() })),
+      onFun('rate', seasonal(({ n, max } = {}) => { if (n === max && isSeasonActive('valentine')) { s.hearts = s.hearts.concat(makeHearts(14, s.size.w, s.size.h)).slice(-40); ensureLoop() } })),
+      onFun('bat', seasonal(() => { if (!s.bat) { s.bat = makeBat(s.size.w, s.size.h); ensureLoop() } })),
+    ]
+    // Halloween: now and then a bat flies across, only while the tab is visible.
+    const batTimer = setInterval(() => {
+      if (!document.hidden && canPlay('seasonal') && isSeasonActive('halloween') && Math.random() < 0.6) emitFun('bat')
+    }, 25000)
     const offPrefs = subscribeFunPrefs(refresh)
     document.addEventListener('visibilitychange', refresh)
     window.addEventListener('resize', resize)
@@ -103,13 +143,13 @@ export default function FunLayer() {
     document.addEventListener('click', onClick)
 
     return () => {
-      offConfetti(); offPrefs(); stopWatching()
+      offConfetti(); offPrefs(); stopWatching(); offSeasonal.forEach(off => off()); clearInterval(batTimer)
       document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('resize', resize)
       window.removeEventListener('keydown', onKey)
       document.removeEventListener('click', onClick)
       if (s.raf) cancelAnimationFrame(s.raf)
-      s.raf = 0; s.last = 0; s.confetti = []; s.flakes = []
+      s.raf = 0; s.last = 0; s.confetti = []; s.flakes = []; s.sparks = []; s.hearts = []; s.bat = null
     }
   }, [])
 

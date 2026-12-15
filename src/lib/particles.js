@@ -47,3 +47,55 @@ export function stepFlakes(flakes, dt, width, height) {
   }
   return flakes
 }
+
+// * Wristband-shaped confetti for festival season: long thin strips.
+export function makeWristbands(count, width, height, rand = Math.random, origin) {
+  return makeConfetti(count, width, height, rand, origin).map(p => ({ ...p, band: true, w: 18, h: 5 }))
+}
+
+// * Small fireworks: a few radial bursts in the upper half of the screen.
+export function makeFireworks(width, height, rand = Math.random, bursts = 3) {
+  const out = []
+  for (let b = 0; b < bursts; b++) {
+    const cx = width * (0.2 + rand() * 0.6), cy = height * (0.15 + rand() * 0.3)
+    const color = CONFETTI_COLORS[Math.floor(rand() * CONFETTI_COLORS.length)]
+    const delay = b * 18
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2, v = 1.4 + rand() * 1.6
+      out.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, color, life: -delay, max: 55 + rand() * 20 })
+    }
+  }
+  return out
+}
+export function stepSparks(sparks, dt) {
+  for (const s of sparks) {
+    s.life += dt
+    if (s.life <= 0) continue
+    s.vy += 0.03 * dt; s.vx *= 0.985; s.vy *= 0.985
+    s.x += s.vx * dt; s.y += s.vy * dt
+  }
+  return sparks.filter(s => s.life < s.max)
+}
+
+// * Hearts drifting up from the bottom of the screen.
+export function makeHearts(count, width, height, rand = Math.random) {
+  return Array.from({ length: count }, () => ({
+    x: rand() * width, y: height + 10 + rand() * 40, vy: -(1.2 + rand() * 1.6),
+    size: 10 + rand() * 10, phase: rand() * 6.28, life: 0,
+  }))
+}
+export function stepHearts(hearts, dt) {
+  for (const h of hearts) { h.life += dt; h.phase += 0.06 * dt; h.y += h.vy * dt; h.x += Math.sin(h.phase) * 0.5 * dt }
+  return hearts.filter(h => h.y > -30 && h.life < 220)
+}
+
+// * One bat crossing the screen left to right (or right to left) with flapping wings.
+export function makeBat(width, height, rand = Math.random) {
+  const dir = rand() < 0.5 ? 1 : -1
+  return { x: dir === 1 ? -30 : width + 30, y: height * (0.15 + rand() * 0.4), vx: dir * (1.6 + rand()), phase: 0, base: 0, dir }
+}
+export function stepBat(bat, dt, width) {
+  bat.x += bat.vx * dt; bat.phase += 0.35 * dt; bat.base += 0.03 * dt
+  bat.y += Math.sin(bat.base * 4) * 0.5 * dt
+  return bat.x > -40 && bat.x < width + 40 ? bat : null
+}

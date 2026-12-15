@@ -32,3 +32,12 @@ export const CELEBRATION_LINES = {
   summary: n => `You already earned ${n} milestone${n === 1 ? '' : 's'}.`,
   single: label => `Milestone: ${label}!`,
 }
+
+export const SEASON_LINES = {
+  newyear: 'Happy New Year! Here is to more good nights.',
+  kingsday: 'Fijne Koningsdag!',
+  sinterklaas: 'Fijne Sinterklaasavond!',
+  birthday: age => age && age > 0 ? `Happy birthday! ${age} years of good nights.` : 'Happy birthday! Have a good night.',
+  egg: 'You found the Easter egg! The Afterglow colour is yours.',
+  eggAgain: 'You found this year’s egg already.',
+}

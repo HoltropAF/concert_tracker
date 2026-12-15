@@ -146,6 +146,8 @@ export const SAMPLE_SETTINGS = {
 // ! (merchCategories, genres, subgenres, languages, venueSizes) are additionally used
 // ! as the fallback when a stored value fails validation.
 export const DEFAULT_SETTINGS = {
+  // Optional birthday { month, day, year? } for the birthday surprise; null = not set.
+  birthday: null,
   topArtistsRows: 6,
   topFriendsRows: 8,
   topVenuesRows: 5,

@@ -78,12 +78,15 @@ import { buzz, canPlay, setFunPref } from '../lib/funPrefs'
 import { FunSettings, SettingsSearch } from './SettingsFun'
 import { useFunPrefs } from '../hooks/useFunPrefs'
 import { createTapCounter } from '../lib/eggs'
-import { fun, onFun } from '../lib/funBus'
+import { fun, onFun, emitFun } from '../lib/funBus'
 import { playful, UNDO_LINES, EGG_LINES } from '../lib/funCopy'
 import { useMilestones } from '../hooks/useMilestones'
 import { useBadges } from '../hooks/useBadges'
 import BadgesView, { BadgesCard } from './BadgesView'
 import CountdownChip from './Countdown'
+import { useSeasonal } from '../hooks/useSeasonal'
+import { EasterEgg, BirthdayField } from './SeasonalExtras'
+import { clearSeen } from '../lib/seasonalTriggers'
 import { clearCelebrated } from '../lib/milestones'
 
 // * Fires a short vibration where supported (mostly Android Chrome); silently
@@ -365,7 +368,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.49'
+const APP_VERSION = '1.1.50'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -754,7 +757,7 @@ function StarRating({ value, onChange, max = 5 }) {
       {Array.from({ length: max }, (_, i) => i + 1).map(n => (
         <button
           key={n}
-          onClick={() => { buzz('star'); setPopped(value === n ? null : n); onChange(value === n ? null : n); }}
+          onClick={() => { buzz('star'); setPopped(value === n ? null : n); if (value !== n) emitFun('rate', { n, max }); onChange(value === n ? null : n); }}
           className={popped === n ? "star-pop" : undefined}
           onAnimationEnd={() => setPopped(null)}
           style={{
@@ -9763,6 +9766,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         onNotify(`${failed} show${failed === 1 ? '' : 's'} could not be deleted — run it again`, 'error');
       } else if (confirmed) {
         clearCelebrated(globalThis.localStorage, userEmail || 'guest'); // a fresh log can celebrate its first show again
+        clearSeen(globalThis.localStorage, userEmail || 'guest');
         onNotify('Everything deleted');
       } else {
         onNotify('Deleted here · cloud changes still syncing');
@@ -10619,6 +10623,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                 Thanks for keeping the good nights.<br />
                 <a href="https://buymeacoffee.com/annuhfloor" target="_blank" rel="noopener noreferrer" style={{ color: "#b8a1fa", textDecoration: "none" }}>Buy me a coffee</a>
               </p>
+              <EasterEgg />
             </div>
 
         </div>
@@ -11559,6 +11564,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               </div>
             );
           })()}
+          <BirthdayField value={local.birthday} onChange={v => lUpdate('birthday', v)} />
         </SettingsSection>
 
         {/* Profile edit bottom sheet */}
@@ -11869,6 +11875,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   useMilestones({ concerts, scope: userEmail || 'guest', ratingMax: settings.ratingSystem || 5, ready: settingsLoaded })
   // * Badges: derived from the shows (lib/badges); only "already celebrated" keys are stored.
   const badges = useBadges({ concerts, scope: userEmail || 'guest', ratingMax: settings.ratingSystem || 5, ready: settingsLoaded })
+  // * Seasonal touches (tint, party hat, greetings, festival wristbands); see hooks/useSeasonal.
+  useSeasonal({ concerts, birthday: settings.birthday, scope: userEmail || 'guest', ready: settingsLoaded })
   // * `selected` is the concert whose ConcertDetail is open, and doubles as the
   // * "is a detail page covering the list" flag. Holds the concert object, not an id,
   // * so it can go stale after a save — handleSave re-sets it with the new object.

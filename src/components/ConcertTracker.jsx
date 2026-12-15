@@ -90,6 +90,7 @@ import { clearSeen } from '../lib/seasonalTriggers'
 import TicketStub from './TicketStub'
 import MoodGlow from './MoodGlow'
 import ShareCollage from './ShareCollage'
+import { travelSummary } from '../lib/travel'
 import YearReview, { YearReviewCard } from './YearReview'
 import { clearTorn } from '../lib/ticketStub'
 import { clearCelebrated } from '../lib/milestones'
@@ -373,7 +374,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.54'
+const APP_VERSION = '1.1.55'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -8516,6 +8517,14 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
         return (
           <div style={{ padding: '0 16px' }}>
             <VenueMap points={mapPoints} fitPoints={fitPoints && fitPoints.length > 0 ? fitPoints : null} onSelect={name => setSelectedVenue(name)} />
+            {(() => {
+              const t = travelSummary(concerts, settings.venueInfo, { today: localDay() });
+              if (t.hops === 0) return null;
+              return <div style={{ marginTop: 8, fontSize: 12, lineHeight: 1.5, color: '#c4c2f0' }}>
+                <strong style={{ fontFamily: "'Syne', sans-serif" }}>About {t.km.toLocaleString('en-GB')} km</strong> between your venues, show to show (in a straight line).
+                {t.missing > 0 && <span style={{ color: '#9491b8' }}> {t.missing} show{t.missing === 1 ? ' has' : 's have'} no map position yet and {t.missing === 1 ? 'is' : 'are'} left out.</span>}
+              </div>;
+            })()}
             <div style={{ display: 'flex', gap: 12, marginTop: 8, fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", whiteSpace: 'nowrap', overflowX: 'auto' }}>
               <span style={{ flexShrink: 0 }}><span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#a78bfa', marginRight: 3 }} />visited</span>
               <span style={{ flexShrink: 0 }}><span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#818cf8', marginRight: 3 }} />upcoming</span>

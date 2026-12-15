@@ -118,3 +118,9 @@ html[data-motion="reduced"] .review-slide, html[data-motion="reduced"] .review-r
 .mood-sway { animation: moodSway 9s ease-in-out infinite; }
 html[data-motion="reduced"] .mood-sway { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .mood-sway { animation: none; } }
+
+/* Venue map: pins drop in. */
+@keyframes pinDrop { 0% { transform: translateY(-26px); opacity: 0; } 70% { transform: translateY(2px); opacity: 1; } 100% { transform: none; opacity: 1; } }
+.map-pin-drop { animation: pinDrop 0.45s cubic-bezier(.3,1.4,.5,1) both; }
+html[data-motion="reduced"] .map-pin-drop { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .map-pin-drop { animation: none; } }

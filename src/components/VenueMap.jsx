@@ -26,7 +26,7 @@ function pinIcon(color, shape) {
     ? `width:${size * 0.72}px;height:${size * 0.72}px;border-radius:3px;transform:rotate(45deg);`
     : `width:${size}px;height:${size}px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);`
   const html = `
-    <div style="position:relative;width:${size}px;height:${size}px;">
+    <div class="map-pin-drop" style="position:relative;width:${size}px;height:${size}px;">
       <div style="${shapeStyle}position:absolute;left:0;top:0;right:0;bottom:0;margin:auto;background:${color};border:1.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.35);"></div>
       ${noteSvg}
     </div>`
@@ -101,6 +101,8 @@ export default function VenueMap({ points, onSelect, onPick = null, height = 360
       const shapeKey = p.shape === 'diamond' ? 'diamond' : 'pin'
       const iconKey = `${shapeKey}-${p.wantToVisit ? 'want' : p.pastCount > 0 ? 'visited' : 'upcoming'}`
       const marker = L.marker([p.lat, p.lng], { icon: ICONS[iconKey] }).addTo(map)
+      // Pins drop in one after another (first 30 only); fun.css turns this off with Reduce Motion.
+      marker.getElement()?.firstElementChild?.style.setProperty('animation-delay', `${Math.min(markers.length, 30) * 40}ms`)
       if (clickOpensMaps) {
         marker.on('click', () => {
           window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}&query_place_id=`, '_blank', 'noopener')

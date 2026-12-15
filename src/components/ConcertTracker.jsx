@@ -71,10 +71,21 @@ import CalendarExport from './CalendarExport'
 import {validCoordinates} from '../lib/venueCoordinates'
 import {frequentVenues} from '../lib/quickEntry'
 import html2canvas from 'html2canvas'
+import FunLayer from './FunLayer'
+import ToastHost from './Toast'
+import EmptyArt, { artFor } from './EmptyArt'
+import { buzz, canPlay, setFunPref } from '../lib/funPrefs'
+import { FunSettings, SettingsSearch } from './SettingsFun'
+import { useFunPrefs } from '../hooks/useFunPrefs'
+import { createTapCounter } from '../lib/eggs'
+import { fun, onFun } from '../lib/funBus'
+import { playful, UNDO_LINES, EGG_LINES } from '../lib/funCopy'
+import { useMilestones } from '../hooks/useMilestones'
 
 // * Fires a short vibration where supported (mostly Android Chrome); silently
 // * does nothing everywhere else (iOS Safari, desktop), so it's always safe to call.
-const haptic = (ms = 12) => { try { navigator.vibrate?.(ms); } catch {} };
+// * Routed through lib/funPrefs so the Haptics switch and Reduce Motion are honoured.
+const haptic = (ms = 12) => { buzz(ms); };
 
 // * Keeps returning the last truthy `value` for `duration` ms after it goes
 // * falsy, with `exiting=true` during that window — lets a component play an
@@ -152,35 +163,9 @@ const ACCENT_PRESETS = {
   sky: { label: 'Sky', hex: '#38bdf8' },
   amber: { label: 'Amber', hex: '#fb923c' },
   rose: { label: 'Rose', hex: '#fb7185' },
+  // Easter egg: unlocked by tapping the version number seven times (see SettingsView).
+  afterglow: { label: 'Afterglow', hex: '#e879f9' },
 };
-
-// * Fires a short burst of falling confetti particles, pure CSS, no library.
-// * Auto-unmounts itself after the animation finishes.
-function Confetti({ onDone }) {
-  useEffect(() => { const t = setTimeout(onDone, 1600); return () => clearTimeout(t); }, [onDone]);
-  const colors = ['#a78bfa', '#f472b6', '#facc15', '#34d399', '#818cf8'];
-  const pieces = useMemo(() => Array.from({ length: 26 }, (_, i) => ({
-    id: i,
-    left: Math.random() * 100,
-    delay: Math.random() * 0.3,
-    duration: 1.1 + Math.random() * 0.6,
-    color: colors[i % colors.length],
-    rotate: Math.random() * 360,
-    size: 6 + Math.random() * 5,
-  })), []);
-  return (
-    <div className="milestone-confetti" aria-hidden="true" style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 500, overflow: 'hidden' }}>
-      {pieces.map(p => (
-        <div key={p.id} style={{
-          position: 'absolute', top: -20, left: `${p.left}%`, width: p.size, height: p.size * 0.6,
-          background: p.color, borderRadius: 2,
-          animation: `confettiFall ${p.duration}s ease-in ${p.delay}s forwards`,
-          transform: `rotate(${p.rotate}deg)`,
-        }} />
-      ))}
-    </div>
-  );
-}
 
 // * Animates a number counting up from 0 to its target value on mount/change.
 // * Re-triggers whenever `value` changes (e.g. switching between artists).
@@ -376,7 +361,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.46'
+const APP_VERSION = '1.1.47'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -759,12 +744,15 @@ const loadXlsx = () => import('xlsx');
 // * is no separate "unrate" control, and 1 star has to stay distinguishable from
 // * "not rated yet". Callers pass `max` from settings.ratingSystem (5 or 10).
 function StarRating({ value, onChange, max = 5 }) {
+  const [popped, setPopped] = useState(null);
   return (
     <div style={{ display: "flex", gap: max === 10 ? 3 : 6 }}>
       {Array.from({ length: max }, (_, i) => i + 1).map(n => (
         <button
           key={n}
-          onClick={() => onChange(value === n ? null : n)}
+          onClick={() => { buzz('star'); setPopped(value === n ? null : n); onChange(value === n ? null : n); }}
+          className={popped === n ? "star-pop" : undefined}
+          onAnimationEnd={() => setPopped(null)}
           style={{
             background: "none", border: "none", cursor: "pointer",
             fontSize: max === 10 ? 18 : 22, color: n <= (value || 0) ? "#a78bfa" : "#2e2e4a",
@@ -1040,25 +1028,6 @@ function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
   );
 }
 
-function ToastHost({ toast, onDismiss }) {
-  if (!toast) return null;
-  const palette = toast.type === 'error'
-    ? { border: '#f472b6', color: '#f472b6', bg: '#1a1020' }
-    : { border: '#a78bfa', color: '#a78bfa', bg: '#13131f' };
-  return (
-    <div className="toast-bounce-in" style={{
-      position: 'fixed', left: '50%', bottom: 82,
-      width: 'calc(100% - 32px)', maxWidth: 448, zIndex: 300,
-      background: palette.bg, border: `1px solid ${palette.border}`, borderRadius: 10,
-      boxShadow: '0 10px 28px rgba(0,0,0,0.5)', padding: '11px 12px',
-      display: 'flex', alignItems: 'center', gap: 10
-    }}>
-      <div style={{ flex: 1, color: palette.color, fontSize: 12, fontFamily: "'DM Mono', monospace", lineHeight: 1.4 }}>{toast.message}</div>
-      <button onClick={onDismiss} style={{ width: 32, height: 32, background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>x</button>
-    </div>
-  );
-}
-
 // * Wraps the portion of `text` matching `query` in a highlighted span.
 // * Case-insensitive, matches the first occurrence only. Falls back to plain
 // * text if there's no query or no match, so it's always safe to use.
@@ -1079,7 +1048,7 @@ function HighlightMatch({ text, query }) {
 function EmptyState({ title, detail, actionLabel, onAction, icon = '🎫' }) {
   return (
     <div style={{ textAlign: 'center', padding: '42px 18px', border: '1px dashed #1f1f35', borderRadius: 12, background: '#10101b', margin: '14px 0' }}>
-      <div style={{ fontSize: 30, marginBottom: 10, opacity: 0.7 }}>{icon}</div>
+      {artFor(icon) ? <EmptyArt icon={icon} /> : <div style={{ fontSize: 30, marginBottom: 10, opacity: 0.7 }}>{icon}</div>}
       <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: '#c4c2f0', marginBottom: 8 }}>{title}</div>
       {detail && <div style={{ color: 'var(--text-muted)', fontSize: 12, lineHeight: 1.6, fontFamily: "'DM Mono', monospace", marginBottom: actionLabel ? 16 : 0 }}>{detail}</div>}
       {actionLabel && <button onClick={onAction} style={{ minHeight: 40, padding: '9px 14px', borderRadius: 8, border: '1px solid #a78bfa', background: '#1a1a30', color: '#a78bfa', cursor: 'pointer', fontSize: 12, fontWeight: 700, fontFamily: "'DM Mono', monospace" }}>{actionLabel}</button>}
@@ -1538,6 +1507,15 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
   const swipeStart = useRef(null);
   const longPressTimer = useRef(null);
   const REVEAL = 76;
+  const [removing, setRemoving] = useState(false);
+  const rowRef = useRef(null);
+  // * Shrinks the row away before the delete lands; with Reduce Motion it is instant.
+  const removeRow = () => {
+    if (!canPlay('animations') || !rowRef.current) { onDelete(concert); setSwipeX(0); return; }
+    rowRef.current.style.setProperty('--row-h', rowRef.current.offsetHeight + 'px');
+    setRemoving(true);
+    setTimeout(() => onDelete(concert), 240);
+  };
   const onTouchStart = e => {
     if (!onDelete) return;
     swipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, base: swipeX };
@@ -1600,9 +1578,9 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
     );
     if (!onDelete) return <div style={{ marginBottom: 4 }}>{card}</div>;
     return (
-      <div style={{ position: "relative", marginBottom: 4, borderRadius: 8, overflow: "hidden" }}>
+      <div ref={rowRef} className={removing ? "row-leave" : undefined} style={{ position: "relative", marginBottom: 4, borderRadius: 8, overflow: "hidden" }}>
         <div style={{ position: "absolute", inset: 0, background: "#7f1d3a", display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 14 }}>
-          <button onClick={() => { haptic(20); onDelete(concert); setSwipeX(0); }} style={{ background: "none", border: "none", color: "#fff", fontSize: 11, fontFamily: "'DM Mono', monospace", fontWeight: 700, cursor: "pointer" }}>Remove</button>
+          <button onClick={() => { haptic(20); removeRow(); }} style={{ background: "none", border: "none", color: "#fff", fontSize: 11, minHeight: 44, padding: "0 6px", fontFamily: "'DM Mono', monospace", fontWeight: 700, cursor: "pointer" }}>Remove</button>
         </div>
         {card}
       </div>
@@ -3621,7 +3599,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                 <div style={{ fontSize:13, color:"#f472b6", marginBottom:12 }}>Delete this concert? This can't be undone.</div>
                 <div style={{ display:"flex", gap:8 }}>
                   <button onClick={()=>setDeleteConfirm(false)} style={{ flex:1, padding:"8px", borderRadius:8, fontSize:12, cursor:"pointer", background:"none", border:"1px solid #2e2e50", color:"#6b6a8f", fontFamily:"'DM Mono',monospace" }}>Cancel</button>
-                  <button onClick={async ()=>{ const result = await onDelete(concert.id); onNotify(result?.error ? 'Could not delete show' : 'Show deleted', result?.error ? 'error' : 'success'); if (!result?.error) onClose(); }} style={{ flex:1, padding:"8px", borderRadius:8, fontSize:12, cursor:"pointer", background:"#f472b6", border:"none", color:"#0c0c14", fontFamily:"'DM Mono',monospace", fontWeight:700 }}>Delete</button>
+                  <button onClick={async ()=>{ const result = await onDelete(concert.id); if (result?.error || !result?.undoOffered) onNotify(result?.error ? 'Could not delete show' : 'Show deleted', result?.error ? 'error' : 'success'); if (!result?.error) onClose(); }} style={{ flex:1, padding:"8px", borderRadius:8, fontSize:12, cursor:"pointer", background:"#f472b6", border:"none", color:"#0c0c14", fontFamily:"'DM Mono',monospace", fontWeight:700 }}>Delete</button>
                 </div>
               </div>
             )}
@@ -9570,6 +9548,16 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   const [activeSettingsPage, setActiveSettingsPage] = useState(null);
   const settingsHeading = useRef(null);
   const previousSettingsPage = useRef(null);
+  const { prefs: funPrefs } = useFunPrefs();
+  const versionTap = useRef(createTapCounter(7, 1500)).current;
+  // * Easter egg: seven quick taps on the version line unlock a secret colour.
+  const onVersionTap = () => {
+    if (!versionTap()) return;
+    if (funPrefs.afterglow) { onNotify(EGG_LINES.afterglowAgain); return; }
+    setFunPref('afterglow', true);
+    fun.confetti({ count: 80 }); buzz('celebrate');
+    onNotify(EGG_LINES.afterglow);
+  };
   const sec = id => ({ open: openSection === id, onToggle: () => setOpenSection(s => s === id ? null : id) });
   // Collapsible draws only its own header row, so a section's body brings the card.
   const settingsCard = { background: "#111119", borderRadius: 12, padding: "2px 12px" };
@@ -10527,7 +10515,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       ) : (
         <>
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 4, padding: "0 2px" }}>
-        <span style={{ fontSize: 10, color: unseenReleases.length > 0 ? "var(--accent)" : "#4a4870", fontFamily: "'DM Mono', monospace", flex: 1 }}>
+        <span onClick={onVersionTap} style={{ fontSize: 10, color: unseenReleases.length > 0 ? "var(--accent)" : "#4a4870", fontFamily: "'DM Mono', monospace", flex: 1 }}>
           {swUpdate.pending ? `Version ${APP_VERSION} · a newer one is ready` : unseenReleases.length > 0 ? `Updated to v${APP_VERSION}` : `Installed · v${APP_VERSION}`}
         </span>
         <button type="button" disabled={swUpdate.pending ? !swUpdate.apply : swUpdate.checking || !swUpdate.check} onClick={() => swUpdate.pending ? swUpdate.apply?.() : swUpdate.check?.()} style={{ background: 'none', border: 0, color: '#a78bfa', padding: '8px 2px', minHeight: 44, fontSize: 11, fontFamily: "'DM Mono', monospace", cursor: 'pointer', flexShrink: 0, opacity: swUpdate.checking ? 0.5 : 1 }}>
@@ -10550,6 +10538,11 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         {swUpdate.pending ? 'Save any open edits first; updating reloads the app.' : swUpdate.checking ? 'Checking for updates…' : ({ current: 'You’re up to date.', offline: 'You’re offline. Try again when connected.', failed: 'Check failed. Please try again.', unsupported: 'Update checks aren’t available here yet.' }[swUpdate.result] || '')}
         {!swUpdate.pending && !swUpdate.checking && swUpdate.checkedAt && <span> · Checked {new Date(swUpdate.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
       </div>
+        <SettingsSearch onPick={({ page, section }) => {
+          previousSettingsPage.current = page;
+          setOpenSection(section || null);
+          setActiveSettingsPage(page);
+        }} />
         <SettingsSection title="Preferences" icon="sliders" compact>
           <nav aria-label="Preferences">
             {settingsPages.map(({ id, label, description, icon }, index) => (
@@ -11023,6 +11016,11 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       </>}
 
       {activeSettingsPage === 'appearance' && <>
+        <Collapsible title="Fun & motion" icon="star" defaultOpen={false} {...sec('g-fun')}
+          subtitle={{ label: funPrefs.animations ? 'Animations on' : 'Animations off', color: 'var(--text-muted)' }}>
+          <FunSettings />
+        </Collapsible>
+
         <Collapsible title="Theme & colors" icon="palette" defaultOpen={false} {...sec('p-colors')}
           subtitle={{ label: local.lightMode ? 'Light' : 'Dark', color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
@@ -11047,6 +11045,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               { id: 'red',    label: 'Red',    color: '#f87171', theme: 'red',    accent: 'violet' },
               { id: 'orange', label: 'Orange', color: '#fb923c', theme: 'orange', accent: 'violet' },
               { id: 'mono',   label: 'Mono',   color: '#9ca3af', theme: 'mono',   accent: 'violet' },
+              ...((funPrefs.afterglow || local.accentColor === 'afterglow') ? [{ id: 'afterglow', label: 'Afterglow', color: '#e879f9', theme: 'purple', accent: 'afterglow' }] : []),
             ];
             const curTheme = local.colorTheme || 'purple';
             const curAccent = local.accentColor || 'violet';
@@ -11634,7 +11633,7 @@ function FilterGroup({ id, label, activeLabel, openId, onToggle, children }) {
 // * `settingsLoaded` distinguishes "still defaults" from "really yours" and gates
 // * anything that would be wrong under defaults — currently the onboarding tour.
 export default function ConcertTracker(props) {
-  return <NavigationMemory key={props.userEmail||'local'}><WishlistUpdateProvider key={props.userEmail||'local'} settings={props.settings} concerts={props.concerts} account={props.userEmail} ready={props.settingsLoaded} online={props.librarySync?.online}><ConcertTrackerContent {...props} /></WishlistUpdateProvider></NavigationMemory>
+  return <><FunLayer /><NavigationMemory key={props.userEmail||'local'}><WishlistUpdateProvider key={props.userEmail||'local'} settings={props.settings} concerts={props.concerts} account={props.userEmail} ready={props.settingsLoaded} online={props.librarySync?.online}><ConcertTrackerContent {...props} /></WishlistUpdateProvider></NavigationMemory></>
 }
 
 function safeExternalUrl(value) {
@@ -11832,12 +11831,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     setShowOnboarding(!settings.hasSeenOnboarding)
   }, [settingsLoaded, settings.hasSeenOnboarding])
   const dismissOnboarding = () => { setShowOnboarding(false); onUpdateSetting('hasSeenOnboarding', true) }
-  const [showConfetti, setShowConfetti] = useState(false)
   const [navLoading, setNavLoading] = useState(false)
   // * Every 50th show fires confetti. Tracked in a ref, not state, so the celebration
   // * doesn't repeat when the count dips below and back over the threshold (delete,
   // * re-add) within the same session.
-  const celebratedMilestones = useRef(new Set())
 
   // * Everything on the Settings page is deferred until you press Save — except that
   // * picking a colour with no visible effect is a bad way to pick a colour. So the
@@ -11853,14 +11850,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     document.documentElement.style.setProperty('--accent', ACCENT_PRESETS[themed.accentColor]?.hex || ACCENT_PRESETS.violet.hex)
     document.documentElement.style.setProperty('--settracker-accent', ACCENT_PRESETS[themed.accentColor]?.hex || ACCENT_PRESETS.violet.hex)
   }, [themed.accentColor])
-  useEffect(() => {
-    const pastCount = concerts.filter(c => !isWish(c) && isPast(c.date)).length
-    if (pastCount > 0 && pastCount % 50 === 0 && !celebratedMilestones.current.has(pastCount)) {
-      celebratedMilestones.current.add(pastCount)
-      setShowConfetti(true)
-      haptic(25)
-    }
-  }, [concerts])
+  // * Milestone confetti (1st/10th/25th/50th/100th show, first festival, first perfect
+  // * rating): see hooks/useMilestones. Fires once per account on this device.
+  useMilestones({ concerts, scope: userEmail || 'guest', ratingMax: settings.ratingSystem || 5, ready: settingsLoaded })
   // * `selected` is the concert whose ConcertDetail is open, and doubles as the
   // * "is a detail page covering the list" flag. Holds the concert object, not an id,
   // * so it can go stale after a save — handleSave re-sets it with the new object.
@@ -11980,11 +11972,31 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // * Single-slot toast: a new message replaces the current one rather than queueing.
   // * `notify` is passed down to every view, which is why it's memoised — it lands in
   // * a lot of dependency arrays.
-  const notify = useCallback((message, type = 'success') => {
-    setToast({ message, type })
+  const notify = useCallback((message, type = 'success', options = {}) => {
+    const text = type === 'success' && !options.action && canPlay('celebrations') ? playful(message) : message
+    setToast({ message: text, type, action: options.action || null })
     if (toastTimer.current) clearTimeout(toastTimer.current)
-    toastTimer.current = setTimeout(() => setToast(null), 2600)
+    toastTimer.current = setTimeout(() => setToast(null), options.action ? 6000 : 2600)
   }, [])
+  // * Other modules (celebrations, easter eggs) ask for a toast through the fun bus.
+  useEffect(() => onFun('toast', ({ message, type }) => notify(message, type || 'success')), [notify])
+
+  // * Delete with an Undo bar: the show is removed at once, and Undo saves it back
+  // * exactly as it was (same id, photos paths untouched, since deleting a show never
+  // * removes its files).
+  const deleteWithUndo = useCallback(async id => {
+    const removed = concerts.find(c => c.id === id)
+    const result = await onDeleteConcert(id)
+    if (!result?.error && removed) {
+      buzz('delete')
+      notify(UNDO_LINES.removed, 'success', { action: { label: 'Undo', onClick: async () => {
+        const back = await onSaveConcert(removed)
+        notify(back?.error ? 'Could not restore the show' : UNDO_LINES.undone, back?.error ? 'error' : 'success')
+      } } })
+      return { ...(result || {}), undoOffered: true }
+    }
+    return result
+  }, [concerts, onDeleteConcert, onSaveConcert, notify])
 
   useEffect(() => () => {
     if (toastTimer.current) clearTimeout(toastTimer.current)
@@ -12192,7 +12204,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
           showPhoto={showPhoto}
           showVenue={settings.showVenueOnCards !== false}
           showGenreTags={settings.showGenreTagsOnCards !== false}
-          onDelete={deletable ? (concert => onDeleteConcert(concert.id)) : null}
+          onDelete={deletable ? (concert => deleteWithUndo(concert.id)) : null}
         />
       ))
     }
@@ -12388,7 +12400,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     <div data-theme-shell="" style={appShell}>
       <div id="content-scroll" style={{ flex: 1, overflowY: 'auto' }}>
         <div className={selectedExiting ? "slide-out-detail" : "slide-in-detail"} key={displaySelected.id}>
-        <ConcertDetail concert={displaySelected} concerts={concerts} onClose={() => setSelected(null)} onSave={handleSave} settings={settings} onUpdateSetting={onUpdateSetting} onUpdateSettings={onUpdateSettings} friends={allFriends} onDelete={onDeleteConcert} onNotify={notify} photosEnabled={!!userEmail} ticketAccount={ticketAccount} performerScope={performerScope} onOpenOther={c => setSelected(c)} onNavigate={({ view: v, artist: a, venue: ve, friendNames }) => { if (v === 'venues' && ve) setVenueReturnConcert(selected); if (v === 'artists' && a) setArtistReturnConcert(selected); setSelected(null); if (v === 'friends') { setPendingFriendSelect(friendNames?.length === 1 ? {name:friendNames[0]} : {names:friendNames||[]}); setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'venues' && ve) setPendingVenueSelect(ve); if (v === 'artists' && a) setPendingArtistSelect(a); } }} allArtists={[...new Set([
+        <ConcertDetail concert={displaySelected} concerts={concerts} onClose={() => setSelected(null)} onSave={handleSave} settings={settings} onUpdateSetting={onUpdateSetting} onUpdateSettings={onUpdateSettings} friends={allFriends} onDelete={deleteWithUndo} onNotify={notify} photosEnabled={!!userEmail} ticketAccount={ticketAccount} performerScope={performerScope} onOpenOther={c => setSelected(c)} onNavigate={({ view: v, artist: a, venue: ve, friendNames }) => { if (v === 'venues' && ve) setVenueReturnConcert(selected); if (v === 'artists' && a) setArtistReturnConcert(selected); setSelected(null); if (v === 'friends') { setPendingFriendSelect(friendNames?.length === 1 ? {name:friendNames[0]} : {names:friendNames||[]}); setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'venues' && ve) setPendingVenueSelect(ve); if (v === 'artists' && a) setPendingArtistSelect(a); } }} allArtists={[...new Set([
           ...concerts.map(c => c.artist),
           ...concerts.flatMap(c => (c.support || []).map(s => getSupportName(s))),
           ...concerts.flatMap(c => (c.acts || []).map(a => a.name || '').filter(Boolean)),
@@ -12410,7 +12422,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       {!((view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
       <div style={{ flexShrink: 0, padding: '36px 16px 0', background: '#0c0c14', borderBottom: '1px solid #0d1a14' }}>
         <div style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
-          <h1 style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
+          <h1 data-fun-logo="" style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
           <button onClick={() => { setView('stats'); setStatsTab('summary'); }} aria-label="Stats" aria-current={view === 'stats' && statsTab === 'summary' ? 'page' : undefined} style={{ gridColumn: 1, gridRow: 1, minHeight: 44, background: 'none', border: 'none', color: view === 'stats' && statsTab === 'summary' ? '#a78bfa' : 'var(--text-muted)', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="2" y="15" width="3.5" height="6" rx="1" fill="currentColor"/><rect x="8" y="9" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="14" y="12" width="3.5" height="9" rx="1" fill="currentColor"/><rect x="20" y="5" width="3.5" height="16" rx="1" fill="currentColor"/><path d="M3.75 11L9.75 6L15.75 9.5L21.75 2.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/><circle cx="3.75" cy="11" r="2" fill="currentColor"/><circle cx="9.75" cy="6" r="2" fill="currentColor"/><circle cx="15.75" cy="9.5" r="2" fill="currentColor"/><circle cx="21.75" cy="2.5" r="2" fill="currentColor"/></svg>
           </button>
@@ -12596,7 +12608,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
       <ToastHost toast={toast} onDismiss={() => setToast(null)} />
       {navLoading && <div className="nav-loading-bar" />}
-      {showConfetti && <Confetti onDone={() => setShowConfetti(false)} />}
       {showOnboarding && <OnboardingTour step={onboardingStep} setStep={setOnboardingStep} onDismiss={dismissOnboarding} />}
       <BottomNav />
 

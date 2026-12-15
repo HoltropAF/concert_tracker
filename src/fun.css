@@ -67,3 +67,20 @@ html[data-motion="reduced"] .nav-loading-bar { width: 100%; }
 .tonight-glow { box-shadow: 0 0 8px rgba(250,204,21,0.5); animation: tonightGlow 2.4s ease-in-out infinite; }
 html[data-motion="reduced"] .tonight-glow { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .tonight-glow { animation: none; } }
+
+/* Seasonal tints and the birthday hat. Set by useSeasonal; off when Seasonal touches,
+   Animations or the system Reduce Motion say so (the attributes are then removed). */
+html[data-season="halloween"] body::after,
+html[data-season="kingsday"] body::after,
+html[data-season="sinterklaas"] body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 440;
+}
+html[data-season="halloween"] body::after { background: radial-gradient(ellipse at 50% 100%, rgba(249,115,22,0.16), transparent 60%), rgba(76,29,149,0.08); }
+html[data-season="kingsday"] body::after { background: rgba(249,115,22,0.12); }
+html[data-season="sinterklaas"] body::after { background: linear-gradient(180deg, rgba(220,38,38,0.1), rgba(255,255,255,0.03)); }
+
+html[data-birthday] h1[data-fun-logo] { position: relative; }
+html[data-birthday] h1[data-fun-logo]::before {
+  content: ''; position: absolute; top: -26px; left: 50%; width: 28px; height: 30px; transform: translateX(-50%) rotate(-10deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 30'%3E%3Cpath d='M14 2 L25 28 H3 Z' fill='%23f472b6' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M8 20 L20 20 M10.5 13 L17.5 13' stroke='%23facc15' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='14' cy='3' r='3' fill='%23facc15'/%3E%3C/svg%3E") center / contain no-repeat;
+}

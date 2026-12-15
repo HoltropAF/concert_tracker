@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.1.49 — 15 December 2026
+## 1.1.50 — 15 December 2026
+- Add seasonal touches behind the Seasonal touches switch: snow in winter, a small fireworks burst on New Year's Day, hearts when you give a top rating in Valentine's week, a spooky tint and a passing bat in the last week of October, a hidden egg around Easter, wristband confetti when you add or attend a festival in summer, an orange tint on King's Day and a greeting on 5 December.
+- Add an optional Birthday in Settings > Account. Day and month are enough. On the day you get a party hat on the title and a burst of confetti. It is saved with your settings, so it comes back with a backup and is removed by Delete all data.
+- Everything seasonal is off while Reduce Motion is on.
+
+
+ 1.1.49 — 15 December 2026
 - See a live countdown on upcoming shows: "in 12 days", "Tomorrow", and on the day "Tonight!" with a soft glow and the time left when you saved a show time. It appears on show cards and in the Up next block on Stats. With Reduce Motion the glow stays still.
 
  1.1.48 — 15 December 2026

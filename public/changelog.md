@@ -6,33 +6,36 @@
 - With Reduce Motion the slides change without moving.
 
 
-## 1.1.51 — 15 December 2026
+ 1.1.51 — 15 December 2026
 - See each show as a ticket at the top of its page. Tap the ticket to flip it and read the setlist, who you went with, your rating and a note.
 - Watch the ticket stub tear off the first time you open a show you attended in the last week. With Reduce Motion the ticket flips instantly and the stub does not tear.
 
 
-## 1.1.50 — 15 December 2026
+ 1.1.50 — 15 December 2026
 - Add seasonal touches behind the Seasonal touches switch: snow in winter, a small fireworks burst on New Year's Day, hearts when you give a top rating in Valentine's week, a spooky tint and a passing bat in the last week of October, a hidden egg around Easter, wristband confetti when you add or attend a festival in summer, an orange tint on King's Day and a greeting on 5 December.
 - Add an optional Birthday in Settings > Account. Day and month are enough. On the day you get a party hat on the title and a burst of confetti. It is saved with your settings, so it comes back with a backup and is removed by Delete all data.
 - Everything seasonal is off while Reduce Motion is on.
 
 
-## 1.1.49 — 15 December 2026
+ 1.1.49 — 15 December 2026
 - See a live countdown on upcoming shows: "in 12 days", "Tomorrow", and on the day "Tonight!" with a soft glow and the time left when you saved a show time. It appears on show cards and in the Up next block on Stats. With Reduce Motion the glow stays still.
 
-## 1.1.48 — 15 December 2026
+ 1.1.48 — 15 December 2026
 - Add Badges: 28 badges earned from your own shows, such as First show, First festival, Same artist again, Passport stamps and Back to back. Open them from the new Badges card at the top of Stats, or from Settings.
 - See locked badges as silhouettes with a hint on how to earn them, and bronze, silver and gold levels where it makes sense.
 - Unlock a badge with a small pop, confetti and a message, once. If you already have badges, one calm message tells you how many you earned.
 - Badges follow your shows, so they come back after a restore. Delete all data starts a fresh log that can celebrate again.
 
-## 1.1.47 — 15 December 2026
+ 1.1.47 — 15 December 2026
 - Add a Fun & motion group in Settings with four switches: Animations, Haptics, Celebrations and Seasonal touches. They apply at once, are remembered on this device, and everything stays off while Reduce Motion is on.
 - Undo a deleted show from the bar that appears at the bottom, or swipe-remove a wishlist show and watch it shrink away.
 - Celebrate your first show, your 10th, 25th, 50th and 100th, your first festival and a perfect rating with confetti. Each one plays once, and a restored library never replays old ones.
 - Get a gentle snow fall in December and early January, and a small pop when you rate a show.
 - Search Settings from the top of the Settings page.
 - See a small drawing in empty lists, and read a friendlier line in some confirmations.
+
+## 1.1.46 — 14 December 2026
+- Keep all rating stars visible in Add concert on small screens, with enlarged text and with 10-star ratings. The rating moves below the date when both don't fit on one line.
 
 ## 1.1.45 — 13 December 2026
 - Honor Reduce Motion in loading, celebration, tab, message and show-detail effects.

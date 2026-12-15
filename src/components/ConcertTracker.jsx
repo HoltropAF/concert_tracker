@@ -89,6 +89,7 @@ import { EasterEgg, BirthdayField } from './SeasonalExtras'
 import { clearSeen } from '../lib/seasonalTriggers'
 import TicketStub from './TicketStub'
 import MoodGlow from './MoodGlow'
+import ShareCollage from './ShareCollage'
 import YearReview, { YearReviewCard } from './YearReview'
 import { clearTorn } from '../lib/ticketStub'
 import { clearCelebrated } from '../lib/milestones'
@@ -372,7 +373,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.53'
+const APP_VERSION = '1.1.54'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -2537,6 +2538,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
 
           <MoodGlow path={concert.photo || (typeof settings.artistPhotos?.[concert.artist] === 'string' ? settings.artistPhotos[concert.artist] : null)} />
           <TicketStub concert={concert} scope={ticketAccount} ratingMax={settings.ratingSystem || 5} dateText={formatDate(concert.date) + (concert.endDate && concert.endDate !== concert.date ? ' – ' + formatDate(concert.endDate) : '')} place={isOnline(concert) ? 'Online' : [concert.venue, concert.city].filter(Boolean).join(', ')} />
+          {!concert.wishlist && past && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} />}
           {ticketSaleBlock}
           {/* Stat cards */}
           {statCards.length > 0 && (

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.54 — 15 December 2026
+- Share a show as a collage: on the page of a show you attended, tap Share as collage to make a picture with the cover photo, the ticket details, your rating and the setlist. It is made on your device and leaves it only through the share sheet you choose.
+
+
 ## 1.1.53 — 15 December 2026
 - Add Mood colours: a show page gets a soft stage-light glow in the main colour of its cover photo. The colour is worked out on your phone and nothing is sent anywhere. Turn it off with the new Mood colours switch in Fun & motion.
 - The glow sways slowly, and stays perfectly still with Reduce Motion.

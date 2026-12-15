@@ -98,3 +98,44 @@ export function drawBadgeImage(badge, accent = '#a78bfa') {
   ctx.fillText('settracker', w / 2, 1015)
   return canvas
 }
+
+// * Flat, self-made drawings for the story slides (no images, no emoji): `kind` is one of
+// * ticket, mic, pin, note, heart, people, star, calendar. Drawn in `colour` at (cx, cy).
+export function drawFlatArt(ctx, kind, cx, cy, s, colour, bg = '#000') {
+  ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = colour; ctx.strokeStyle = colour; ctx.lineWidth = s * 0.06; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r) }
+  if (kind === 'ticket') { rr(-s / 2, -s * 0.3, s, s * 0.6, s * 0.08); ctx.fill(); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(-s / 2, 0, s * 0.09, 0, 6.3); ctx.arc(s / 2, 0, s * 0.09, 0, 6.3); ctx.fill(); ctx.strokeStyle = bg; ctx.setLineDash([s * 0.05, s * 0.05]); ctx.beginPath(); ctx.moveTo(s * 0.18, -s * 0.24); ctx.lineTo(s * 0.18, s * 0.24); ctx.stroke() }
+  else if (kind === 'mic') { rr(-s * 0.14, -s * 0.45, s * 0.28, s * 0.5, s * 0.14); ctx.fill(); ctx.beginPath(); ctx.arc(0, -s * 0.02, s * 0.27, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, s * 0.25); ctx.lineTo(0, s * 0.45); ctx.moveTo(-s * 0.16, s * 0.45); ctx.lineTo(s * 0.16, s * 0.45); ctx.stroke() }
+  else if (kind === 'pin') { ctx.beginPath(); ctx.arc(0, -s * 0.12, s * 0.3, Math.PI * 0.82, Math.PI * 2.18); ctx.lineTo(0, s * 0.46); ctx.closePath(); ctx.fill(); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, -s * 0.12, s * 0.11, 0, 6.3); ctx.fill() }
+  else if (kind === 'note') { ctx.beginPath(); ctx.ellipse(-s * 0.2, s * 0.28, s * 0.17, s * 0.12, -0.3, 0, 6.3); ctx.fill(); ctx.fillRect(-s * 0.06, -s * 0.4, s * 0.07, s * 0.7); ctx.beginPath(); ctx.moveTo(-s * 0.06, -s * 0.4); ctx.lineTo(s * 0.3, -s * 0.28); ctx.lineTo(s * 0.3, -s * 0.12); ctx.lineTo(-s * 0.06, -s * 0.24); ctx.fill() }
+  else if (kind === 'heart') { ctx.beginPath(); ctx.moveTo(0, s * 0.38); ctx.bezierCurveTo(-s * 0.6, -s * 0.02, -s * 0.3, -s * 0.5, 0, -s * 0.2); ctx.bezierCurveTo(s * 0.3, -s * 0.5, s * 0.6, -s * 0.02, 0, s * 0.38); ctx.fill() }
+  else if (kind === 'people') { for (const [x, r] of [[-s * 0.2, 0.17], [s * 0.2, 0.17]]) { ctx.beginPath(); ctx.arc(x, -s * 0.18, s * r, 0, 6.3); ctx.fill(); ctx.beginPath(); ctx.arc(x, s * 0.4, s * 0.27, Math.PI, 0); ctx.fill() } }
+  else if (kind === 'star') { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? s * 0.2 : s * 0.46; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) } ctx.closePath(); ctx.fill() }
+  else { rr(-s * 0.42, -s * 0.34, s * 0.84, s * 0.76, s * 0.08); ctx.fill(); ctx.fillStyle = bg; ctx.fillRect(-s * 0.36, -s * 0.16, s * 0.72, s * 0.52); ctx.fillStyle = colour; ctx.fillRect(-s * 0.26, -s * 0.44, s * 0.07, s * 0.2); ctx.fillRect(s * 0.19, -s * 0.44, s * 0.07, s * 0.2) }
+  ctx.restore()
+}
+
+// * One story slide as a 1080x1920 picture: flat colour, big type, a flat drawing.
+export function drawSlideImage(content, colour, label) {
+  const w = 1080, h = 1920, pad = 90
+  const canvas = newCanvas(w, h), ctx = canvas.getContext('2d')
+  ctx.fillStyle = colour.bg; ctx.fillRect(0, 0, w, h)
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = colour.fg
+  drawFlatArt(ctx, content.art, w - pad - 150, 250, 300, colour.fg, colour.bg)
+  ctx.font = "600 46px 'DM Mono', ui-monospace, monospace"
+  ctx.fillText(String(content.kicker).toUpperCase(), pad, 560)
+  let y = 780
+  if (content.big !== undefined) {
+    const bigText = content.bigIsNumber ? (Number.isInteger(content.big) ? content.big.toLocaleString('en-GB') : String(content.big)) : String(content.big)
+    let size = content.bigIsNumber ? 360 : 150
+    do { ctx.font = `800 ${size}px 'Syne', 'DM Sans', system-ui, sans-serif`; size -= 8 } while (size > 60 && ctx.measureText(bigText).width > w - pad * 2)
+    ctx.fillText(bigText, pad, y)
+    y += 120
+    if (content.suffix) { ctx.font = "700 84px 'Syne', 'DM Sans', system-ui, sans-serif"; ctx.fillText(fit(ctx, content.suffix, w - pad * 2), pad, y); y += 110 }
+  }
+  ctx.font = "600 62px 'DM Sans', system-ui, sans-serif"
+  for (const line of content.lines) { ctx.fillText(fit(ctx, line, w - pad * 2), pad, y); y += 96 }
+  ctx.font = "500 38px 'DM Mono', ui-monospace, monospace"; ctx.fillStyle = colour.fg + 'cc'
+  ctx.fillText(`settracker · ${label}`, pad, h - 110)
+  return canvas
+}

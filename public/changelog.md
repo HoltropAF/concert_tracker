@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.59 — 15 December 2026
+- Play your Year in review as a story: full-screen slides in bright, plain colours with flat drawings, a progress bar, and Back, Next and Share buttons (or swipe, or the arrow keys).
+- Pick any year or All time on the Year tab. The slides now cover your show count, top artists, most-seen act, top venues, cities, countries and kilometres between venues, songs you heard again and again, who you went out with, your average and best ratings, your busiest month and longest run of months, your first and last show, and what you spent on tickets when you saved prices. Slides with nothing to say are skipped.
+- Share any slide as a picture made on your device. Numbers count up, and with Reduce Motion they just appear.
+
+
 ## 1.1.58 — 15 December 2026
 - Collect 104 badges, up from 28, in twelve categories: Shows, Festivals, Artists, Venues & cities, Travel, Songs & setlists, Ratings & notes, Friends, Streaks & dates, Collector, Seasonal and Secret. Many have five levels (bronze, silver, gold, platinum, diamond).
 - Earn XP from every level you reach, rise through levels with titles from Newcomer to Living legend, and see how far you are from the next one.

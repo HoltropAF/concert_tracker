@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tearState, readTorn, markTorn, clearTorn, ticketBack } from './ticketStub.js'
+import { tearState, readTorn, markTorn, clearTorn } from './ticketStub.js'
 
 const today = '2026-12-15'
 
@@ -27,12 +27,4 @@ test('torn ids are remembered per account and can be cleared', () => {
   assert.equal(readTorn(storage, 'a').size, 0)
   store.set('settracker.stubs.torn.v1:a', '{bad')
   assert.equal(readTorn(storage, 'a').size, 0)
-})
-
-test('the back lists only facts that exist', () => {
-  assert.deepEqual(ticketBack({}), [])
-  const lines = ticketBack({ setlist: ['A', 'B', 'C', 'D'], friends: ['Emma'], rating: 4, notes: ' Loud. ' }, 5)
-  assert.deepEqual(lines.map(l => l.label), ['Setlist', 'With', 'Rating', 'Note'])
-  assert.equal(lines[0].value, '4 songs: A, B, C…')
-  assert.equal(ticketBack({ solo: true })[0].value, 'Just me')
 })

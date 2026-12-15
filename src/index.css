@@ -179,3 +179,21 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
   max-width: 100%;
   font-size: 1rem !important;
 }
+
+/* Date and rating share a row while the stars fit. The date field gives way first,
+   then the rating moves below it. In rem, so enlarged text counts too. */
+.date-rating-box { container-type: inline-size; margin-bottom: 10px; }
+.date-rating { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+@container (max-width: 18.6rem) {
+  .date-rating { grid-template-columns: minmax(0, 1fr) max-content; }
+}
+
+@container (max-width: 16.8rem) {
+  .date-rating { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Ten stars are wider, so they need their own line on any phone. */
+@container (max-width: 22.4rem) {
+  .date-rating.ten-stars { grid-template-columns: minmax(0, 1fr); }
+}

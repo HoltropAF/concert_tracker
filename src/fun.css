@@ -106,3 +106,15 @@ html[data-motion="reduced"] .ticket-card { transition: none; }
 .review-pop { animation: reviewPop 0.45s cubic-bezier(.34,1.56,.64,1) both; }
 html[data-motion="reduced"] .review-slide, html[data-motion="reduced"] .review-row, html[data-motion="reduced"] .review-pop { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .review-slide, .review-row, .review-pop { animation: none; } }
+
+/* Mood colours: two soft stage-light beams from the top of a show page. */
+.mood-glow {
+  position: fixed; top: 0; left: 0; right: 0; height: 280px; z-index: 5; pointer-events: none; opacity: 0.32;
+  background:
+    radial-gradient(ellipse 55% 100% at 18% 0%, color-mix(in srgb, var(--mood) 70%, transparent), transparent 72%),
+    radial-gradient(ellipse 55% 100% at 82% 0%, color-mix(in srgb, var(--mood) 55%, transparent), transparent 72%);
+}
+@keyframes moodSway { 0%, 100% { transform: translateX(-8px); } 50% { transform: translateX(8px); } }
+.mood-sway { animation: moodSway 9s ease-in-out infinite; }
+html[data-motion="reduced"] .mood-sway { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .mood-sway { animation: none; } }

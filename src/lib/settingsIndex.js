@@ -13,6 +13,7 @@ export const SETTINGS_INDEX = [
   { label: 'Birthday', page: 'account', words: 'profile date of birth party hat surprise' },
   { label: 'Fun & motion', page: 'appearance', section: 'g-fun', words: 'animations haptics vibration celebrations confetti seasonal snow reduce motion effects easter' },
   { label: 'Animations', page: 'appearance', section: 'g-fun', words: 'reduce motion movement effects' },
+  { label: 'Mood colours', page: 'appearance', section: 'g-fun', words: 'glow stage light cover photo gradient colour theme' },
   { label: 'Haptics', page: 'appearance', section: 'g-fun', words: 'vibration vibrate buzz' },
   { label: 'Celebrations', page: 'appearance', section: 'g-fun', words: 'confetti milestones' },
   { label: 'Seasonal touches', page: 'appearance', section: 'g-fun', words: 'snow december winter halloween easter valentine fireworks new year summer festival kings day sinterklaas' },

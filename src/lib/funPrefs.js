@@ -11,9 +11,10 @@ export const FUN_DEFAULTS = Object.freeze({
   haptics: true,
   celebrations: true,
   seasonal: true,
+  mood: true, // stage-light glow from the cover photo's colour (static, not motion)
   afterglow: false, // easter egg: secret accent colour unlocked
 })
-export const FUN_TOGGLES = ['animations', 'haptics', 'celebrations', 'seasonal']
+export const FUN_TOGGLES = ['animations', 'haptics', 'celebrations', 'seasonal', 'mood']
 
 // * Pure: merges whatever was stored over the defaults, ignoring anything malformed.
 export function parseFunPrefs(raw) {
@@ -31,6 +32,7 @@ export function parseFunPrefs(raw) {
 // * Pure: can this kind of effect play right now? `animations` is the in-app Reduce
 // * Motion switch (off = reduced). Haptics, confetti and snow all need motion allowed.
 export function effectAllowed(kind, prefs, systemReduced) {
+  if (kind === 'mood') return prefs.mood === true // a still colour wash: fine with Reduce Motion
   if (systemReduced || !prefs.animations) return false
   if (kind === 'animations') return true
   return prefs[kind] === true

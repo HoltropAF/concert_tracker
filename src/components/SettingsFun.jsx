@@ -8,6 +8,7 @@ const ROWS = {
   animations: { label: 'Animations', sub: 'Slides, fades and pops. Turn off for a calm, still app.' },
   haptics: { label: 'Haptics', sub: 'A short buzz on ticks, saves, deletes and rating stars (where the phone allows it).' },
   celebrations: { label: 'Celebrations', sub: 'Confetti and friendly messages for milestones.' },
+  mood: { label: 'Mood colours', sub: 'A soft stage-light glow on a show page, taken from the colours of its cover photo. It stays still with Reduce Motion.' },
   seasonal: { label: 'Seasonal touches', sub: 'Small touches through the year: snow in winter, fireworks on New Year, hearts, a bat, an egg, wristbands, and a birthday surprise.' },
 }
 

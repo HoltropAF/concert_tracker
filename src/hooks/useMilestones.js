@@ -3,9 +3,7 @@ import { reachedMilestones, planCelebration, readCelebrated, writeCelebrated, mi
 import { canPlay, getFunPrefs, buzz } from '../lib/funPrefs'
 import { fun, emitFun } from '../lib/funBus'
 import { CELEBRATION_LINES } from '../lib/funCopy'
-
-export const localDay = (date = new Date()) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+import { localDay } from '../lib/showDay'
 
 // * Confetti for milestones (1st, 10th, 25th, 50th, 100th show, every 50th after, first
 // * festival, first perfect rating). Each fires once per account on this device. Only

@@ -100,12 +100,13 @@ export default function FunLayer() {
       s.confetti = s.confetti.concat(makeConfetti(Math.min(count, 120), s.size.w, s.size.h)).slice(-160)
       ensureLoop()
     })
+    const addHearts = () => { s.hearts = s.hearts.concat(makeHearts(14, s.size.w, s.size.h)).slice(-40); ensureLoop() }
     const seasonal = fn => detail => { if (canPlay('seasonal')) fn(detail) }
     const offSeasonal = [
       onFun('wristbands', seasonal(() => { s.confetti = s.confetti.concat(makeWristbands(60, s.size.w, s.size.h)).slice(-160); ensureLoop() })),
       onFun('fireworks', seasonal(() => { s.sparks = s.sparks.concat(makeFireworks(s.size.w, s.size.h)); ensureLoop() })),
-      onFun('hearts', seasonal(() => { s.hearts = s.hearts.concat(makeHearts(14, s.size.w, s.size.h)).slice(-40); ensureLoop() })),
-      onFun('rate', seasonal(({ n, max } = {}) => { if (n === max && seasonIsOn('valentine')) { s.hearts = s.hearts.concat(makeHearts(14, s.size.w, s.size.h)).slice(-40); ensureLoop() } })),
+      onFun('hearts', seasonal(addHearts)),
+      onFun('rate', seasonal(({ n, max } = {}) => { if (n === max && seasonIsOn('valentine')) addHearts() })),
       onFun('bat', seasonal(() => { if (!s.bat) { s.bat = makeBat(s.size.w, s.size.h); ensureLoop() } })),
     ]
     // Halloween: now and then a bat flies across, only while the tab is visible.

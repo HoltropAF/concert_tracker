@@ -15,20 +15,6 @@ export function newCanvas(w, h) {
 }
 
 
-export async function shareCanvas(canvas, filename, title = 'My year in shows') {
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
-  if (!blob) return 'failed'
-  const file = new File([blob], filename, { type: 'image/png' })
-  try {
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title }); return 'shared' }
-  } catch (err) { if (err?.name === 'AbortError') return 'cancelled' }
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a'); a.href = url; a.download = filename
-  document.body.appendChild(a); a.click(); a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 2000)
-  return 'downloaded'
-}
-
 export const TIER_COLOURS = { bronze: '#c98a4b', silver: '#b8bec9', gold: '#f2c14e', platinum: '#8fd3c8', diamond: '#8ab4f8' }
 
 // * A plain, warm card for one earned badge, to share or keep. Drawn on this device.
@@ -97,11 +83,12 @@ export function drawSlideImage(content, colour, label) {
   return canvas
 }
 
-// * Share several pictures together (for example a two-picture collage), or download them.
-export async function shareCanvases(canvases, baseName, title) {
+// * Hands pictures to the phone's share sheet, or downloads them. Returns 'shared', 'downloaded',
+// * 'cancelled' or 'failed'.
+async function shareBlobs(canvases, names, title) {
   const blobs = await Promise.all(canvases.map(c => new Promise(resolve => c.toBlob(resolve, 'image/png'))))
   if (blobs.some(b => !b)) return 'failed'
-  const files = blobs.map((b, i) => new File([b], canvases.length > 1 ? `${baseName}-${i + 1}.png` : `${baseName}.png`, { type: 'image/png' }))
+  const files = blobs.map((b, i) => new File([b], names[i], { type: 'image/png' }))
   try {
     if (navigator.canShare?.({ files })) { await navigator.share({ files, title }); return 'shared' }
   } catch (err) { if (err?.name === 'AbortError') return 'cancelled' }
@@ -113,3 +100,6 @@ export async function shareCanvases(canvases, baseName, title) {
   })
   return 'downloaded'
 }
+
+export const shareCanvas = (canvas, filename, title = 'My year in shows') => shareBlobs([canvas], [filename], title)
+export const shareCanvases = (canvases, baseName, title) => shareBlobs(canvases, canvases.map((_, i) => canvases.length > 1 ? `${baseName}-${i + 1}.png` : `${baseName}.png`), title)

@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { evaluateBadges, describeKey } from '../lib/badges'
 import { planCelebration, readCelebrated, writeCelebrated, BADGES_CELEBRATED_KEY } from '../lib/milestones'
-import { localDay } from './useMilestones'
+import { localDay } from '../lib/showDay'
 import { canPlay, getFunPrefs, buzz } from '../lib/funPrefs'
 import { useFunPrefs } from './useFunPrefs'
 import { fun, emitFun } from '../lib/funBus'

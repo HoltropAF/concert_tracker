@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { tearState, readTorn, markTorn } from '../lib/ticketStub'
 import { canPlay, buzz } from '../lib/funPrefs'
-import { localDay } from '../hooks/useMilestones'
+import { localDay } from '../lib/showDay'
 
 // * A concert drawn as a ticket. It is only a picture: nothing on it can be tapped or
 // * turned over, and screen readers skip it because the same facts are on the page.

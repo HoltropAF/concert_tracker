@@ -11218,14 +11218,11 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const todayDate = localDay(today)
   const isPastDate = (dateStr) => dateStr < todayDate
 
-  // * There is no router. `view` is the current tab; the four "shows-like" tabs are
-  // * grouped so switching away and back restores the last one via `showsTab`.
-  const showsGroup = ['home', 'artists', 'songs', 'venues']
+  // * There is no router. `view` is the current tab.
   const [view, setView] = useState(settings.defaultTab || 'home')
   const [youPage, setYouPage] = useState('account')
   const [libraryLast, setLibraryLast] = useState('artists')
   const [seasonsOpen, setSeasonsOpen] = useState(false)
-  const [showsTab, setShowsTab] = useState(showsGroup.includes(settings.defaultTab) ? settings.defaultTab : 'home')
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [onboardingStep, setOnboardingStep] = useState(0)
   // * Settings arrive from cache or the DB, so wait for them to actually land
@@ -11410,7 +11407,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     if (toastTimer.current) clearTimeout(toastTimer.current)
   }, [])
 
-  useEffect(() => { if (showsGroup.includes(view)) setShowsTab(view); }, [view])
   useEffect(() => { setSortOrder(settings.defaultSort || 'newest'); }, [settings.defaultSort])
   useEffect(() => { setCompact(!!settings.compactView); }, [settings.compactView])
 

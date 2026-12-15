@@ -7,4 +7,4 @@ export const onFun = (type, fn) => {
   return () => handlers.get(type)?.delete(fn)
 }
 export const emitFun = (type, detail) => handlers.get(type)?.forEach(fn => fn(detail))
-export const fun = { confetti: detail => emitFun('confetti', detail), logo: () => emitFun('logo') }
+export const fun = { confetti: detail => emitFun('confetti', detail) }

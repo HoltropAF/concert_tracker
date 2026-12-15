@@ -4,7 +4,7 @@ import YearArt from './YearArt'
 import { reviewFor, reviewYears, reviewSlides, slideContent, colourFor } from '../lib/yearReview'
 import { drawSlideImage, shareCanvas } from '../lib/shareImage'
 import { canPlay } from '../lib/funPrefs'
-import { localDay } from '../hooks/useMilestones'
+import { localDay } from '../lib/showDay'
 
 const fmt = v => typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString('en-GB') : String(v)) : v
 

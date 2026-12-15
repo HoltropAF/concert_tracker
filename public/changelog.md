@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.57 — 15 December 2026
+- Stop the ticket on a show page from turning over when you tap it. It is now just a picture of the ticket, and nothing on it reacts to taps.
+- Watch the stub tear off once the first time you open a show you attended in the last week. With Reduce Motion it does not tear.
+
+
 ## 1.1.56 — 15 December 2026
 - Get a new bottom bar with icons only: Shows, Library, a round music-note button in the middle that adds a show, Stats and You. Press and hold an icon to see its name.
 - Find Artists, Songs, Venues and Friends in one Library, as four segments.

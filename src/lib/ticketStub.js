@@ -22,16 +22,3 @@ export function markTorn(storage, scope, id) {
   try { storage?.setItem(`${TORN_KEY}:${scope || 'guest'}`, JSON.stringify([...set].slice(-500))) } catch { /* private mode */ }
 }
 export function clearTorn(storage, scope) { try { storage?.removeItem(`${TORN_KEY}:${scope || 'guest'}`) } catch { /* private mode */ } }
-
-// * What the back of the ticket says: a few plain facts, only those that exist.
-export function ticketBack(concert, ratingMax = 5) {
-  const lines = []
-  const songs = Array.isArray(concert?.setlist) ? concert.setlist.map(s => typeof s === 'string' ? s : s?.name).filter(Boolean) : []
-  if (songs.length) lines.push({ label: 'Setlist', value: `${songs.length} song${songs.length === 1 ? '' : 's'}: ${songs.slice(0, 3).join(', ')}${songs.length > 3 ? '…' : ''}` })
-  const friends = Array.isArray(concert?.friends) ? concert.friends.filter(Boolean) : []
-  if (friends.length) lines.push({ label: 'With', value: friends.join(', ') })
-  else if (concert?.solo) lines.push({ label: 'With', value: 'Just me' })
-  if (Number(concert?.rating) > 0) lines.push({ label: 'Rating', value: `${concert.rating} / ${ratingMax}` })
-  if (typeof concert?.notes === 'string' && concert.notes.trim()) lines.push({ label: 'Note', value: concert.notes.trim().slice(0, 120) })
-  return lines
-}

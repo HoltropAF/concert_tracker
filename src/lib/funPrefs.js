@@ -13,6 +13,8 @@ export const FUN_DEFAULTS = Object.freeze({
   seasonal: true,
   mood: true, // stage-light glow from the cover photo's colour (static, not motion)
   afterglow: false, // easter egg: secret accent colour unlocked
+  // Which easter eggs this device has found (they unlock secret badges).
+  eggVersion: false, eggKonami: false, eggLogo: false, eggEaster: false,
 })
 export const FUN_TOGGLES = ['animations', 'haptics', 'celebrations', 'seasonal', 'mood']
 

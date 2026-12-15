@@ -14,7 +14,7 @@ export function EasterEgg() {
   const tap = () => {
     if (found) { emitFun('toast', { message: SEASON_LINES.eggAgain }); return }
     markSeen(globalThis.localStorage, 'device', onceKey('egg'))
-    setFound(true); setFunPref('afterglow', true)
+    setFound(true); setFunPref('afterglow', true); setFunPref('eggEaster', true)
     fun.confetti({ count: 90 }); buzz('celebrate')
     emitFun('toast', { message: SEASON_LINES.egg })
   }

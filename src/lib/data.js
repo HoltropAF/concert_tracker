@@ -148,6 +148,8 @@ export const SAMPLE_SETTINGS = {
 export const DEFAULT_SETTINGS = {
   // Optional birthday { month, day, year? } for the birthday surprise; null = not set.
   birthday: null,
+  // Up to three badge ids pinned to the showcase on the Badges tab.
+  badgeShowcase: [],
   topArtistsRows: 6,
   topFriendsRows: 8,
   topVenuesRows: 5,

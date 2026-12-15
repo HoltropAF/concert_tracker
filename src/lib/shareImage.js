@@ -71,3 +71,30 @@ export async function shareCanvas(canvas, filename, title = 'My year in shows') 
   setTimeout(() => URL.revokeObjectURL(url), 2000)
   return 'downloaded'
 }
+
+export const TIER_COLOURS = { bronze: '#c98a4b', silver: '#b8bec9', gold: '#f2c14e', platinum: '#8fd3c8', diamond: '#8ab4f8' }
+
+// * A plain, warm card for one earned badge, to share or keep. Drawn on this device.
+export function drawBadgeImage(badge, accent = '#a78bfa') {
+  const w = 1080, h = 1080
+  const canvas = newCanvas(w, h), ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#1d1b26'; ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = accent; ctx.fillRect(0, 0, w, 24)
+  const ring = TIER_COLOURS[badge.tier] || accent
+  ctx.beginPath(); ctx.arc(w / 2, 400, 230, 0, 6.2832)
+  ctx.fillStyle = '#2a2736'; ctx.fill(); ctx.lineWidth = 22; ctx.strokeStyle = ring; ctx.stroke()
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.font = "200px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif"
+  ctx.fillStyle = '#fff'; ctx.fillText(badge.icon, w / 2, 410)
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = '#f4f1ff'; ctx.font = "800 84px 'Syne', 'DM Sans', system-ui, sans-serif"
+  ctx.fillText(fit(ctx, badge.name, w - 140), w / 2, 780)
+  ctx.fillStyle = ring; ctx.font = "600 44px 'DM Mono', ui-monospace, monospace"
+  const label = badge.tier && badge.tier !== 'earned' ? `${badge.tier[0].toUpperCase()}${badge.tier.slice(1)} · ${badge.rarityLabel}` : `Earned · ${badge.rarityLabel}`
+  ctx.fillText(label, w / 2, 850)
+  ctx.fillStyle = '#b9b6cf'; ctx.font = "400 38px 'DM Sans', system-ui, sans-serif"
+  ctx.fillText(fit(ctx, `For ${badge.hint.replace(/\s*\([^)]*\)\s*$/, '')}`, w - 140), w / 2, 915)
+  ctx.fillStyle = '#7f7c99'; ctx.font = "400 30px 'DM Mono', ui-monospace, monospace"
+  ctx.fillText('settracker', w / 2, 1015)
+  return canvas
+}

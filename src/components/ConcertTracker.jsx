@@ -376,7 +376,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.57'
+const APP_VERSION = '1.1.58'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -9584,6 +9584,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   // * Easter egg: seven quick taps on the version line unlock a secret colour.
   const onVersionTap = () => {
     if (!versionTap()) return;
+    setFunPref('eggVersion', true);
     if (funPrefs.afterglow) { onNotify(EGG_LINES.afterglowAgain); return; }
     setFunPref('afterglow', true);
     fun.confetti({ count: 80 }); buzz('celebrate');
@@ -11473,7 +11474,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </SettingsSection>
       </>}
 
-      {activeSettingsPage === 'badges' && (badges ? <BadgesView badges={badges} embedded /> : null)}
+      {activeSettingsPage === 'badges' && (badges ? <BadgesView badges={badges} embedded showcase={settings.badgeShowcase} onPin={ids => onUpdate('badgeShowcase', ids)} onNotify={onNotify} /> : null)}
 
       {activeSettingsPage === 'account' && <>
         <SettingsSection title="Profile" icon="person">
@@ -11860,7 +11861,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // * rating): see hooks/useMilestones. Fires once per account on this device.
   useMilestones({ concerts, scope: userEmail || 'guest', ratingMax: settings.ratingSystem || 5, ready: settingsLoaded })
   // * Badges: derived from the shows (lib/badges); only "already celebrated" keys are stored.
-  const badges = useBadges({ concerts, scope: userEmail || 'guest', ratingMax: settings.ratingSystem || 5, ready: settingsLoaded })
+  const badges = useBadges({ concerts, scope: userEmail || 'guest', ratingMax: settings.ratingSystem || 5, ready: settingsLoaded, settings })
   // * Seasonal touches (tint, party hat, greetings, festival wristbands); see hooks/useSeasonal.
   useSeasonal({ concerts, birthday: settings.birthday, scope: userEmail || 'guest', ready: settingsLoaded })
   // * `selected` is the concert whose ConcertDetail is open, and doubles as the

@@ -121,6 +121,7 @@ export default function FunLayer() {
     const onKey = e => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return
       if (feed(e.key)) {
+        setFunPref('eggKonami', true)
         emitFun('toast', { message: EGG_LINES.konami })
         emitFun('confetti', { count: 110 })
         buzz('celebrate')
@@ -138,7 +139,7 @@ export default function FunLayer() {
         logo.classList.remove('fun-wiggle'); void logo.offsetWidth; logo.classList.add('fun-wiggle')
       }
       taps += 1
-      if (taps === 5) emitFun('toast', { message: EGG_LINES.logo })
+      if (taps === 5) { setFunPref('eggLogo', true); emitFun('toast', { message: EGG_LINES.logo }) }
     }
     document.addEventListener('click', onClick)
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.58 — 15 December 2026
+- Collect 104 badges, up from 28, in twelve categories: Shows, Festivals, Artists, Venues & cities, Travel, Songs & setlists, Ratings & notes, Friends, Streaks & dates, Collector, Seasonal and Secret. Many have five levels (bronze, silver, gold, platinum, diamond).
+- Earn XP from every level you reach, rise through levels with titles from Newcomer to Living legend, and see how far you are from the next one.
+- Pin up to three favourite badges to a showcase, see the badges closest to unlocking, and search or filter badges by category, earned or locked.
+- Open any badge to see its levels and share it as a picture. Secret badges stay hidden as "???" until you unlock them.
+- Badges now follow your colours and sit in the same plain cards as the rest of the app.
+
+
 ## 1.1.57 — 15 December 2026
 - Stop the ticket on a show page from turning over when you tap it. It is now just a picture of the ticket, and nothing on it reacts to taps.
 - Watch the stub tear off once the first time you open a show you attended in the last week. With Reduce Motion it does not tear.

@@ -139,3 +139,20 @@ export function drawSlideImage(content, colour, label) {
   ctx.fillText(`settracker · ${label}`, pad, h - 110)
   return canvas
 }
+
+// * Share several pictures together (for example a two-picture collage), or download them.
+export async function shareCanvases(canvases, baseName, title) {
+  const blobs = await Promise.all(canvases.map(c => new Promise(resolve => c.toBlob(resolve, 'image/png'))))
+  if (blobs.some(b => !b)) return 'failed'
+  const files = blobs.map((b, i) => new File([b], canvases.length > 1 ? `${baseName}-${i + 1}.png` : `${baseName}.png`, { type: 'image/png' }))
+  try {
+    if (navigator.canShare?.({ files })) { await navigator.share({ files, title }); return 'shared' }
+  } catch (err) { if (err?.name === 'AbortError') return 'cancelled' }
+  files.forEach((file, i) => {
+    const url = URL.createObjectURL(file)
+    const a = document.createElement('a'); a.href = url; a.download = file.name
+    document.body.appendChild(a); a.click(); a.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 2000 + i * 500)
+  })
+  return 'downloaded'
+}

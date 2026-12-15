@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.61 — 15 December 2026
+- Share a show as a collage that always fits: a long setlist gets smaller text and more columns, and if it is still too long it is split over two pictures that are shared together.
+- Choose a square or a story format, and see a preview of every picture before you share anything.
+
+
 ## 1.1.60 — 15 December 2026
 - See which seasonal touches are on now and which come next: open Seasons from You > Look > Fun & motion, or tap the season in the strip under the title. Each season shows its dates, whether it is active now, when it starts next, its own switch and a Preview button, with one switch for all of them.
 - Preview a season for a few seconds to see what it does. Previews are off while Reduce Motion is on.

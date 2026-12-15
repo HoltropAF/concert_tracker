@@ -12,7 +12,11 @@ export function attendedShows(concerts, today) {
   const out = []
   for (const c of Array.isArray(concerts) ? concerts : []) {
     if (!c || c.wishlist || !validDate(c.date) || c.date.slice(0, 10) >= today) continue
+    if (c.cancelled === true || c.status === 'cancelled') continue // cancelled shows were never attended
     if (c.id != null) { if (seen.has(c.id)) continue; seen.add(c.id) }
+    // The same artist, day and venue entered twice is one show.
+    const twin = [c.artist, c.date.slice(0, 10), c.venue].map(v => String(v || '').trim().toLowerCase()).join('|')
+    if (c.artist && c.venue) { if (seen.has(twin)) continue; seen.add(twin) }
     out.push(c)
   }
   return out
@@ -56,17 +60,26 @@ export function planCelebration(reached, celebrated) {
 }
 
 export const CELEBRATED_KEY = 'settracker.celebrated.v1'
-export const celebratedKey = scope => `${CELEBRATED_KEY}:${scope || 'guest'}`
+export const BADGES_CELEBRATED_KEY = 'settracker.badges.celebrated.v1'
+export const celebratedKey = (scope, base = CELEBRATED_KEY) => `${base}:${scope || 'guest'}`
 
-export function readCelebrated(storage, scope) {
+// * "Delete all data" and leaving guest mode start a fresh log, so the first show
+// * should be able to celebrate again.
+export function clearCelebrated(storage, scope) {
+  for (const base of [CELEBRATED_KEY, BADGES_CELEBRATED_KEY]) {
+    try { storage?.removeItem(celebratedKey(scope, base)) } catch { /* private mode */ }
+  }
+}
+
+export function readCelebrated(storage, scope, base = CELEBRATED_KEY) {
   try {
-    const raw = storage?.getItem(celebratedKey(scope))
+    const raw = storage?.getItem(celebratedKey(scope, base))
     if (raw == null) return null
     const list = JSON.parse(raw)
     return Array.isArray(list) ? new Set(list.filter(x => typeof x === 'string')) : null
   } catch { return null }
 }
 
-export function writeCelebrated(storage, scope, set) {
-  try { storage?.setItem(celebratedKey(scope), JSON.stringify([...set])) } catch { /* private mode */ }
+export function writeCelebrated(storage, scope, set, base = CELEBRATED_KEY) {
+  try { storage?.setItem(celebratedKey(scope, base), JSON.stringify([...set])) } catch { /* private mode */ }
 }

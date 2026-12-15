@@ -63,8 +63,11 @@ export default function FunLayer() {
       else { s.flakes = []; if (s.raf) { cancelAnimationFrame(s.raf); s.raf = 0 } clear() }
     }
 
+    let lastBurst = 0
     const offConfetti = onFun('confetti', ({ count = 70 } = {}) => {
       if (!canPlay('celebrations')) return
+      if (performance.now() - lastBurst < 1200) return // a milestone and a badge together share one burst
+      lastBurst = performance.now()
       s.confetti = s.confetti.concat(makeConfetti(Math.min(count, 120), s.size.w, s.size.h)).slice(-160)
       ensureLoop()
     })

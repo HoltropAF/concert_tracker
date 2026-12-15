@@ -8,6 +8,7 @@ export const SETTINGS_INDEX = [
   { label: 'Setlist', page: 'logging', section: 'p-setlist', words: 'songs setlist.fm encore' },
   { label: 'Categories and tags', page: 'logging', words: 'genre language venue size tags lists' },
   { label: 'Theme & colors', page: 'appearance', section: 'p-colors', words: 'dark light mode accent colour color theme violet rose amber sky afterglow' },
+  { label: 'Badges', page: 'badges', words: 'achievements medals progress milestones earned' },
   { label: 'Fun & motion', page: 'appearance', section: 'g-fun', words: 'animations haptics vibration celebrations confetti seasonal snow reduce motion effects easter' },
   { label: 'Animations', page: 'appearance', section: 'g-fun', words: 'reduce motion movement effects' },
   { label: 'Haptics', page: 'appearance', section: 'g-fun', words: 'vibration vibrate buzz' },

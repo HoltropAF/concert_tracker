@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import { offlinePhotoCache } from './lib/photos'
 import './index.css'
+import './fun.css'
 
 // * Outermost safety net: catches any crash in App() itself — including hooks that
 // * throw before AppErrorBoundary inside App has a chance to render.

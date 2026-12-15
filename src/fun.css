@@ -1,0 +1,61 @@
+/* Flair: every effect here is switched off by html[data-motion="reduced"], which
+   src/lib/funPrefs.js sets from prefers-reduced-motion and the in-app Animations switch. */
+
+@keyframes toastSlideUp {
+  from { transform: translateX(-50%) translateY(100%); opacity: 0; }
+  to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+.toast-slide-up { animation: toastSlideUp 0.32s cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes rowShrink {
+  from { max-height: var(--row-h, 120px); opacity: 1; transform: scale(1); }
+  to { max-height: 0; opacity: 0; transform: scale(0.96); margin-bottom: 0; }
+}
+.row-leave { animation: rowShrink 0.24s ease-in forwards; overflow: hidden; }
+
+@keyframes starPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+.star-pop { animation: starPop 0.26s ease-out; }
+
+@keyframes funWiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-3deg); }
+  75% { transform: rotate(3deg); }
+}
+.fun-wiggle { animation: funWiggle 0.4s ease-in-out; }
+
+@keyframes badgePop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.badge-pop { animation: badgePop 0.5s cubic-bezier(.34,1.56,.64,1) both; }
+
+html[data-motion="reduced"] .toast-slide-up,
+html[data-motion="reduced"] .row-leave,
+html[data-motion="reduced"] .star-pop,
+html[data-motion="reduced"] .fun-wiggle,
+html[data-motion="reduced"] .badge-pop { animation: none !important; }
+html[data-motion="reduced"] .toast-slide-up { transform: translateX(-50%); }
+html[data-motion="reduced"] .row-leave { display: none; }
+html[data-motion="reduced"] .skeleton,
+html[data-motion="reduced"] .nav-loading-bar,
+html[data-motion="reduced"] .slide-in-detail,
+html[data-motion="reduced"] .slide-out-detail,
+html[data-motion="reduced"] .tab-fade-in,
+html[data-motion="reduced"] .stagger-list > *,
+html[data-motion="reduced"] .toast-bounce-in { animation: none !important; }
+html[data-motion="reduced"] .toast-bounce-in { transform: translateX(-50%); }
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after { scroll-behavior: auto !important; transition: none !important; }
+html[data-motion="reduced"] button:active { transform: none; }
+html[data-motion="reduced"] .nav-loading-bar { width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-slide-up, .star-pop, .fun-wiggle, .badge-pop { animation: none !important; }
+  .toast-slide-up { transform: translateX(-50%); }
+}

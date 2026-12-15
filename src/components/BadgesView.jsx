@@ -42,14 +42,14 @@ function Tile({ badge, pop }) {
 }
 
 // * The full list, grouped. Locked badges are silhouettes with a hint on how to earn them.
-export default function BadgesView({ badges, onBack }) {
+export default function BadgesView({ badges, onBack, embedded = false }) {
   const heading = useRef(null)
   const [fresh] = useState(() => new Set(freshBadgeKeys))
   useEffect(() => { freshBadgeKeys.clear(); heading.current?.focus({ preventScroll: true }) }, [])
   const justUnlocked = badge => [...fresh].some(k => k.startsWith(`${badge.id}:`))
   return (
     <div style={{ padding: '4px 0 40px' }}>
-      <button type="button" onClick={onBack} style={{ minHeight: 44, background: 'none', border: 0, padding: '0 8px 0 0', color: 'var(--accent)', fontSize: 13, cursor: 'pointer' }}><span aria-hidden="true">←</span> Back to Stats</button>
+      {!embedded && <button type="button" onClick={onBack} style={{ minHeight: 44, background: 'none', border: 0, padding: '0 8px 0 0', color: 'var(--accent)', fontSize: 13, cursor: 'pointer' }}><span aria-hidden="true">←</span> Back to Stats</button>}
       <h2 ref={heading} tabIndex={-1} style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>Badges</h2>
       <p role="status" style={{ margin: '0 0 8px', fontSize: 12, color: '#9491b8' }}>{badges.earned} of {badges.total} earned. Badges come from your shows; nothing is lost when you restore a backup.</p>
       <div role="progressbar" aria-label="Badges earned" aria-valuemin={0} aria-valuemax={badges.total} aria-valuenow={badges.earned} style={{ height: 6, borderRadius: 99, background: '#1f1f35', marginBottom: 16, overflow: 'hidden' }}>

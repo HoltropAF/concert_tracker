@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.56 — 15 December 2026
+- Get a new bottom bar with icons only: Shows, Library, a round music-note button in the middle that adds a show, Stats and You. Press and hold an icon to see its name.
+- Find Artists, Songs, Venues and Friends in one Library, as four segments.
+- Open Stats to see Summary, Charts and the Year in review as segments. Badges, settings, your profile and birthday, and your data now live together on one You page with tabs, and search finds any setting.
+- Start on the Shows list: a slim strip under the title shows your next show, your badge count and the season that is on, and no banners push the list down. If you had the app opening on Stats, it now opens on Shows once; you can change that in You > Look > Opening defaults.
+
+
 ## 1.1.55 — 15 December 2026
 - Watch the pins on the Venues map drop in one after another. With Reduce Motion they simply appear.
 - See how far you have travelled for music: under the map, a line shows about how many kilometres lie between your venues, show to show, in a straight line. It uses only the map positions already saved in the app, and says how many shows are left out because they have no position yet.

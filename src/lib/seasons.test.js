@@ -52,3 +52,8 @@ test('a plain range inside one year, and bad dates are never active', () => {
   assert.equal(inWindow(new Date('nope'), summer), false)
   assert.equal(inWindow('2027-07-04', summer), false)
 })
+
+import { SEASON_INFO } from './seasons.js'
+test('every season has a name and icon for the info strip', () => {
+  for (const s of SEASONS) assert.ok(SEASON_INFO[s.id]?.icon && SEASON_INFO[s.id]?.label, s.id)
+})

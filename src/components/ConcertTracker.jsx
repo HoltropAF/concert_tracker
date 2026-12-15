@@ -82,7 +82,9 @@ import { fun, onFun, emitFun } from '../lib/funBus'
 import { playful, UNDO_LINES, EGG_LINES } from '../lib/funCopy'
 import { useMilestones } from '../hooks/useMilestones'
 import { useBadges } from '../hooks/useBadges'
-import BadgesView, { BadgesCard } from './BadgesView'
+import BadgesView from './BadgesView'
+import { BottomBar, SegmentBar, YouTabs, InfoStrip, SEASON_INFO } from './AppNav'
+import { activeSeasons, readPreview } from '../lib/seasons'
 import CountdownChip from './Countdown'
 import { useSeasonal } from '../hooks/useSeasonal'
 import { EasterEgg, BirthdayField } from './SeasonalExtras'
@@ -91,7 +93,7 @@ import TicketStub from './TicketStub'
 import MoodGlow from './MoodGlow'
 import ShareCollage from './ShareCollage'
 import { travelSummary } from '../lib/travel'
-import YearReview, { YearReviewCard } from './YearReview'
+import YearReview from './YearReview'
 import { clearTorn } from '../lib/ticketStub'
 import { clearCelebrated } from '../lib/milestones'
 
@@ -374,7 +376,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.55'
+const APP_VERSION = '1.1.56'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -3915,7 +3917,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
   // directly on Summary, and Year in pixels didn't have a natural home elsewhere.
   const CHART_GROUPS = [];
 
-  useBackButton(() => setStatsTab("summary"), statsTab === "charts" || statsTab === "badges" || statsTab === "review");
+  useBackButton(() => setStatsTab("summary"), statsTab === "charts" || statsTab === "review");
   const swipeTouchStart = useRef({ x: 0, y: 0, t: 0 });
   const [selectedChart, setSelectedChart] = useRememberedState('StatsView.selectedChart',"artists");
   const [selectedSong, setSelectedSong] = useRememberedState('StatsView.selectedSong',null);
@@ -4180,8 +4182,6 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
       {statsTab === "summary" && (
         <div style={{ padding: "16px 16px 0", flex: fillHeight ? 1 : undefined, overflowY: fillHeight ? "auto" : undefined, minHeight: 0 }}>
 
-          {badges && <BadgesCard badges={badges} onOpen={() => setStatsTab("badges")} />}
-          <YearReviewCard concerts={concerts} onOpen={() => setStatsTab("review")} />
 
           {/* Year scope toggle */}
           {(() => {
@@ -4597,7 +4597,6 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
 
         </div>
       )}
-      {statsTab === "badges" && badges && <BadgesView badges={badges} onBack={() => setStatsTab("summary")} />}
       {statsTab === "review" && <YearReview concerts={concerts} settings={settings} onBack={() => setStatsTab("summary")} onNotify={onNotify} />}
       {statsTab === "friends" && <FriendsView concerts={concerts} onOpen={onOpen} settings={settings} onUpdateSetting={onUpdateSetting} onSaveConcertQuiet={onSaveConcertQuiet} onNotify={onNotify} onBackToSummary={() => setStatsTab("summary")} initialSelectedFriend={initialSelectedFriend} onInitialFriendConsumed={onInitialFriendConsumed} onRememberFriend={onRememberFriend} />}
       </>}
@@ -9519,7 +9518,7 @@ const TagManager = ({ items, onRemove, input, onInput, onAdd, placeholder }) => 
 // ! settings into `next` or they will wipe every unrelated preference.
 // * The XLSX library is imported lazily via loadXlsx() — it is large and most
 // * sessions never open import/export.
-function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveConcert, onSaveConcertQuiet = () => {}, onDeleteConcert, onSignOut, userEmail, librarySync, onNotify = () => {}, onThemePreview = () => {}, badges = null, onOpenBadges = () => {}, onOpenReview = () => {} }) {
+function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveConcert, onSaveConcertQuiet = () => {}, onDeleteConcert, onSignOut, userEmail, librarySync, onNotify = () => {}, onThemePreview = () => {}, badges = null, onOpenBadges = () => {}, onOpenReview = () => {}, page = null, onPage = null }) {
   // * While Settings is open its own update line is enough, so the floating update bar steps aside.
   useEffect(() => {
     document.body.dataset.settingsOpen = '1';
@@ -9575,7 +9574,9 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   const [local, setLocal] = useState({ ...settings });
   const [saved, setSaved] = useState(false);
   const [openSection, setOpenSection] = useState(null);
-  const [activeSettingsPage, setActiveSettingsPage] = useState(null);
+  const [pageState, setPageState] = useState('account');
+  const activeSettingsPage = page ?? pageState;
+  const setActiveSettingsPage = onPage ?? setPageState;
   const settingsHeading = useRef(null);
   const previousSettingsPage = useRef(null);
   const { prefs: funPrefs } = useFunPrefs();
@@ -9831,6 +9832,8 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
     { id: 'offline', label: 'Offline & data', description: 'Sync, saved tickets, photos and backups', icon: 'data' },
     { id: 'account', label: 'Account', description: 'Profile and sign-in details', icon: 'person' },
   ];
+  // * The You page's tabs. Profile first, like the account card in myrecipes.
+  const youTabs = [{ id: 'account', label: 'Profile' }, { id: 'logging', label: 'Shows' }, { id: 'appearance', label: 'Look' }, { id: 'connections', label: 'Links' }, { id: 'offline', label: 'Data' }, { id: 'badges', label: 'Badges' }];
   const enabledConcertSources = ['venues', 'ticketmaster', 'mojo'].filter(source => local.concertSearchSources?.[source] !== false).length;
   const closeSettingsPage = () => {
     setOpenSection(null);
@@ -9841,7 +9844,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
     setWhatsNewOpen(false);
   };
 
-  useBackButton(closeSettingsPage, activeSettingsPage !== null);
   useBackButton(() => {
     if (whatsNewOpen) closeWhatsNew();
     else if (editingInitials) setEditingInitials(false);
@@ -10535,18 +10537,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </div>
       )}
 
-      {activeSettingsPage ? (
-        <div style={{ marginBottom: 14 }}>
-          <button type="button" onClick={closeSettingsPage} style={{ minHeight: 44, background: 'none', border: 0, padding: '0 8px', color: 'var(--accent)', fontSize: 13, cursor: 'pointer' }}>
-            <span aria-hidden="true">←</span> Back to Settings
-          </button>
-          <h2 ref={settingsHeading} tabIndex={-1} style={{ margin: '0 2px 10px', color: '#e2e0ff', fontFamily: "'Syne', sans-serif", fontSize: 20 }}>
-            {settingsPages.find(page => page.id === activeSettingsPage)?.label}
-          </h2>
-
-        </div>
-      ) : (
-        <>
+      <>
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 4, padding: "0 2px" }}>
         <span onClick={onVersionTap} style={{ fontSize: 10, color: unseenReleases.length > 0 ? "var(--accent)" : "#4a4870", fontFamily: "'DM Mono', monospace", flex: 1 }}>
           {swUpdate.pending ? `Version ${APP_VERSION} · a newer one is ready` : unseenReleases.length > 0 ? `Updated to v${APP_VERSION}` : `Installed · v${APP_VERSION}`}
@@ -10571,88 +10562,13 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         {swUpdate.pending ? 'Save any open edits first; updating reloads the app.' : swUpdate.checking ? 'Checking for updates…' : ({ current: 'You’re up to date.', offline: 'You’re offline. Try again when connected.', failed: 'Check failed. Please try again.', unsupported: 'Update checks aren’t available here yet.' }[swUpdate.result] || '')}
         {!swUpdate.pending && !swUpdate.checking && swUpdate.checkedAt && <span> · Checked {new Date(swUpdate.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
       </div>
-        {badges && (
-          <button type="button" onClick={onOpenBadges} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', boxSizing: 'border-box', minHeight: 44, margin: '0 0 12px', padding: '6px 12px', background: '#111119', border: 0, borderRadius: 12, color: '#c4c2f0', fontSize: 13, cursor: 'pointer' }}>
-            <span><span aria-hidden="true">🏅 </span>Badges</span>
-            <span style={{ fontSize: 11, color: '#9491b8', fontFamily: "'DM Mono', monospace" }}>{badges.earned} of {badges.total} ›</span>
-          </button>
-        )}
         <SettingsSearch onPick={({ page, section }) => {
-          if (page === 'badges') { onOpenBadges(); return; }
           if (page === 'review') { onOpenReview(); return; }
-          previousSettingsPage.current = page;
           setOpenSection(section || null);
           setActiveSettingsPage(page);
         }} />
-        <SettingsSection title="Preferences" icon="sliders" compact>
-          <nav aria-label="Preferences">
-            {settingsPages.map(({ id, label, description, icon }, index) => (
-              <button key={id} type="button" title={description} data-settings-page={id} onClick={() => {
-                previousSettingsPage.current = id;
-                setOpenSection(null);
-                setActiveSettingsPage(id);
-              }} style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', minHeight: 40, boxSizing: 'border-box',
-                padding: '5px 2px', background: 'none', border: 0, borderBottom: index < settingsPages.length - 1 ? '1px solid #1a1a24' : 'none',
-                color: '#b6b3d7', fontSize: 13, fontFamily: "'DM Sans', sans-serif", fontWeight: 600, textAlign: 'left', cursor: 'pointer',
-              }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                  <span aria-hidden="true" style={{ width: 22, height: 22, borderRadius: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(167,139,250,0.1)', flexShrink: 0 }}>
-                    <SettingsSectionIcon id={icon} />
-                  </span>
-                  <span>{label}</span>
-                </span>
-                <span aria-hidden="true" style={{ color: 'var(--text-muted)', fontSize: 13, flexShrink: 0 }}>›</span>
-              </button>
-            ))}
-          </nav>
-        </SettingsSection>
-        {appInstall.available && <button type="button" onClick={() => appInstall.prompt?.()} style={{ minHeight: 44, padding: '6px 2px', marginTop: 6, background: 'none', border: 0, color: 'var(--accent)', fontSize: 12, cursor: 'pointer' }}>Install settracker on your device</button>}
-
-        <div>
-
-
-            <SettingsSection title="Help" icon="help" compact>
-              {[
-                { svg: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>, label: "Report a bug or suggest a feature", url: "https://github.com/HoltropAF/concert_tracker/issues/new" },
-                { svg: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>, label: "Releases and changelog", url: "https://github.com/HoltropAF/concert_tracker/releases" },
-                { svg: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>, label: "Documentation", url: "https://github.com/HoltropAF/concert_tracker/wiki" },
-              ].map(({ svg, label, url }, i, arr) => (
-                <a key={url} href={url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 40, boxSizing: "border-box", color: "#b6b3d7", fontSize: 13, fontFamily: "'DM Sans', sans-serif", fontWeight: 600, textDecoration: "none", padding: "5px 2px", borderBottom: i < arr.length - 1 ? "1px solid #1a1a24" : "none" }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                    <span style={{ width: 22, height: 22, borderRadius: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", background: "rgba(167,139,250,0.1)", flexShrink: 0 }}>
-                      <span style={{ width: 15, height: 15, display: "flex" }}>{svg}</span>
-                    </span>
-                    <span>{label}</span>
-                  </span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: 13, flexShrink: 0 }}>↗</span>
-                </a>
-              ))}
-            </SettingsSection>
-
-            {/* Social links — quiet footer credit instead of its own card */}
-            <div style={{ textAlign: "center", padding: "10px 0 4px", fontSize: 9.5, color: "#a19fbe", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
-              <div>Built by</div>
-              <div style={{ color: "#e2e0ff", fontFamily: "Georgia, serif", fontSize: "1.45rem", lineHeight: 1.15, margin: "4px 0 8px" }}>AnnuhFloor</div>
-              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 5px" }}>
-                {socialLinks.map(({ href, label }, i) => (
-                  <span key={label}>
-                    <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: "#a78bfa", textDecoration: "none" }}>{label}</a>
-                    {i < socialLinks.length - 1 && <span style={{ color: "#3a3858" }}> · </span>}
-                  </span>
-                ))}
-              </div>
-              <p style={{ margin: "9px 0 0", font: "0.83rem/1.6 Georgia, serif" }}>
-                Thanks for keeping the good nights.<br />
-                <a href="https://buymeacoffee.com/annuhfloor" target="_blank" rel="noopener noreferrer" style={{ color: "#b8a1fa", textDecoration: "none" }}>Buy me a coffee</a>
-              </p>
-              <EasterEgg />
-            </div>
-
-        </div>
-        </>
-
-      )}
+        <YouTabs tabs={youTabs} value={activeSettingsPage} onChange={id => { setOpenSection(null); setActiveSettingsPage(id); }} />
+      </>
 
       {whatsNewOpen && releases !== null && releases.length > 0 && (() => {
         const shown = releases;
@@ -11557,6 +11473,8 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </SettingsSection>
       </>}
 
+      {activeSettingsPage === 'badges' && (badges ? <BadgesView badges={badges} embedded /> : null)}
+
       {activeSettingsPage === 'account' && <>
         <SettingsSection title="Profile" icon="person">
           {(() => {
@@ -11633,6 +11551,49 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           </div>
         )}
 
+
+        {appInstall.available && <button type="button" onClick={() => appInstall.prompt?.()} style={{ minHeight: 44, padding: '6px 2px', marginTop: 6, background: 'none', border: 0, color: 'var(--accent)', fontSize: 12, cursor: 'pointer' }}>Install settracker on your device</button>}
+        <div>
+
+
+            <SettingsSection title="Help" icon="help" compact>
+              {[
+                { svg: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>, label: "Report a bug or suggest a feature", url: "https://github.com/HoltropAF/concert_tracker/issues/new" },
+                { svg: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>, label: "Releases and changelog", url: "https://github.com/HoltropAF/concert_tracker/releases" },
+                { svg: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>, label: "Documentation", url: "https://github.com/HoltropAF/concert_tracker/wiki" },
+              ].map(({ svg, label, url }, i, arr) => (
+                <a key={url} href={url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 40, boxSizing: "border-box", color: "#b6b3d7", fontSize: 13, fontFamily: "'DM Sans', sans-serif", fontWeight: 600, textDecoration: "none", padding: "5px 2px", borderBottom: i < arr.length - 1 ? "1px solid #1a1a24" : "none" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                    <span style={{ width: 22, height: 22, borderRadius: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", background: "rgba(167,139,250,0.1)", flexShrink: 0 }}>
+                      <span style={{ width: 15, height: 15, display: "flex" }}>{svg}</span>
+                    </span>
+                    <span>{label}</span>
+                  </span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 13, flexShrink: 0 }}>↗</span>
+                </a>
+              ))}
+            </SettingsSection>
+
+            {/* Social links — quiet footer credit instead of its own card */}
+            <div style={{ textAlign: "center", padding: "10px 0 4px", fontSize: 9.5, color: "#a19fbe", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
+              <div>Built by</div>
+              <div style={{ color: "#e2e0ff", fontFamily: "Georgia, serif", fontSize: "1.45rem", lineHeight: 1.15, margin: "4px 0 8px" }}>AnnuhFloor</div>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 5px" }}>
+                {socialLinks.map(({ href, label }, i) => (
+                  <span key={label}>
+                    <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: "#a78bfa", textDecoration: "none" }}>{label}</a>
+                    {i < socialLinks.length - 1 && <span style={{ color: "#3a3858" }}> · </span>}
+                  </span>
+                ))}
+              </div>
+              <p style={{ margin: "9px 0 0", font: "0.83rem/1.6 Georgia, serif" }}>
+                Thanks for keeping the good nights.<br />
+                <a href="https://buymeacoffee.com/annuhfloor" target="_blank" rel="noopener noreferrer" style={{ color: "#b8a1fa", textDecoration: "none" }}>Buy me a coffee</a>
+              </p>
+              <EasterEgg />
+            </div>
+
+        </div>
 
       </>}
 
@@ -11861,7 +11822,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // * There is no router. `view` is the current tab; the four "shows-like" tabs are
   // * grouped so switching away and back restores the last one via `showsTab`.
   const showsGroup = ['home', 'artists', 'songs', 'venues']
-  const [view, setView] = useState(settings.defaultTab || 'stats')
+  const [view, setView] = useState(settings.defaultTab || 'home')
+  const [youPage, setYouPage] = useState('account')
+  const [libraryLast, setLibraryLast] = useState('artists')
   const [showsTab, setShowsTab] = useState(showsGroup.includes(settings.defaultTab) ? settings.defaultTab : 'home')
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [onboardingStep, setOnboardingStep] = useState(0)
@@ -12225,25 +12188,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       ]
   const allPast = combinedShows.filter(c => !isWish(c) && isPastDate(c.date))
   const isSummaryHeader = view === 'stats' && statsTab === 'summary'
-  const shellTitle = isSummaryHeader
-    ? 'all the music'
-    : view === 'home'
-      ? 'Shows'
-      : view === 'artists'
-        ? 'Artists'
-        : view === 'songs'
-          ? 'Songs'
-          : view === 'venues'
-            ? 'Venues'
-            : view === 'settings'
-              ? 'Settings'
-              : statsTab === 'friends'
-                ? 'Friends'
-                : statsTab === 'badges'
-                  ? 'Badges'
-                  : statsTab === 'review'
-                    ? 'Year in review'
-                    : 'Stats'
+  const inLibrary = ['artists', 'songs', 'venues'].includes(view) || (view === 'stats' && statsTab === 'friends')
+  const inStatsHub = view === 'stats' && ['summary', 'charts', 'review'].includes(statsTab)
+  const libraryNow = view === 'stats' ? 'friends' : view
+  const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'You' : 'Stats'
   const renderConcertList = (list, showPhoto, deletable = false) => {
     if (!settings.groupByYear) {
       return list.map(c => (
@@ -12352,6 +12300,24 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
   const isShowsActive = showsGroup.includes(view)
 
+  // * Slim info strip data: the next upcoming show and the season that is on right now.
+  const { prefs: funPrefsNow } = useFunPrefs()
+  const nextShow = concerts.filter(c => !isWish(c) && c.date && c.date !== '9999-12-31' && c.date >= todayDate).sort((x, y) => x.date.localeCompare(y.date))[0] || null
+  const seasonNow = funPrefsNow.seasonal && canPlay('seasonal')
+    ? (activeSeasons(new Date(), readPreview()).filter(id => SEASON_INFO[id]).map(id => ({ id, ...SEASON_INFO[id] }))[0] || null)
+    : null
+  useEffect(() => { if (inLibrary) setLibraryLast(libraryNow) }, [inLibrary, libraryNow])
+  // * One-time move to the new layout: the app now opens on Shows. Anyone who had the
+  // * old default "open on Stats" is switched once (they can change it again in Settings).
+  useEffect(() => {
+    if (!settingsLoaded) return
+    try {
+      if (localStorage.getItem('settracker.layout.v2')) return
+      localStorage.setItem('settracker.layout.v2', '1')
+    } catch { return }
+    if (settings.defaultTab === 'stats') { onUpdateSetting('defaultTab', 'home'); setView('home') }
+  }, [settingsLoaded])
+
   const navBtn = (id, icon, label, active, onClick) => (
     <button key={id} aria-current={active ? 'page' : undefined} onClick={onClick} style={{
       flex: 1, background: 'none', border: 'none', cursor: 'pointer',
@@ -12371,13 +12337,15 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const ICON_FRIENDS = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
 
   const BottomNav = () => (
-    <nav aria-label="Main navigation" data-bottom-nav="" style={{ flexShrink: 0, background: '#0c0c14', borderTop: '1px solid #0d1a14', display: 'flex', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
-      {navBtn('shows', ICON_SHOWS, 'Shows', view === 'home', () => setView('home'))}
-      {navBtn('artists', ICON_ARTISTS, 'Artists', view === 'artists', () => setView('artists'))}
-      {navBtn('songs', ICON_SONGS, 'Songs', view === 'songs', () => setView('songs'))}
-      {navBtn('venues', ICON_VENUES, 'Venues', view === 'venues', () => setView('venues'))}
-      {navBtn('friends', ICON_FRIENDS, 'Friends', view === 'stats' && statsTab === 'friends', () => { setView('stats'); setStatsTab('friends'); })}
-    </nav>
+    <BottomBar
+      active={view === 'home' ? 'shows' : inLibrary ? 'library' : view === 'settings' ? 'you' : view === 'stats' ? 'stats' : null}
+      onShows={() => setView('home')}
+      onLibrary={() => { if (libraryLast === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(libraryLast); }}
+      onAdd={() => setAddFlowStep('type')}
+      onStats={() => { setView('stats'); if (!['summary', 'charts', 'review'].includes(statsTab)) setStatsTab('summary'); }}
+      onYou={() => setView('settings')}
+      centreIcon={settings.centreIcon || 'spark'}
+    />
   )
 
   if (addFlowStep) return (
@@ -12474,18 +12442,18 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       <div style={{ flexShrink: 0, padding: '36px 16px 0', background: '#0c0c14', borderBottom: '1px solid #0d1a14' }}>
         <div style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
           <h1 data-fun-logo="" style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
-          <button onClick={() => { setView('stats'); setStatsTab('summary'); }} aria-label="Stats" aria-current={view === 'stats' && statsTab === 'summary' ? 'page' : undefined} style={{ gridColumn: 1, gridRow: 1, minHeight: 44, background: 'none', border: 'none', color: view === 'stats' && statsTab === 'summary' ? '#a78bfa' : 'var(--text-muted)', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="2" y="15" width="3.5" height="6" rx="1" fill="currentColor"/><rect x="8" y="9" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="14" y="12" width="3.5" height="9" rx="1" fill="currentColor"/><rect x="20" y="5" width="3.5" height="16" rx="1" fill="currentColor"/><path d="M3.75 11L9.75 6L15.75 9.5L21.75 2.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/><circle cx="3.75" cy="11" r="2" fill="currentColor"/><circle cx="9.75" cy="6" r="2" fill="currentColor"/><circle cx="15.75" cy="9.5" r="2" fill="currentColor"/><circle cx="21.75" cy="2.5" r="2" fill="currentColor"/></svg>
-          </button>
-          <button onClick={() => setView('settings')} aria-label="Settings" aria-current={view === 'settings' ? 'page' : undefined} style={{ gridColumn: 3, gridRow: 1, minWidth: 44, minHeight: 44, background: 'none', border: 'none', color: view === 'settings' ? '#a78bfa' : 'var(--text-muted)', fontSize: 20, cursor: 'pointer', padding: '6px 4px', lineHeight: 1, letterSpacing: '1px' }}>⋯</button>
           {isSummaryHeader && (
             <div style={{ gridColumn: '1 / -1', fontSize: '0.6875rem', color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>
             {allPast.filter(c => c.type !== 'festival').length} concerts · {allPast.filter(c => c.type === 'festival').length} festivals · {combinedShows.filter(c => !isWish(c) && !isPastDate(c.date)).length} upcoming
             </div>
           )}
-          {isSummaryHeader && <button type="button" onClick={() => setAddFlowStep('type')} style={{ gridColumn: '1 / -1', justifySelf: 'center', minHeight: 44, padding: '6px 15px', marginTop: 8, borderRadius: 9, border: 0, background: 'var(--accent-strong)', color: '#0c0c14', cursor: 'pointer', fontWeight: 700 }}>Add show</button>}
         </div>
-
+        {inLibrary && <SegmentBar label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setLibraryLast(id); if (id === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(id); }} />}
+        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'summary', label: 'Summary' }, { id: 'charts', label: 'Charts' }, { id: 'review', label: 'Year' }]} onChange={setStatsTab} />}
+        <InfoStrip next={nextShow} badges={badges} season={seasonNow}
+          onNext={() => nextShow && handleOpenConcert(nextShow)}
+          onBadges={() => { setYouPage('badges'); setView('settings'); }}
+          onSeason={() => { setYouPage('appearance'); setView('settings'); }} />
       </div>
       )}
 
@@ -12652,8 +12620,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         {view === 'songs' && <SongsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} saveSettings={onUpdateSettings} onLinkSong={handleLinkSongSpotify} onDetailChange={setSongDetailOpen} initialSearch={pendingSongsSearch} onInitialSearchConsumed={() => setPendingSongsSearch(null)} initialSongSelect={pendingSongSelect} onInitialSongSelectConsumed={() => setPendingSongSelect(null)} onBackToOrigin={songReturnArtist ? () => { setView('artists'); setPendingArtistSelect(songReturnArtist); setSongReturnArtist(null); } : null} />}
         {view === 'artists' && <ArtistsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onUpdateSettings={onUpdateSettings} onSaveConcert={handleSave} onDetailChange={setArtistDetailOpen} initialSelectedArtist={pendingArtistSelect} onInitialArtistConsumed={() => setPendingArtistSelect(null)} onBackToOrigin={artistReturnConcert ? () => { setSelected(artistReturnConcert); setArtistReturnConcert(null); } : null} onNotify={notify} onNavigate={({ view: v, search: s, songSelect: ss, fromArtist: fa }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'songs' && s) setPendingSongsSearch(s); if (v === 'songs' && ss) { setPendingSongSelect(ss); setSongReturnArtist(fa); } } }} />}
         {view === 'venues' && <VenuesView concerts={concerts} onDiscover={openDiscoveryDraft} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onDetailChange={setVenueDetailOpen} initialSelectedVenue={pendingVenueSelect} onInitialVenueConsumed={() => setPendingVenueSelect(null)} onBackToOrigin={venueReturnConcert ? () => { setSelected(venueReturnConcert); setVenueReturnConcert(null); } : null} onNavigate={({ view: v }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(v); }} />}
-        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} onOpenBadges={() => { setView('stats'); setStatsTab('badges'); }} onOpenReview={() => { setView('stats'); setStatsTab('review'); }} />}
-        {view === 'photos' && <PhotoWallView concerts={concerts} onOpen={handleOpenConcert} onBack={() => setView(settings.defaultTab || 'stats')} />}
+        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} page={youPage} onPage={setYouPage} onOpenBadges={() => setYouPage('badges')} onOpenReview={() => { setView('stats'); setStatsTab('review'); }} />}
+        {view === 'photos' && <PhotoWallView concerts={concerts} onOpen={handleOpenConcert} onBack={() => setView(settings.defaultTab || 'home')} />}
         </div>
       </div>
 

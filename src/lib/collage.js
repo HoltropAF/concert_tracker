@@ -105,7 +105,7 @@ export function drawCollagePage(concert, plan, pageIndex, { photo = null, accent
       ctx.restore(); y += boxH + 50
     } else y += 40
     ctx.fillStyle = accent; ctx.font = `600 30px ${MONO}`
-    ctx.fillText(concert.type === 'festival' ? 'FESTIVAL PASS' : 'ADMIT ONE', PAD, y); y += 74
+    ctx.fillText(concert.type === 'festival' ? 'FESTIVAL' : 'CONCERT', PAD, y); y += 74
     ctx.fillStyle = '#f4f1ff'
     let size = 70
     do { ctx.font = `800 ${size}px ${SERIF}`; size -= 4 } while (size > 40 && ctx.measureText(concert.artist || '').width > w - PAD * 2)

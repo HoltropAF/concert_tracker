@@ -105,3 +105,22 @@ test('cancelled shows and duplicates do not count', () => {
   const r = reviewFor([dup, { ...dup, id: 'again' }, show({ cancelled: true })], 2026, opts)
   assert.equal(r.shows, 1)
 })
+
+test('pictures for the slides come only from stored cover photos', () => {
+  const shows = [
+    show({ artist: 'A', date: '2025-01-10', rating: 3, photo: 'p/a.jpg' }), show({ artist: 'A', date: '2025-02-10', rating: 5, photo: 'p/a2.jpg' }),
+    show({ artist: 'B', date: '2025-03-10', rating: 4, photo: 'p/a.jpg' }), show({ artist: 'C', date: '2025-04-10', photo: '  ' }),
+    ...Array.from({ length: 6 }, (_, i) => show({ artist: 'X' + i, date: '2025-05-1' + i, photo: 'p/x' + i + '.jpg' })),
+  ]
+  const r = reviewFor(shows, 2025, { today: '2026-12-15', artistPhotos: {} })
+  assert.equal(r.covers.length, 6); assert.equal(r.covers[0].path, 'p/a2.jpg')
+  assert.equal(new Set(r.covers.map(c => c.path)).size, 6)
+  assert.equal(r.mostSeenPhoto, 'p/a.jpg'); assert.equal(r.bestPhoto, 'p/a2.jpg')
+  assert.ok(reviewSlides(r).some(s => s.id === 'faces'))
+  assert.deepEqual(slideContent('mostSeen', r).photos, ['p/a.jpg']); assert.equal(slideContent('faces', r).grid, true)
+  const none = reviewFor([show({ artist: 'A', date: '2025-01-10' })], 2025, { today: '2026-12-15' })
+  assert.deepEqual(none.covers, []); assert.equal(none.mostSeenPhoto, null); assert.equal(reviewSlides(none).some(s => s.id === 'faces'), false)
+  assert.deepEqual(slideContent('rating', none).photos, [])
+  const fromArtist = reviewFor([show({ artist: 'A', date: '2025-01-10' }), show({ artist: 'A', date: '2025-02-10' })], 2025, { today: '2026-12-15', artistPhotos: { A: 'artist/a.jpg' } })
+  assert.equal(fromArtist.mostSeenPhoto, 'artist/a.jpg')
+})

@@ -9,6 +9,11 @@
 - Venues: venues without a map position are now looked up in the background, one at a time, and remembered if they cannot be found; you can still place a pin by hand under "Map positions".
 - Festivals: a clearer Bands page with a short explanation and header, and more tags next to Camped and Muddy: Rain, Heatwave, Sunny, Cold and Windy.
 - Snow now falls from 1 December to 31 January.
+- Share is one pop-up again: tap Share on a show and choose Receipt (the tall picture, or copy it as text) or Collage. The separate Share as collage button is gone, and the collage no longer says "Admit one".
+- Every pop-up (share, seasons, save a tag, add a friend or venue, badge details) is now the same centred card with a margin on both sides, with fewer things in it; the Seasons pop-up is simpler.
+- The info strip (next show, badges, season) now shows only on the Shows screen.
+- You and Settings have more room: taller rows, bigger text and clearer spacing.
+- Your year in review uses your cover photos: the most-seen act and the best-rated show show their cover, and a last slide collects up to six covers (only photos you already stored).
 
 ## 1.1.63 — 16 December 2026
 - Every festival gets a wristband: open Stats > Bands to see one band per festival, and tap it for the festival page.

@@ -96,6 +96,8 @@ import { travelSummary } from '../lib/travel'
 import YearReview from './YearReview'
 import FestivalBands from './FestivalBands'
 import ImportFromAI from './ImportFromAI'
+import ShareMenu from './ShareMenu'
+import { DIALOG_SCRIM, DIALOG_CARD } from './Dialog'
 import { clearCelebrated } from '../lib/milestones'
 import { byMostSeen } from '../lib/songRanking'
 
@@ -937,14 +939,8 @@ function Donut({ segments, size = 120, label = "total", showLabels = false, labe
 function SaveTagPrompt({ value, label, onConfirm, onDismiss }) {
   if (!value || !value.trim()) return null;
   return (
-    <ModalOverlay label={`Save to your ${label}?`} onDismiss={onDismiss} style={{
-      position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 400,
-      display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-    }}>
-      <div style={{
-        background: "#13131f", border: "1px solid #2e2e50", borderRadius: 14,
-        padding: "20px 18px", maxWidth: 320, width: "100%", textAlign: "center"
-      }}>
+    <ModalOverlay label={`Save to your ${label}?`} onDismiss={onDismiss} style={DIALOG_SCRIM}>
+      <div style={{ ...DIALOG_CARD, textAlign: "center" }}>
         <div style={{ fontSize: 14, color: "#e2e0ff", marginBottom: 6, fontFamily: "'DM Sans', sans-serif" }}>
           Save <span style={{ color: "#a78bfa", fontWeight: 700 }}>"{value.trim()}"</span> to your {label}?
         </div>
@@ -1885,6 +1881,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
   const [editing, setEditing] = useState(false);
   const [editorTab, setEditorTab] = useState('show');
   const [showReceipt, setShowReceipt] = useState(false);
+  const [shareMenu, setShareMenu] = useState(false);
+  const [collageOpen, setCollageOpen] = useState(false);
   const [receiptSections, setReceiptSections] = useState(['general', 'setlist']);
   const [receiptSort, setReceiptSort] = useState('performed');
   const [receiptFilter, setReceiptFilter] = useState('all');
@@ -2082,6 +2080,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
     }
   };
 
+  const openReceipt = () => { setReceiptSections(hasHeadlinerSongs || hasSupportSongs ? ['general','setlist'] : ['general']); setReceiptCosts(['tickets']); setReceiptSort(setlistSort === 'album' ? 'album' : 'performed'); setReceiptFilter(exportFilter); setShowReceipt(true); };
+
   const handleCopyImage = async () => {
     if (!receiptRef.current) return;
     try {
@@ -2224,7 +2224,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
             <button onClick={() => onNavigate({ view: 'artists', artist: concert.artist })} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: "#e2e0ff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left", maxWidth: "100%" }}>{concert.artist} ›</button>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{formatDate(concert.date)}{concert.endDate && concert.endDate !== concert.date ? ` – ${formatDate(concert.endDate)}` : ''} · {online ? formatOnlineLocation(concert) : concert.city}</div>
           </div>
-          <button onClick={() => { setReceiptSections(hasHeadlinerSongs || hasSupportSongs ? ['general','setlist'] : ['general']); setReceiptCosts(['tickets']); setReceiptSort(setlistSort === 'album' ? 'album' : 'performed'); setReceiptFilter(exportFilter); setShowReceipt(true); }} style={{ background: "none", border: "1px solid #1f1f35", color: 'var(--text-muted)', borderRadius: 8, padding: "6px 10px", fontSize: 12, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Share</button>
+          <button onClick={() => { if (!concert.wishlist && past) setShareMenu(true); else openReceipt(); }} style={{ background: "none", border: "1px solid #1f1f35", color: 'var(--text-muted)', borderRadius: 8, padding: "6px 10px", fontSize: 12, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Share</button>
           <button onClick={detailTab === 'timetable' ? editTimetable : () => { setForm(normalizeConcertForm(concert)); if (detailTab === 'general') setEditorTab('show'); setEditing(true); }} style={{ background: "#1a1a30", border: "1px solid #2e2e50", color: "#a78bfa", borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Edit</button>
         </div>
 
@@ -2268,7 +2268,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           )}
 
           <MoodGlow path={concert.photo || (typeof settings.artistPhotos?.[concert.artist] === 'string' ? settings.artistPhotos[concert.artist] : null)} />
-          {!concert.wishlist && past && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} />}
+          {shareMenu && <ShareMenu onClose={() => setShareMenu(false)} onPick={id => { setShareMenu(false); if (id === 'collage') setCollageOpen(true); else openReceipt(); }} />}
+          {collageOpen && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} onClose={() => setCollageOpen(false)} />}
           {ticketSaleBlock}
           {/* Stat cards */}
           {statCards.length > 0 && (
@@ -2730,8 +2731,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
             </Section>
           );
           return (
-            <ModalOverlay label="Show receipt" style={{ position: "fixed", inset: 0, background: "rgba(6,6,12,0.9)", zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onDismiss={() => setShowReceipt(false)}>
-              <div onClick={e => e.stopPropagation()} style={{ maxWidth: 360, width: "100%", maxHeight: "calc(100dvh - 48px)", overflowY: "auto" }}>
+            <ModalOverlay label="Show receipt" style={DIALOG_SCRIM} onDismiss={() => setShowReceipt(false)}>
+              <div onClick={e => e.stopPropagation()} style={DIALOG_CARD}>
                 <label style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,padding:'4px 0 12px',color:'#c4c2f0',fontSize:13}}>Image colours<select aria-label="Image colours" value={receiptColour} onChange={e=>setReceiptColour(e.target.value)} style={{background:'#13131f',color:'#a78bfa',border:'1px solid #2e2e50',borderRadius:8,padding:8,fontSize:16}}><option value="light">Light</option><option value="dark">Dark</option><option value="purple">Purple</option><option value="blue">Blue</option></select></label>
                 <details style={{background:'#13131f',border:'1px solid #2e2e50',borderRadius:12,marginBottom:12,color:'#c4c2f0'}}>
                   <summary style={{padding:'12px 14px',minHeight:44,cursor:'pointer',fontFamily:"'DM Sans', sans-serif",fontSize:13}}>Customize export · {receiptSections.length} sections</summary>
@@ -3387,22 +3388,22 @@ function Collapsible({ title, icon, defaultOpen = true, children, open: controll
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const toggle = onToggle || (() => setInternalOpen(o => !o));
   return (
-    <div style={{ marginBottom: 8 }}>
+    <div style={{ marginBottom: 12 }}>
       <button onClick={toggle} style={{
-        width: "100%", background: "#111119", border: "none", borderRadius: 12, cursor: "pointer",
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "12px 12px",
+        width: "100%", background: "#111119", border: "none", borderRadius: 14, cursor: "pointer",
+        display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 60,
+        padding: "14px 16px",
       }}>
         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {icon && <SettingsSectionIcon id={icon} />}
-          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, fontWeight: 600, color: open ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
+          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 15, fontWeight: 600, lineHeight: 1.35, color: open ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
         </span>
         <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
-          {!open && subtitle && <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: subtitle.color || "#6b6a8f" }}>{subtitle.label}</span>}
+          {!open && subtitle && <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: subtitle.color || "#8b89ab" }}>{subtitle.label}</span>}
           <span style={{ color: 'var(--text-muted)', fontSize: 12, transform: open ? "rotate(180deg)" : "none", transition: "transform 0.2s", display: "inline-block" }}>▾</span>
         </span>
       </button>
-      {open && <div style={{ paddingTop: 6 }}>{children}</div>}
+      {open && <div style={{ paddingTop: 8 }}>{children}</div>}
     </div>
   );
 }
@@ -5570,8 +5571,8 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
           </div>
         )}
         {showAddFriendForm && (
-          <ModalOverlay label="Add a friend" style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onDismiss={() => setShowAddFriendForm(false)}>
-            <div style={{ width: '100%', background: '#13131f', borderRadius: '16px 16px 0 0', padding: '20px 20px 40px', boxSizing: 'border-box' }} onClick={e => e.stopPropagation()}>
+          <ModalOverlay label="Add a friend" style={DIALOG_SCRIM} onDismiss={() => setShowAddFriendForm(false)}>
+            <div style={DIALOG_CARD} onClick={e => e.stopPropagation()}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: '#e2e0ff' }}>Add a friend</div>
                 <button onClick={() => setShowAddFriendForm(false)} aria-label="Close dialog" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
@@ -7928,8 +7929,8 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
 
       {/* Add a "want to visit" venue */}
       {showAddVenueForm && (
-        <ModalOverlay label="Venue you want to visit" style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onDismiss={() => setShowAddVenueForm(false)}>
-          <div style={{ width: '100%', background: '#13131f', borderRadius: '16px 16px 0 0', padding: '20px 20px 40px', boxSizing: 'border-box' }} onClick={e => e.stopPropagation()}>
+        <ModalOverlay label="Venue you want to visit" style={DIALOG_SCRIM} onDismiss={() => setShowAddVenueForm(false)}>
+          <div style={DIALOG_CARD} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: '#e2e0ff' }}>Venue you want to visit</div>
               <button onClick={() => setShowAddVenueForm(false)} aria-label="Close dialog" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
@@ -8911,19 +8912,19 @@ function SettingsSection({ title, icon, children, collapsible = false, defaultOp
   return (
     // * A collapsible section is the same object as a Collapsible, so it wears the
     // * same header — Settings had two accordion styles side by side otherwise.
-    <div style={{ marginBottom: compact ? 12 : collapsible ? 8 : 22 }}>
+    <div style={{ marginBottom: compact ? 14 : collapsible ? 12 : 24 }}>
       {collapsible ? (
         <button onClick={() => setOpen(o => !o)} style={{
-          width: '100%', background: '#111119', border: 'none', borderRadius: 12, cursor: 'pointer',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 12px',
-          marginBottom: isOpen ? 6 : 0,
+          width: '100%', background: '#111119', border: 'none', borderRadius: 14, cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', minHeight: 60,
+          marginBottom: isOpen ? 8 : 0,
         }}>
           <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {icon && <SettingsSectionIcon id={icon} />}
-            <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, fontWeight: 600, color: isOpen ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
+            <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 15, fontWeight: 600, lineHeight: 1.35, color: isOpen ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-            {!isOpen && subtitle && <span style={{ fontSize: 10, color: subtitle.color || '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>{subtitle.label}</span>}
+            {!isOpen && subtitle && <span style={{ fontSize: 11, color: subtitle.color || '#8b89ab', fontFamily: "'DM Mono', monospace" }}>{subtitle.label}</span>}
             <span style={{ fontSize: 12, color: 'var(--text-muted)', transform: isOpen ? 'rotate(180deg)' : 'none', display: 'inline-block', transition: 'transform 0.2s' }}>▾</span>
           </span>
         </button>
@@ -8931,12 +8932,12 @@ function SettingsSection({ title, icon, children, collapsible = false, defaultOp
         // * A fixed section reads as a heading, not a control: brighter, no chevron,
         // * no hover affordance. Previously both kinds looked identical and the only
         // * clue was a small chevron you had to notice.
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#c4c2f0", fontFamily: "'Syne', sans-serif", fontWeight: 800, letterSpacing: "0.02em", margin: compact ? "0 0 5px 4px" : "0 0 8px 4px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, color: "#c4c2f0", fontFamily: "'Syne', sans-serif", fontWeight: 800, letterSpacing: "0.02em", lineHeight: 1.35, margin: compact ? "0 0 8px 4px" : "0 0 10px 4px" }}>
           {icon && <SettingsSectionIcon id={icon} />}
           {title}
         </div>
       )}
-      {isOpen && <div style={{ background: "#111119", borderRadius: 14, padding: "2px 12px", overflow: "hidden" }}>{children}</div>}
+      {isOpen && <div style={{ background: "#111119", borderRadius: 14, padding: "4px 16px", overflow: "hidden", lineHeight: 1.55 }}>{children}</div>}
     </div>
   );
 }
@@ -11859,7 +11860,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         </div>
         {inLibrary && <SegmentBar label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setLibraryLast(id); if (id === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(id); }} />}
         {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'summary', label: 'Summary' }, { id: 'review', label: 'Year' }, { id: 'bands', label: 'Bands' }, { id: 'badges', label: 'Badges' }]} onChange={setStatsTab} />}
-        {!inLibrary && <InfoStrip next={nextShow} badges={badges} season={seasonNow}
+        {view === 'home' && <InfoStrip next={nextShow} badges={badges} season={seasonNow}
           onNext={() => nextShow && handleOpenConcert(nextShow)}
           onBadges={() => { setView('stats'); setStatsTab('badges'); }}
           onSeason={() => setSeasonsOpen(true)} />}

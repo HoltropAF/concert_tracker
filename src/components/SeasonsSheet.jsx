@@ -1,4 +1,5 @@
 import ModalOverlay from './ModalOverlay'
+import { DIALOG_SCRIM, DIALOG_CARD, DIALOG_TITLE } from './Dialog'
 import { SEASONS, SEASON_INFO, seasonStatus, windowText, setPreviewSeason } from '../lib/seasons'
 import { canPlay, setFunPref } from '../lib/funPrefs'
 import { useFunPrefs } from '../hooks/useFunPrefs'
@@ -28,25 +29,21 @@ function birthdayStatus(birthday, now = new Date()) {
 }
 
 function Row({ id, icon, label, status, note, muted, previewOk, onToggle, onPreview }) {
+  const state = status.active ? 'Active now' : status.noDate ? 'Not set' : status.startsIn === 0 ? 'Today' : `Next in ${dayWord(status.startsIn)}`
   return (
-    <li style={{ listStyle: 'none', padding: '10px 0', borderBottom: '1px solid #26233d', display: 'grid', gap: 6 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <span aria-hidden="true" style={{ fontSize: 24, width: 32, textAlign: 'center' }}>{icon}</span>
+    <li style={{ listStyle: 'none', padding: '8px 0', borderBottom: '1px solid #1a1a24' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 52 }}>
+        <span aria-hidden="true" style={{ fontSize: 22, width: 30, textAlign: 'center' }}>{icon}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div id={`season-${id}`} style={{ fontWeight: 700, color: '#e2e0ff', fontSize: 14 }}>{label}</div>
-          <div style={{ fontSize: 12, color: '#9491b8', lineHeight: 1.4 }}>{note}</div>
+          <div id={`season-${id}`} style={{ fontWeight: 700, color: '#e2e0ff', fontSize: 14, lineHeight: 1.35 }}>{label}</div>
+          <div style={{ fontSize: 11.5, color: status.active ? '#4ade80' : '#9491b8', lineHeight: 1.45, fontFamily: "'DM Mono', monospace" }}>{state} · {note}</div>
+          {previewOk && <button type="button" onClick={onPreview} style={{ minHeight: 32, padding: 0, background: 'none', border: 0, color: 'var(--accent)', fontSize: 11.5, fontFamily: "'DM Mono', monospace", textDecoration: 'underline', cursor: 'pointer' }}>Preview</button>}
         </div>
         <button type="button" role="switch" aria-checked={!muted} aria-labelledby={`season-${id}`} onClick={onToggle} style={{ width: 52, height: 44, flexShrink: 0, background: 'none', border: 0, padding: 0, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
           <span aria-hidden="true" style={{ width: 38, height: 22, borderRadius: 99, background: !muted ? 'var(--accent)' : '#2a2940', position: 'relative', display: 'block' }}>
             <span style={{ width: 18, height: 18, borderRadius: 99, background: '#fff', position: 'absolute', top: 2, left: 2, transform: !muted ? 'translateX(16px)' : 'none' }} />
           </span>
         </button>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingLeft: 42, flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 11, fontFamily: "'DM Mono', monospace", fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: status.active ? '#2f9e6f' : '#26233d', color: status.active ? '#06281c' : '#c4c2f0' }}>
-          {status.active ? 'ACTIVE NOW' : status.noDate ? 'Not set' : status.startsIn === 0 ? 'Today' : `Next in ${dayWord(status.startsIn)}`}
-        </span>
-        <button type="button" onClick={onPreview} disabled={!previewOk} style={{ minHeight: 44, padding: '0 12px', background: 'none', border: '1px solid #2e2e50', borderRadius: 10, color: previewOk ? 'var(--accent)' : '#6b6a8f', cursor: previewOk ? 'pointer' : 'default', fontSize: 13 }}>Preview</button>
       </div>
     </li>
   )
@@ -69,10 +66,10 @@ export default function SeasonsSheet({ onClose, birthday }) {
   else rows.push({ id: 'birthday', icon: '🎂', label: 'Birthday', status: { active: false, startsIn: 0, noDate: true }, note: 'Not set. Add it in You > Profile.' })
   rows.sort((a, b) => (b.status.active ? 1 : 0) - (a.status.active ? 1 : 0) || (a.status.noDate ? 1 : 0) - (b.status.noDate ? 1 : 0) || a.status.startsIn - b.status.startsIn)
   return (
-    <ModalOverlay label="Seasonal touches" onDismiss={onClose} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end', background: '#000000b0' }}>
-      <div style={{ width: '100%', boxSizing: 'border-box', maxHeight: '88vh', overflowY: 'auto', background: '#17172a', borderRadius: '18px 18px 0 0', padding: '16px 18px 24px' }}>
+    <ModalOverlay label="Seasonal touches" onDismiss={onClose} style={DIALOG_SCRIM}>
+      <div style={DIALOG_CARD}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <h2 data-initial-focus="" tabIndex={-1} style={{ flex: 1, margin: 0, fontFamily: "'Syne', sans-serif", fontSize: 20, color: '#e2e0ff' }}>Seasonal touches</h2>
+          <h2 data-initial-focus="" tabIndex={-1} style={DIALOG_TITLE}>Seasonal touches</h2>
           <button type="button" onClick={onClose} aria-label="Close" style={{ width: 44, height: 44, background: 'none', border: 0, color: '#9491b8', fontSize: 26, cursor: 'pointer' }}>×</button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid #26233d' }}>
@@ -90,7 +87,8 @@ export default function SeasonsSheet({ onClose, birthday }) {
         <ul style={{ margin: 0, padding: 0 }}>
           {rows.map(r => <Row key={r.id} id={r.id} icon={r.icon} label={r.label} status={r.status} note={r.note} muted={muted.includes(r.id)} previewOk={previewOk} onToggle={() => toggle(r.id)} onPreview={() => preview(r.id)} />)}
         </ul>
-        <p style={{ margin: '10px 0 0', fontSize: 11, color: '#6b6a8f' }}>These switches are saved on this device only.</p>
+        <p style={{ margin: '10px 0 12px', fontSize: 11, color: '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>These switches are saved on this device only.</p>
+        <button type="button" onClick={onClose} style={{ width: '100%', minHeight: 44, borderRadius: 10, border: '1px solid var(--accent)', background: '#1a1a30', color: 'var(--accent)', fontFamily: "'DM Mono', monospace", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Done</button>
       </div>
     </ModalOverlay>
   )

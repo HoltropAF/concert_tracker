@@ -5,6 +5,7 @@ import { reviewFor, reviewYears, reviewSlides, slideContent, colourFor } from '.
 import { drawSlideImage, shareCanvas } from '../lib/shareImage'
 import { canPlay } from '../lib/funPrefs'
 import { localDay } from '../lib/showDay'
+import { loadPhotoBlob, loadPhotoBitmap } from '../lib/photoLoad'
 
 const fmt = v => typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString('en-GB') : String(v)) : v
 
@@ -23,6 +24,20 @@ function Count({ value }) {
   return <>{fmt(shown)}</>
 }
 
+// * Object URLs for the stored pictures a slide wants; slides without pictures load nothing.
+function usePhotoUrls(paths) {
+  const key = paths.join('|')
+  const [urls, setUrls] = useState({})
+  useEffect(() => {
+    let live = true
+    const made = []
+    Promise.all(paths.map(async p => { const b = await loadPhotoBlob(p); if (!b) return null; const u = URL.createObjectURL(b); made.push(u); return [p, u] }))
+      .then(list => { if (live) setUrls(Object.fromEntries(list.filter(Boolean))) })
+    return () => { live = false; made.forEach(u => URL.revokeObjectURL(u)) }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return urls
+}
+
 function Story({ review, onClose, onNotify }) {
   const slides = useMemo(() => reviewSlides(review), [review])
   const [index, setIndex] = useState(0)
@@ -32,8 +47,11 @@ function Story({ review, onClose, onNotify }) {
   const slide = slides[index]
   const content = slideContent(slide.id, review)
   const colour = colourFor(index)
+  const photoUrls = usePhotoUrls(content.photos || [])
+  const shown = (content.photos || []).map(p => photoUrls[p]).filter(Boolean)
   const share = async () => {
-    const result = await shareCanvas(drawSlideImage(content, colour, review.label), `settracker-${review.label.replace(/\s+/g, '-')}-${index + 1}.png`, `My ${review.label} in shows`)
+    const bitmaps = (await Promise.all((content.photos || []).map(loadPhotoBitmap))).filter(Boolean)
+    const result = await shareCanvas(drawSlideImage(content, colour, review.label, bitmaps), `settracker-${review.label.replace(/\s+/g, '-')}-${index + 1}.png`, `My ${review.label} in shows`)
     if (result === 'downloaded') onNotify('Image downloaded')
     else if (result === 'failed') onNotify('Could not create image', 'error')
   }
@@ -50,7 +68,9 @@ function Story({ review, onClose, onNotify }) {
           <button type="button" data-initial-focus="" onClick={onClose} aria-label="Close" style={{ ...btn, minWidth: 44, padding: 0, border: 0, fontSize: 28, lineHeight: 1 }}>×</button>
         </div>
         <div key={`${review.period}-${slide.id}`} className="review-slide" aria-live="polite" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 10, padding: '16px 0', minHeight: 0 }}>
-          <YearArt kind={content.art} />
+          {shown.length === 0 && <YearArt kind={content.art} />}
+          {shown.length > 0 && content.grid && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>{shown.slice(0, 6).map(u => <img key={u} src={u} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 12 }} />)}</div>}
+          {shown.length > 0 && !content.grid && <img src={shown[0]} alt="" style={{ width: 112, height: 112, objectFit: 'cover', borderRadius: 18 }} />}
           <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 13, letterSpacing: '0.1em', textTransform: 'uppercase', opacity: 0.9 }}>{content.kicker}</div>
           {content.big !== undefined && <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, lineHeight: 1.05, overflowWrap: 'anywhere', fontSize: content.bigIsNumber ? 'clamp(64px, 24vw, 120px)' : 'clamp(32px, 11vw, 52px)' }}>{content.bigIsNumber && typeof content.big === 'number' ? <Count value={content.big} /> : content.big}</div>}
           {content.suffix && <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22 }}>{content.suffix}</div>}
@@ -72,7 +92,7 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
   const years = useMemo(() => reviewYears(concerts, today), [concerts, today])
   const [period, setPeriod] = useState(years[0] || 'all')
   const [open, setOpen] = useState(false)
-  const review = useMemo(() => reviewFor(concerts, period, { today, ratingMax: settings.ratingSystem || 5, venueInfo: settings.venueInfo || {} }), [concerts, period, today, settings.ratingSystem, settings.venueInfo])
+  const review = useMemo(() => reviewFor(concerts, period, { today, ratingMax: settings.ratingSystem || 5, venueInfo: settings.venueInfo || {}, artistPhotos: settings.artistPhotos || {} }), [concerts, period, today, settings.ratingSystem, settings.venueInfo, settings.artistPhotos])
   const facts = [
     [review.shows, review.shows === 1 ? 'show' : 'shows'], [review.festivals, review.festivals === 1 ? 'festival' : 'festivals'],
     [review.cityCount, review.cityCount === 1 ? 'city' : 'cities'], [review.countries.length, review.countries.length === 1 ? 'country' : 'countries'],

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ModalOverlay from './ModalOverlay'
+import { DIALOG_SCRIM, DIALOG_CARD } from './Dialog'
 import { BADGE_GROUPS, closestToUnlocking, filterBadges, cleanShowcase, tierNamesFor } from '../lib/badges'
 import { drawBadgeImage, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { freshBadgeKeys } from '../hooks/useBadges'
@@ -44,8 +45,8 @@ function Detail({ badge, pinned, canPin, onPin, onShare, onClose }) {
   const hidden = badge.secret && !badge.earned
   const names = tierNamesFor(badge.tiers.length)
   return (
-    <ModalOverlay label={hidden ? 'Secret badge' : badge.name} onDismiss={onClose} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end', background: '#000000b0' }}>
-      <div style={{ width: '100%', boxSizing: 'border-box', maxHeight: '86vh', overflowY: 'auto', background: '#17172a', borderRadius: '18px 18px 0 0', padding: '18px 18px 26px' }}>
+    <ModalOverlay label={hidden ? 'Secret badge' : badge.name} onDismiss={onClose} style={DIALOG_SCRIM}>
+      <div style={DIALOG_CARD}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <Medal badge={badge} size={72} />
           <div style={{ minWidth: 0 }}>

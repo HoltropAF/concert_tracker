@@ -59,15 +59,32 @@ export function drawFlatArt(ctx, kind, cx, cy, s, colour, bg = '#000') {
 }
 
 // * One story slide as a 1080x1920 picture: flat colour, big type, a flat drawing.
-export function drawSlideImage(content, colour, label) {
+// * A picture cropped to fill a rounded square.
+function drawCover(ctx, bmp, x, y, s, r) {
+  ctx.save()
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, s, s, r) : ctx.rect(x, y, s, s); ctx.clip()
+  const scale = Math.max(s / bmp.width, s / bmp.height)
+  ctx.drawImage(bmp, x + (s - bmp.width * scale) / 2, y + (s - bmp.height * scale) / 2, bmp.width * scale, bmp.height * scale)
+  ctx.restore()
+}
+
+// * `photos` are already loaded pictures (ImageBitmap) from the show covers on this device; without
+// * them the slide is drawn as before.
+export function drawSlideImage(content, colour, label, photos = []) {
   const w = 1080, h = 1920, pad = 90
   const canvas = newCanvas(w, h), ctx = canvas.getContext('2d')
   ctx.fillStyle = colour.bg; ctx.fillRect(0, 0, w, h)
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = colour.fg
-  drawFlatArt(ctx, content.art, w - pad - 150, 250, 300, colour.fg, colour.bg)
+  const grid = content.grid && photos.length > 0
+  let kickerY = 560, y = 780
+  if (grid) {
+    const gap = 20, cell = Math.floor((w - pad * 2 - gap * 2) / 3)
+    photos.slice(0, 6).forEach((p, i) => drawCover(ctx, p, pad + (i % 3) * (cell + gap), 150 + Math.floor(i / 3) * (cell + gap), cell, 28))
+    kickerY = 150 + 2 * cell + gap + 110; y = kickerY + 90
+  } else if (photos.length > 0) drawCover(ctx, photos[0], w - pad - 300, 120, 300, 40)
+  else drawFlatArt(ctx, content.art, w - pad - 150, 250, 300, colour.fg, colour.bg)
   ctx.font = "600 46px 'DM Mono', ui-monospace, monospace"
-  ctx.fillText(String(content.kicker).toUpperCase(), pad, 560)
-  let y = 780
+  ctx.fillText(String(content.kicker).toUpperCase(), pad, kickerY)
   if (content.big !== undefined) {
     const bigText = content.bigIsNumber ? (Number.isInteger(content.big) ? content.big.toLocaleString('en-GB') : String(content.big)) : String(content.big)
     let size = content.bigIsNumber ? 360 : 150

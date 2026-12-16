@@ -10,7 +10,7 @@ const ROWS = {
   haptics: { label: 'Haptics', sub: 'A short buzz on ticks, saves, deletes and rating stars (where the phone allows it).' },
   celebrations: { label: 'Celebrations', sub: 'Confetti and friendly messages for milestones.' },
   mood: { label: 'Mood colours', sub: 'A soft stage-light glow on a show page, taken from the colours of its cover photo. It stays still with Reduce Motion.' },
-  seasonal: { label: 'Seasonal touches', sub: 'Small touches through the year: snow in winter, fireworks on New Year, hearts, a bat, an egg, wristbands, and a birthday surprise.' },
+  seasonal: { label: 'Seasonal touches', sub: 'Snow in winter, fireworks on New Year, hearts and more.' },
 }
 
 // * The "Fun & motion" group body. Switches apply at once and are remembered on this
@@ -19,15 +19,15 @@ export function FunSettings() {
   const { prefs } = useFunPrefs()
   const systemReduced = systemPrefersReducedMotion()
   return (
-    <div style={{ background: '#111119', borderRadius: 12, padding: '2px 12px' }}>
+    <div style={{ background: '#111119', borderRadius: 14, padding: '4px 16px' }}>
       {systemReduced && <p role="note" style={{ margin: '10px 2px 4px', fontSize: 12, lineHeight: 1.5, color: '#e0a35f' }}>Your device has Reduce Motion on, so every effect stays off.</p>}
       {FUN_TOGGLES.map((key, i) => {
         const on = prefs[key]
         return (
-          <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '6px 2px', borderBottom: i < FUN_TOGGLES.length - 1 ? '1px solid #1a1a24' : 'none' }}>
+          <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 68, padding: '10px 2px', borderBottom: i < FUN_TOGGLES.length - 1 ? '1px solid #1a1a24' : 'none' }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div id={`fun-${key}`} style={{ fontSize: 13, fontWeight: 600, color: '#e2e0ff' }}>{ROWS[key].label}</div>
-              <div style={{ fontSize: 11, lineHeight: 1.45, color: '#9491b8' }}>
+              <div id={`fun-${key}`} style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35, color: '#e2e0ff' }}>{ROWS[key].label}</div>
+              <div style={{ fontSize: 12.5, lineHeight: 1.55, marginTop: 2, color: '#9491b8' }}>
                 {ROWS[key].sub}{key === 'seasonal' && activeSeasons().length === 0 ? ' Nothing in season right now.' : ''}
               </div>
             </div>
@@ -42,7 +42,7 @@ export function FunSettings() {
           </div>
         )
       })}
-      <p style={{ margin: '8px 2px 12px', fontSize: 11, color: '#6b6a8f' }}>Saved on this device only. Nothing plays while Reduce Motion is on.</p>
+      <p style={{ margin: '10px 2px 14px', fontSize: 12, lineHeight: 1.55, color: '#8b89ab' }}>Saved on this device only. Nothing plays while Reduce Motion is on.</p>
     </div>
   )
 }

@@ -31,7 +31,8 @@
 - **Know your people**: who you went with, and how your tastes overlap
 - **See the patterns**: shows per year, genres, venues on a map, money spent
 - **Look back**: a Year in review story for any year, or all time, that you can share as a picture
-- **Collect badges**: 104 badges from your own shows, with levels, a showcase and a few secret ones
+- **Festival wristbands**: one band per festival in Stats > Bands, with a festival page for its editions, days, stats, buddies and a share card
+- **Collect badges**: 108 badges from your own shows, with levels, a showcase and a few secret ones
 - **Enjoy the small things**: confetti for milestones, undo, seasonal touches and haptics, each with a switch, and all of it still when Reduce Motion is on
 - **Take it with you**: installs on your phone like an app and works offline
 

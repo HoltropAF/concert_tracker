@@ -21,13 +21,13 @@ export function useBadges({ concerts, scope, ratingMax = 5, ready = true, settin
   const { prefs } = useFunPrefs()
   const result = useMemo(() => evaluateBadges(concerts, {
     today: localDay(), ratingMax,
-    venueInfo: settings.venueInfo || {}, defaultCountry: settings.defaultCountry || '', birthday: settings.birthday || null,
+    venueInfo: settings.venueInfo || {}, festivalExtras: settings.festivalExtras || {}, defaultCountry: settings.defaultCountry || '', birthday: settings.birthday || null,
     flags: {
       backup: !!settings.lastExportAt, spotify: !!settings.spotifyAccessToken,
       profile: !!(settings.userName && settings.birthday), installed: installed(),
       eggVersion: prefs.eggVersion, eggKonami: prefs.eggKonami, eggLogo: prefs.eggLogo, eggEaster: prefs.eggEaster,
     },
-  }), [concerts, ratingMax, settings.venueInfo, settings.defaultCountry, settings.birthday, settings.lastExportAt, settings.spotifyAccessToken, settings.userName, prefs.eggVersion, prefs.eggKonami, prefs.eggLogo, prefs.eggEaster])
+  }), [concerts, ratingMax, settings.venueInfo, settings.festivalExtras, settings.defaultCountry, settings.birthday, settings.lastExportAt, settings.spotifyAccessToken, settings.userName, prefs.eggVersion, prefs.eggKonami, prefs.eggLogo, prefs.eggEaster])
 
   useEffect(() => {
     if (!ready) return

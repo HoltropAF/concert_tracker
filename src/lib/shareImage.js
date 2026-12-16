@@ -103,3 +103,28 @@ async function shareBlobs(canvases, names, title) {
 
 export const shareCanvas = (canvas, filename, title = 'My year in shows') => shareBlobs([canvas], [filename], title)
 export const shareCanvases = (canvases, baseName, title) => shareBlobs(canvases, canvases.map((_, i) => canvases.length > 1 ? `${baseName}-${i + 1}.png` : `${baseName}.png`), title)
+
+// * "My Lowlands 2023": a flat card with the wristband and the top five acts. Drawn here, no pictures from outside.
+export function drawFestivalCard(content, colour = '#f472b6') {
+  const w = 1080, h = 1350, pad = 80, ink = '#0c0c14'
+  const canvas = newCanvas(w, h), ctx = canvas.getContext('2d')
+  ctx.fillStyle = colour; ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(pad, pad, w - pad * 2, 190)
+  ctx.fillStyle = 'rgba(0,0,0,0.12)'
+  for (let x = pad + 14; x < w - pad - 14; x += 24) ctx.fillRect(x, pad, 8, 190)
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(pad, pad, 22, 190); ctx.fillRect(w - pad - 22, pad, 22, 190)
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = ink
+  ctx.font = "800 84px 'Syne', 'DM Sans', system-ui, sans-serif"
+  ctx.fillText(fit(ctx, content.name, w - pad * 2 - 380), pad + 60, pad + 98)
+  ctx.textAlign = 'right'; ctx.font = "600 56px 'DM Mono', ui-monospace, monospace"
+  ctx.fillText(String(content.year), w - pad - 60, pad + 98)
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
+  ctx.font = "800 100px 'Syne', 'DM Sans', system-ui, sans-serif"
+  ctx.fillText(fit(ctx, content.title, w - pad * 2), pad, 560)
+  ctx.font = "700 54px 'DM Sans', system-ui, sans-serif"
+  content.top.forEach((name, i) => ctx.fillText(fit(ctx, `${i + 1}. ${name}`, w - pad * 2), pad, 700 + i * 96))
+  ctx.font = "500 38px 'DM Mono', ui-monospace, monospace"; ctx.globalAlpha = 0.8
+  ctx.fillText(fit(ctx, content.footer, w - pad * 2), pad, h - 90)
+  ctx.globalAlpha = 1
+  return canvas
+}

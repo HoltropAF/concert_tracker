@@ -8,6 +8,8 @@ Setlist lookup requires the optional server-side SETLISTFM_API_KEY. Keep it out 
 
 `src/` contains the app, `api/` hosts server-side routes, `public/` holds static assets, and `tests/` contains automated checks and fixtures. Use sample data to test sign-in, save, reload, backup and restore on a preview deployment before releasing.
 
+Festival pages (Stats > Bands) come from `src/lib/festivals.js` and `src/components/FestivalBands.jsx`. Their small extra data lives in the `festivalExtras` setting keyed by show id, so the complete backup and Delete all data already cover it. To try them, add a festival with a few acts, then open Stats > Bands.
+
 ## Whole-app verification
 
 To check a seasonal touch out of season, open the app with `?season=halloween` (or `newyear`, `valentine`, `kingsday`, `easter`, `summer`, `sinterklaas`, `birthday`); nothing is stored. The same previews are in You > Look > Fun & motion > Seasons.

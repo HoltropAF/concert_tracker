@@ -12,6 +12,7 @@
 import { attendedShows } from './milestones.js'
 import { travelSummary } from './travel.js'
 import { validCoordinates } from './venueCoordinates.js'
+import { festivalBadgeStats } from './festivals.js'
 
 const key = v => String(v || '').trim().toLowerCase()
 const has = v => typeof v === 'string' && v.trim().length > 0
@@ -57,7 +58,7 @@ const isPalindrome = s => s.length > 1 && s === [...s].reverse().join('')
 // * The numbers behind the badges. Pure, so every rule can be tested.
 // * `extras` carries what does not come from the shows: venue positions, the default
 // * country, the birthday and a few local flags (easter eggs, backups, install...).
-export function badgeStats(concerts, { today, ratingMax = 5, venueInfo = {}, defaultCountry = '', birthday = null, flags = {} } = {}) {
+export function badgeStats(concerts, { today, ratingMax = 5, venueInfo = {}, defaultCountry = '', birthday = null, flags = {}, festivalExtras = {} } = {}) {
   const shows = attendedShows(concerts, today).map(c => ({ ...c, _p: parts(c) }))
   const concertsOnly = shows.filter(c => c.type !== 'festival')
   const festivals = shows.filter(c => c.type === 'festival')
@@ -152,6 +153,7 @@ export function badgeStats(concerts, { today, ratingMax = 5, venueInfo = {}, def
     festivalYears: distinct(festivals, c => String(c._p.y)),
     summerFest: countWhere(festivals, c => c._p.m >= 6 && c._p.m <= 8) > 0 ? 1 : 0,
     festivalAbroad: home ? (countWhere(festivals, c => key(c.country) && key(c.country) !== home) > 0 ? 1 : 0) : 0,
+    ...festivalBadgeStats(concerts, festivalExtras, { today }),
     festivalDays: festivals.reduce((n, c) => n + coveredDays(c).length, 0),
     longFestival: countWhere(festivals, c => coveredDays(c).length >= 3),
     // artists
@@ -261,6 +263,10 @@ export const BADGES = [
   ladder('festival-years', 'festivals', 'Festival years', '📅', 'festivalYears', T3(2, 3, 5), 'attending a festival in different years (2, 3, 5)', 'years', 'uncommon'),
   flag('summer-fest', 'festivals', 'Summer festival', '☀️', 'summerFest', 'attending a festival between June and August'),
   flag('festival-abroad', 'festivals', 'Festival abroad', '🌍', 'festivalAbroad', 'attending a festival outside your default country (set it in Settings)', 'rare'),
+  ladder('festival-streak', 'festivals', 'Festival streak', '🔁', 'festivalStreak', T3(2, 3, 5), 'going to the same festival in consecutive years (2, 3, 5)', 'years in a row', 'rare'),
+  ladder('big-festival-day', 'festivals', 'Big festival day', '🎶', 'bigFestivalDay', T3(5, 10, 15), 'adding the acts you saw on one festival day (5, 10, 15)', 'acts', 'uncommon'),
+  flag('festival-camper', 'festivals', 'Camper', '⛺', 'camper', 'marking a festival as one you camped at', 'common'),
+  flag('festival-mud', 'festivals', 'Mud award', '🌧️', 'mudFestival', 'marking a festival as a muddy one', 'uncommon'),
   ladder('festival-days', 'festivals', 'Festival days', '🌅', 'festivalDays', T3(3, 10, 20), 'spending days at festivals (3, 10, 20)', 'days'),
   // Artists
   ladder('many-voices', 'artists', 'Many voices', '🎤', 'artists', T5(10, 25, 50, 100, 200), 'seeing different artists (10, 25, 50, 100, 200)', 'artists'),

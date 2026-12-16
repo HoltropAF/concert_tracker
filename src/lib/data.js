@@ -150,6 +150,8 @@ export const DEFAULT_SETTINGS = {
   birthday: null,
   // Up to three badge ids pinned to the showcase on the Badges tab.
   badgeShowcase: [],
+  // Festival extras per show id: stage/time/note per act, a sentence per day, camped/mud tags.
+  festivalExtras: {},
   topArtistsRows: 6,
   topFriendsRows: 8,
   topVenuesRows: 5,

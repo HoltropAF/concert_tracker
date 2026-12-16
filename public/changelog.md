@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.63 — 16 December 2026
+- Every festival gets a wristband: open Stats > Bands to see one band per festival, and tap it for the festival page.
+- The festival page shows the big band, the dates and place, and all editions of that festival (Lowlands 2022, 2023, 2024) stacked as little bands. A year at the end of the name is ignored, so "Lowlands 2023" and "Lowlands" count as the same festival.
+- Days: the acts you saw per day, with optional time, stage and a one-line note for each act. Stats: acts, days, new artists, most-seen stage, rating per day, editions compared side by side, and who went with you. Memories: one sentence per day, Camped and Muddy tags and a "My Lowlands 2023" picture with the band and your top 5 acts to share.
+- Four new festival badges: Festival streak, Big festival day, Camper and Mud award (108 badges in total).
+- Stage, time, notes, sentences and tags are saved with your settings, so they are included in the complete backup and removed by Delete all data. Nothing about your shows changes.
+
 ## 1.1.62 — 15 December 2026
 - Stats no longer has an empty Charts tab: the Summary and Year tabs are what is left.
 - Learn the new layout in the welcome tour: a new last card shows the round add button, Library, Stats and You.

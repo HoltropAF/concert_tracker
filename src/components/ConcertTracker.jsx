@@ -11654,7 +11654,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     const imgFilter = [themeInv, lightMode ? LIGHT_FILTER : ''].filter(Boolean).join(' ')
     const rules = []
     if (imgFilter) {
-      rules.push(`[data-theme-shell] img, [data-theme-shell] [data-ticket-preview], [data-theme-shell] [data-show-receipt] { filter: ${imgFilter} !important; }`)
+      rules.push(`[data-theme-shell] img, [data-theme-shell] [data-ticket-preview], [data-theme-shell] [data-show-receipt], [data-theme-shell] [data-keep-colour] { filter: ${imgFilter} !important; }`)
       // Leaflet's own UI chrome (attribution strip, zoom buttons) isn't an
       // <img>, but reads just as wrong once the whole page is hue-rotated —
       // exclude it from the theme filter too so it stays legible.

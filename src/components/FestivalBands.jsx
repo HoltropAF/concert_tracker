@@ -19,7 +19,7 @@ const stars = n => n > 0 ? '★'.repeat(Math.min(5, Math.round(n))) : ''
 
 export function Band({ name, year, colour, height = 58, small = false }) {
   return (
-    <div style={{ position: 'relative', height, borderRadius: small ? 7 : 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: small ? '0 14px 0 16px' : '0 22px', backgroundColor: colour, backgroundImage: 'repeating-linear-gradient(90deg, rgba(0,0,0,0.09) 0 2px, transparent 2px 6px)', color: '#0c0c14', boxShadow: 'inset 6px 0 0 rgba(0,0,0,0.18), inset -6px 0 0 rgba(0,0,0,0.18)' }}>
+    <div data-keep-colour="" style={{ position: 'relative', height, borderRadius: small ? 7 : 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: small ? '0 14px 0 16px' : '0 22px', backgroundColor: colour, backgroundImage: 'repeating-linear-gradient(90deg, rgba(0,0,0,0.09) 0 2px, transparent 2px 6px)', color: '#0c0c14', boxShadow: 'inset 6px 0 0 rgba(0,0,0,0.18), inset -6px 0 0 rgba(0,0,0,0.18)' }}>
       <span style={{ fontFamily: SYNE, fontWeight: 800, fontSize: small ? 12 : height > 70 ? 22 : 17, lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{name}</span>
       <span style={{ fontFamily: MONO, fontSize: small ? 10 : 12, background: 'rgba(255,255,255,0.55)', borderRadius: 6, padding: '2px 7px', flex: 'none' }}>{year}</span>
     </div>
@@ -209,7 +209,7 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onTag, onNotify 
         ))}
       </div>
       <div style={label}>Share card</div>
-      <div style={{ borderRadius: 14, padding: 16, background: colour, color: '#0c0c14', marginBottom: 10 }}>
+      <div data-keep-colour="" style={{ borderRadius: 14, padding: 16, background: colour, color: '#0c0c14', marginBottom: 10 }}>
         <Band name={content.name} year={content.year} colour="rgba(255,255,255,0.38)" height={46} />
         <div style={{ fontFamily: SYNE, fontWeight: 800, fontSize: 21, marginTop: 12 }}>{content.title}</div>
         {content.top.length > 0

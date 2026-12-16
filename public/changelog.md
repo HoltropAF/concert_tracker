@@ -9,6 +9,11 @@
 - Venues: venues without a map position are now looked up in the background, one at a time, and remembered if they cannot be found; you can still place a pin by hand under "Map positions".
 - Festivals: a clearer Bands page with a short explanation and header, and more tags next to Camped and Muddy: Rain, Heatwave, Sunny, Cold and Windy.
 - Snow now falls from 1 December to 31 January.
+- The Bands segment in Stats is now called Festivals. The Stats Summary has its old plain title "all the music" with the counts line under it, and the bottom bar icons are filled.
+- Songs: a small (i) next to the song count explains how to link songs to Spotify (the extra hint line is gone).
+- Import from an AI is now four small steps: copy the prompt, paste the answer, choose what the shows are, check and save.
+- Venues without a map position get a "Place on map" button on their row.
+- The Year story: the best show is the one with 5 stars; with several, the one you cried at, then an all-time favourite, then the earliest. The artist and best-show slides put the cover behind the text, and "Your year in pictures" is one big cover with three small ones (plain tiles when there are fewer).
 - Share is one pop-up again: tap Share on a show and choose Receipt (the tall picture, or copy it as text) or Collage. The separate Share as collage button is gone, and the collage no longer says "Admit one".
 - Every pop-up (share, seasons, save a tag, add a friend or venue, badge details) is now the same centred card with a margin on both sides, with fewer things in it; the Seasons pop-up is simpler.
 - The info strip (next show, badges, season) now shows only on the Shows screen.

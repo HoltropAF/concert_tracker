@@ -97,6 +97,7 @@ import YearReview from './YearReview'
 import FestivalBands from './FestivalBands'
 import ImportFromAI from './ImportFromAI'
 import ShareMenu from './ShareMenu'
+import Dialog from './Dialog'
 import { DIALOG_SCRIM, DIALOG_CARD } from './Dialog'
 import { clearCelebrated } from '../lib/milestones'
 import { byMostSeen } from '../lib/songRanking'
@@ -7022,6 +7023,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
   const [search, setSearch] = useRememberedState('SongsView.search',initialSearch || '');
   useEffect(() => { if (initialSearch) { setSearch(initialSearch); onInitialSearchConsumed(); } }, [initialSearch]);
   const [sortBy, setSortBy] = useRememberedState('SongsView.sortBy','count');
+  const [showSpotifyInfo, setShowSpotifyInfo] = useState(false);
   const [sortDir, setSortDir] = useRememberedState('SongsView.sortDir','desc');
   const [compact, setCompact] = useState(!!settings.songsCompactView);
   useEffect(() => { setCompact(!!settings.songsCompactView); }, [settings.songsCompactView]);
@@ -7265,7 +7267,11 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
               <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 34, fontWeight: 800, color: 'var(--accent)', lineHeight: 1 }}><CountUp value={visibleTotals.songs} id="songs-total" /></span>
               <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>songs heard</span>
+              <button type="button" aria-label="How to link songs to Spotify" aria-expanded={showSpotifyInfo} onClick={() => setShowSpotifyInfo(v => !v)} style={{ marginLeft: 'auto', width: 44, height: 44, alignSelf: 'center', flexShrink: 0, background: 'none', border: 0, padding: 0, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
+                <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: '50%', border: '1px solid #3a3466', color: 'var(--text-muted)', display: 'grid', placeItems: 'center', fontSize: 13, fontFamily: "'DM Sans', sans-serif" }}>i</span>
+              </button>
             </div>
+            {showSpotifyInfo && <div role="note" style={{ margin: '6px 0 0', padding: '10px 12px', background: '#13131f', border: '1px solid #1f1f35', borderRadius: 10, fontSize: 12.5, lineHeight: 1.55, color: '#c4c2f0' }}>{settings.spotifyAccessToken ? 'Spotify is connected. Tap "Link to Spotify" under a song to match it with its Spotify track.' : 'To link songs to Spotify, connect Spotify in You > Links first. Then a "Link to Spotify" button appears under each song.'}</div>}
             {(visibleTotals.shows > 0 || totalArtists > 0) && (
               <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
                 across {visibleTotals.shows} show{visibleTotals.shows !== 1 ? 's' : ''}{totalArtists > 0 ? `, ${totalArtists} artist${totalArtists !== 1 ? 's' : ''}` : ''}
@@ -7328,7 +7334,6 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
         </div>
       )}
       <div style={{ padding: '0 16px' }}>
-        {totalUnique > 0 && !settings.spotifyAccessToken && <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", margin: '0 2px 8px', lineHeight: 1.5 }}>Songs can be linked to Spotify once you connect it in You > Links.</div>}
         {totalUnique === 0 ? (
           <div style={{ textAlign: 'center', color: '#2e2e4a', padding: '40px 0', fontSize: 13, fontFamily: "'DM Mono', monospace" }}>log setlists on your shows to see songs here</div>
         ) : filtered.length === 0 ? (
@@ -7481,6 +7486,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
   };
   const [search, setSearch] = useRememberedState('VenuesView.search','');
   const [sortBy, setSortBy] = useRememberedState('VenuesView.sortBy','most-visited');
+  const [placeVenue, setPlaceVenue] = useState(null);
   const [sortDir, setSortDir] = useRememberedState('VenuesView.sortDir','desc');
   const [compact, setCompact] = useState(!!settings.venuesCompactView);
   useEffect(() => { setCompact(!!settings.venuesCompactView); }, [settings.venuesCompactView]);
@@ -8086,8 +8092,8 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
       {/* Venue list */}
       {!showVenuesMap && (
       <div style={{ padding: '0 16px' }}>
-        {sorted.map(v => (
-          <button key={v.name} onClick={() => setSelectedVenue(v.name)} style={{ width: '100%', textAlign: 'left', background: '#0e0e1a', border: '1px solid #1f1f35', borderLeft: `3px solid ${v.wantToVisit ? '#34d399' : v.pastCount >= 5 ? '#a78bfa' : v.pastCount >= 3 ? '#6d5fa8' : v.pastCount >= 2 ? '#3d3564' : '#2e2e4a'}`, borderRadius: compact ? 8 : 10, padding: compact ? '7px 12px' : '11px 14px', cursor: 'pointer', marginBottom: compact ? 4 : 7, display: 'flex', alignItems: 'center', gap: 12 }}>
+        {sorted.map(v => (<div key={v.name}>
+          <button onClick={() => setSelectedVenue(v.name)} style={{ width: '100%', textAlign: 'left', background: '#0e0e1a', border: '1px solid #1f1f35', borderLeft: `3px solid ${v.wantToVisit ? '#34d399' : v.pastCount >= 5 ? '#a78bfa' : v.pastCount >= 3 ? '#6d5fa8' : v.pastCount >= 2 ? '#3d3564' : '#2e2e4a'}`, borderRadius: compact ? 8 : 10, padding: compact ? '7px 12px' : '11px 14px', cursor: 'pointer', marginBottom: compact ? 4 : 7, display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 {v.vIcon && <span style={{ fontSize: 13, flexShrink: 0 }}>{v.vIcon}</span>}
@@ -8105,7 +8111,13 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
               {compact ? <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{v.pastCount}×</span> : (v.avgTicket && <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>€{v.avgTicket.toFixed(0)} avg</div>)}
             </div>
           </button>
-        ))}
+          {!compact && !validCoordinates(settings.venueInfo?.[v.name]?.lat, settings.venueInfo?.[v.name]?.lng) && (v.city || v.country) && (
+            <button type="button" onClick={() => setPlaceVenue(v)} style={{ display: 'block', minHeight: 44, margin: '-2px 0 8px 14px', padding: '0 12px', background: 'none', border: '1px solid var(--accent)', borderRadius: 8, color: 'var(--accent)', fontFamily: "'DM Mono', monospace", fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>Place on map</button>
+          )}
+        </div>))}
+        {placeVenue && !validCoordinates(settings.venueInfo?.[placeVenue.name]?.lat, settings.venueInfo?.[placeVenue.name]?.lng) && <Dialog title="Place on map" sub={`${placeVenue.name}${placeVenue.city ? ', ' + placeVenue.city : ''}. Look it up again, or tap the map to put the pin where it belongs.`} onClose={() => setPlaceVenue(null)}>
+          <MapRepair concerts={concerts} settings={settings} onUpdateSetting={onUpdateSetting} venueName={placeVenue.name} includeSaved defaultOpen />
+        </Dialog>}
         {sorted.length === 0 && <EmptyState icon="📍" title="No venues found" detail="Try another search or filter, or log a show at one." />}
       </div>
       )}
@@ -11632,7 +11644,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const inLibrary = ['artists', 'songs', 'venues'].includes(view) || (view === 'stats' && statsTab === 'friends')
   const inStatsHub = view === 'stats' && ['summary', 'charts', 'review', 'bands', 'badges'].includes(statsTab)
   const libraryNow = view === 'stats' ? 'friends' : view
-  const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'You' : 'Stats'
+  const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'You' : isSummaryHeader ? 'all the music' : 'Stats'
   const renderConcertList = (list, showPhoto, deletable = false) => {
     if (!settings.groupByYear) {
       return list.map(c => (
@@ -11859,7 +11871,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
           )}
         </div>
         {inLibrary && <SegmentBar label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setLibraryLast(id); if (id === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(id); }} />}
-        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'summary', label: 'Summary' }, { id: 'review', label: 'Year' }, { id: 'bands', label: 'Bands' }, { id: 'badges', label: 'Badges' }]} onChange={setStatsTab} />}
+        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'summary', label: 'Summary' }, { id: 'review', label: 'Year' }, { id: 'bands', label: 'Festivals' }, { id: 'badges', label: 'Badges' }]} onChange={setStatsTab} />}
         {view === 'home' && <InfoStrip next={nextShow} badges={badges} season={seasonNow}
           onNext={() => nextShow && handleOpenConcert(nextShow)}
           onBadges={() => { setView('stats'); setStatsTab('badges'); }}

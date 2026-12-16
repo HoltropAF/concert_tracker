@@ -7,11 +7,13 @@ const svgProps = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', s
 // * The round centre button opens "Add a show"; its icon is a music note with a spark (not a plus).
 const CENTRE_ICON = <svg {...svgProps} width="28" height="28" strokeWidth="2"><path d="M9 18V6l8-2v11" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="14.5" cy="15" r="2.5" /><path d="M19 3l.7 1.8 1.8.7-1.8.7L19 8l-.7-1.8-1.8-.7 1.8-.7z" /></svg>
 
+// * Filled icons: heavier and easier to see on a phone. The ticket's dashed line is cut out in the bar colour.
+const fillProps = { viewBox: '0 0 24 24', fill: 'currentColor', stroke: 'none', 'aria-hidden': true, focusable: false }
 const ICONS = {
-  shows: <svg {...svgProps} width="24" height="24"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5z" /><path d="M9 7v10" strokeDasharray="2.5 2.5" /></svg>,
-  library: <svg {...svgProps} width="24" height="24"><path d="M4 5h4v14H4zM10 5h4v14h-4z" /><path d="M16 7l4 1-3 11-4-1z" /></svg>,
-  stats: <svg {...svgProps} width="24" height="24"><path d="M5 20V11M12 20V4M19 20v-6" /></svg>,
-  you: <svg {...svgProps} width="24" height="24"><circle cx="12" cy="8" r="4" /><path d="M5 21c0-4 3-6 7-6s7 2 7 6" /></svg>,
+  shows: <svg {...fillProps} width="26" height="26"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5V10a2.5 2.5 0 0 0 0 5v1.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5V15a2.5 2.5 0 0 0 0-5z" /><path d="M9 7.5v9" stroke="#0c0c14" strokeWidth="1.6" strokeDasharray="2.2 2.2" fill="none" /></svg>,
+  library: <svg {...fillProps} width="26" height="26"><rect x="3.5" y="4.5" width="5" height="15" rx="1.2" /><rect x="10" y="4.5" width="5" height="15" rx="1.2" /><path d="M16.6 6.6l3.9 1.1a1 1 0 0 1 .7 1.2l-2.8 10a1 1 0 0 1-1.2.7l-3.9-1.1a1 1 0 0 1-.7-1.2l2.8-10a1 1 0 0 1 1.2-.7z" /></svg>,
+  stats: <svg {...fillProps} width="26" height="26"><rect x="3.5" y="11" width="4.5" height="9" rx="1.3" /><rect x="9.75" y="3.5" width="4.5" height="16.5" rx="1.3" /><rect x="16" y="14" width="4.5" height="6" rx="1.3" /></svg>,
+  you: <svg {...fillProps} width="26" height="26"><circle cx="12" cy="8" r="4.2" /><path d="M4 20.5c0-4.2 3.4-6.5 8-6.5s8 2.3 8 6.5a.9.9 0 0 1-.9.9H4.9a.9.9 0 0 1-.9-.9z" /></svg>,
 }
 
 // * Icons-only bottom bar: Shows | Library | centre | Stats | You. Names live in

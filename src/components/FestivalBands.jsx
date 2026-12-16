@@ -3,7 +3,7 @@ import { FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryF
 import { drawFestivalCard, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { localDay } from '../lib/showDay'
 
-// * Stats > Bands: one wristband per festival, and a festival page with its editions,
+// * Stats > Festivals: one wristband per festival, and a festival page with its editions,
 // * days, numbers, buddies and memories. All of it comes from the shows you already log,
 // * plus a small "festival extras" object in the settings (stage, time, notes, sentences).
 const MONO = "'DM Mono', monospace"

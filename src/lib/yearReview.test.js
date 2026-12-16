@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { reviewFor, reviewYears, reviewSlides, slideContent, colourFor, SLIDE_COLOURS } from './yearReview.js'
+import { reviewFor, reviewYears, reviewSlides, slideContent, colourFor, SLIDE_COLOURS, bestShow, cried } from './yearReview.js'
 
 const today = '2026-12-15'
 let n = 0
@@ -117,10 +117,31 @@ test('pictures for the slides come only from stored cover photos', () => {
   assert.equal(new Set(r.covers.map(c => c.path)).size, 6)
   assert.equal(r.mostSeenPhoto, 'p/a.jpg'); assert.equal(r.bestPhoto, 'p/a2.jpg')
   assert.ok(reviewSlides(r).some(s => s.id === 'faces'))
-  assert.deepEqual(slideContent('mostSeen', r).photos, ['p/a.jpg']); assert.equal(slideContent('faces', r).grid, true)
+  assert.deepEqual(slideContent('mostSeen', r).photos, ['p/a.jpg']); assert.equal(slideContent('mostSeen', r).cover, true); assert.equal(slideContent('faces', r).grid, true)
+  assert.equal(slideContent('faces', r).photos.length, 4); assert.equal(slideContent('faces', r).tiles, 4)
   const none = reviewFor([show({ artist: 'A', date: '2025-01-10' })], 2025, { today: '2026-12-15' })
   assert.deepEqual(none.covers, []); assert.equal(none.mostSeenPhoto, null); assert.equal(reviewSlides(none).some(s => s.id === 'faces'), false)
+  assert.equal(reviewSlides(reviewFor([show({ artist: 'Solo', date: '2025-01-10', photo: 'p/s.jpg' })], 2025, { today: '2026-12-15' })).some(s => s.id === 'faces'), true)
   assert.deepEqual(slideContent('rating', none).photos, [])
   const fromArtist = reviewFor([show({ artist: 'A', date: '2025-01-10' }), show({ artist: 'A', date: '2025-02-10' })], 2025, { today: '2026-12-15', artistPhotos: { A: 'artist/a.jpg' } })
   assert.equal(fromArtist.mostSeenPhoto, 'artist/a.jpg')
+})
+
+test('best show: 5 stars, then the one you cried at, then an all-time favourite, then the earliest', () => {
+  const a = show({ artist: 'Early', date: '2026-01-01', rating: 5 }), b = show({ artist: 'Late', date: '2026-09-01', rating: 5 })
+  assert.equal(bestShow([b, a]).artist, 'Early')
+  const c = show({ artist: 'Cried', date: '2026-10-01', rating: 5, criedSong: 'Song' })
+  assert.equal(bestShow([a, b, c]).artist, 'Cried')
+  const d = show({ artist: 'CriedFav', date: '2026-11-01', rating: 5, criedSong: 'X', favorite: true }), e = show({ artist: 'CriedPlain', date: '2026-02-01', rating: 5, tags: ['Cried'] })
+  assert.equal(bestShow([c, d, e]).artist, 'CriedFav')
+  const f = show({ artist: 'Fav', date: '2026-12-01', rating: 5, favorite: true })
+  assert.equal(bestShow([a, b, f]).artist, 'Fav')
+  assert.equal(bestShow([show({ artist: 'Four', rating: 4, criedSong: 'Y', favorite: true }), a]).artist, 'Early')
+  assert.equal(bestShow([show({ rating: null }), show({})]), null); assert.equal(bestShow(null), null)
+  assert.equal(cried({ tags: ['cried'] }), true); assert.equal(cried({ criedSong: '  ' }), false); assert.equal(cried(null), false)
+})
+
+test('the best show of a year drives the best slide and its picture', () => {
+  const r = reviewFor([show({ artist: 'X', date: '2026-02-01', rating: 5, photo: 'p/x.jpg' }), show({ artist: 'Y', date: '2026-03-01', rating: 5, criedSong: 'S', photo: 'p/y.jpg' })], 2026, opts)
+  assert.equal(r.best.artist, 'Y'); assert.equal(r.bestPhoto, 'p/y.jpg')
 })

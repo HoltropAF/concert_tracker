@@ -46,12 +46,15 @@ function Story({ review, onClose, onNotify }) {
   const go = d => setIndex(i => Math.max(0, Math.min(last, i + d)))
   const slide = slides[index]
   const content = slideContent(slide.id, review)
-  const colour = colourFor(index)
+  const base = colourFor(index)
   const photoUrls = usePhotoUrls(content.photos || [])
   const shown = (content.photos || []).map(p => photoUrls[p]).filter(Boolean)
+  // * A cover slide puts the show's cover behind the text (darkened so the text stays readable).
+  const cover = !!content.cover && shown.length > 0
+  const colour = cover ? { bg: base.bg, fg: '#ffffff' } : base
   const share = async () => {
     const bitmaps = (await Promise.all((content.photos || []).map(loadPhotoBitmap))).filter(Boolean)
-    const result = await shareCanvas(drawSlideImage(content, colour, review.label, bitmaps), `settracker-${review.label.replace(/\s+/g, '-')}-${index + 1}.png`, `My ${review.label} in shows`)
+    const result = await shareCanvas(drawSlideImage(content, base, review.label, bitmaps), `settracker-${review.label.replace(/\s+/g, '-')}-${index + 1}.png`, `My ${review.label} in shows`)
     if (result === 'downloaded') onNotify('Image downloaded')
     else if (result === 'failed') onNotify('Could not create image', 'error')
   }
@@ -60,7 +63,7 @@ function Story({ review, onClose, onNotify }) {
     <ModalOverlay label={`${review.label} in review`} onDismiss={onClose} style={{ position: 'absolute', inset: 0 }}>
       <div onKeyDown={e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1) }}
         onTouchStart={e => { touch.current = e.touches[0].clientX }} onTouchEnd={e => { if (touch.current == null) return; const dx = e.changedTouches[0].clientX - touch.current; touch.current = null; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1) }}
-        style={{ '--slide-bg': colour.bg, position: 'absolute', inset: 0, background: colour.bg, color: colour.fg, display: 'flex', flexDirection: 'column', padding: 'max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom))', boxSizing: 'border-box', overflowY: 'auto' }}>
+        style={{ '--slide-bg': colour.bg, position: 'absolute', inset: 0, background: cover ? `linear-gradient(rgba(0,0,0,0.38), rgba(0,0,0,0.72)), url(${shown[0]}) center / cover ${colour.bg}` : colour.bg, color: colour.fg, display: 'flex', flexDirection: 'column', padding: 'max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom))', boxSizing: 'border-box', overflowY: 'auto' }}>
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
           <div role="progressbar" aria-label="Story progress" aria-valuemin={1} aria-valuemax={slides.length} aria-valuenow={index + 1} style={{ flex: 1, display: 'flex', gap: 4 }}>
             {slides.map((s, i) => <span key={s.id} style={{ flex: 1, height: 5, borderRadius: 3, background: colour.fg, opacity: i <= index ? 1 : 0.3 }} />)}
@@ -68,9 +71,12 @@ function Story({ review, onClose, onNotify }) {
           <button type="button" data-initial-focus="" onClick={onClose} aria-label="Close" style={{ ...btn, minWidth: 44, padding: 0, border: 0, fontSize: 28, lineHeight: 1 }}>×</button>
         </div>
         <div key={`${review.period}-${slide.id}`} className="review-slide" aria-live="polite" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 10, padding: '16px 0', minHeight: 0 }}>
-          {shown.length === 0 && <YearArt kind={content.art} />}
-          {shown.length > 0 && content.grid && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>{shown.slice(0, 6).map(u => <img key={u} src={u} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 12 }} />)}</div>}
-          {shown.length > 0 && !content.grid && <img src={shown[0]} alt="" style={{ width: 112, height: 112, objectFit: 'cover', borderRadius: 18 }} />}
+          {!content.grid && !cover && <YearArt kind={content.art} />}
+          {content.grid && (() => {
+            const tile = i => <div key={i} aria-hidden="true" style={{ background: colour.fg, opacity: 0.22, borderRadius: 12, aspectRatio: '1' }} />
+            const small = [0, 1, 2].map(i => shown[i + 1] ? <img key={shown[i + 1]} src={shown[i + 1]} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 12 }} /> : tile(i))
+            return <div style={{ display: 'grid', gap: 8 }}>{shown[0] ? <img src={shown[0]} alt="" style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 16 }} /> : <div aria-hidden="true" style={{ background: colour.fg, opacity: 0.22, borderRadius: 16, aspectRatio: '4 / 3' }} />}<div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>{small}</div></div>
+          })()}
           <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 13, letterSpacing: '0.1em', textTransform: 'uppercase', opacity: 0.9 }}>{content.kicker}</div>
           {content.big !== undefined && <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, lineHeight: 1.05, overflowWrap: 'anywhere', fontSize: content.bigIsNumber ? 'clamp(64px, 24vw, 120px)' : 'clamp(32px, 11vw, 52px)' }}>{content.bigIsNumber && typeof content.big === 'number' ? <Count value={content.big} /> : content.big}</div>}
           {content.suffix && <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 700, fontSize: 22 }}>{content.suffix}</div>}

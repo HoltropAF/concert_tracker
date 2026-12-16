@@ -28,6 +28,13 @@ function longestRun(numbers) {
   return best
 }
 
+// * The best show of a set: the highest rating (5 stars when there are any); if several share it, the one you
+// * cried at; then an all-time favourite; otherwise the earliest date. Shows without a rating never win.
+export const cried = c => !!c && (typeof c.criedSong === 'string' ? c.criedSong.trim().length > 0 : !!c.criedSong) || (Array.isArray(c?.tags) && c.tags.some(t => String(t).toLowerCase() === 'cried'))
+export function bestShow(shows) {
+  const rated = (Array.isArray(shows) ? shows : []).filter(c => c && Number(c.rating) > 0 && typeof c.date === 'string')
+  return [...rated].sort((a, b) => Number(b.rating) - Number(a.rating) || (cried(b) ? 1 : 0) - (cried(a) ? 1 : 0) || (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0) || a.date.localeCompare(b.date))[0] || null
+}
 const hasPhoto = c => !!c && typeof c.photo === 'string' && c.photo.trim().length > 0
 // * Up to six different show covers, best rated first, then oldest first.
 export function coverPictures(shows, limit = 6) {
@@ -51,7 +58,7 @@ export function reviewFor(concerts, period, { today, ratingMax = 5, venueInfo = 
   const concertShows = shows.filter(c => c.type !== 'festival')
   const topArtists = ranked(concertShows, c => c.artist)
   const rated = shows.filter(c => Number(c.rating) > 0)
-  const best = [...rated].sort((a, b) => Number(b.rating) - Number(a.rating) || (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0) || a.date.localeCompare(b.date))[0] || null
+  const best = bestShow(shows)
   const months = new Array(12).fill(0)
   for (const c of shows) months[Number(c.date.slice(5, 7)) - 1] += 1
   const top = Math.max(0, ...months)
@@ -125,7 +132,7 @@ export function reviewSlides(review) {
   if (review.busiestMonth) slides.push({ id: 'busiest' })
   if (review.first && review.last && review.shows > 1) slides.push({ id: 'firstLast' })
   if (review.spend) slides.push({ id: 'spend' })
-  if (review.covers.length >= 2) slides.push({ id: 'faces' })
+  if (review.covers.length >= 1) slides.push({ id: 'faces' })
   slides.push({ id: 'outro' })
   return slides
 }
@@ -142,13 +149,13 @@ export function slideContent(id, r) {
     case 'intro': return { art: 'ticket', kicker: all ? 'Your whole story' : 'Your year in shows', big: r.label, lines: [r.shows === 0 ? 'No shows logged yet.' : 'Here is how it went.'] }
     case 'count': return { art: 'ticket', kicker: 'You went to', big: r.shows, bigIsNumber: true, suffix: r.shows === 1 ? 'show' : 'shows', lines: [`${plural(r.concerts, 'concert', 'concerts')}, ${plural(r.festivals, 'festival', 'festivals')}`, ...(r.newArtists ? [`${plural(r.newArtists, 'new artist', 'new artists')} discovered`] : []), ...(all && r.yearCount > 1 ? [`over ${r.yearCount} years`] : [])] }
     case 'artists': return { art: 'mic', kicker: 'Top artists', lines: r.topArtists.map((a, i) => `${i + 1}. ${a.name}${times(a.count)}`) }
-    case 'mostSeen': return { art: 'heart', kicker: 'Most seen act', big: r.mostSeen.name, lines: [`${r.mostSeen.count} times${all ? '' : ' this year'}`], photos: r.mostSeenPhoto ? [r.mostSeenPhoto] : [] }
+    case 'mostSeen': return { art: 'heart', kicker: 'Most seen act', big: r.mostSeen.name, lines: [`${r.mostSeen.count} times${all ? '' : ' this year'}`], photos: r.mostSeenPhoto ? [r.mostSeenPhoto] : [], cover: true }
     case 'venues': return { art: 'pin', kicker: 'Top venues', lines: r.topVenues.map((v, i) => `${i + 1}. ${v.name}${times(v.count)}`) }
     case 'places': return { art: 'pin', kicker: 'Places', big: r.cityCount, bigIsNumber: true, suffix: r.cityCount === 1 ? 'city' : 'cities', lines: [...(r.countries.length ? [`${plural(r.countries.length, 'country', 'countries')}: ${r.countries.slice(0, 5).join(', ')}`] : []), ...(r.km > 0 ? [`About ${r.km.toLocaleString('en-GB')} km between your venues`] : [])] }
     case 'songs': return { art: 'note', kicker: 'Songs you heard live again and again', lines: r.topSongs.map((s, i) => `${i + 1}. ${s.name}${times(s.count)}`) }
     case 'friends': return { art: 'people', kicker: 'Out with', lines: r.topFriends.map((f, i) => `${i + 1}. ${f.name}${times(f.count)}`) }
-    case 'rating': return { art: 'star', kicker: 'Your ratings', big: r.avgRating, bigIsNumber: true, suffix: `on average, out of ${r.ratingMax}`, lines: [plural(r.ratedCount, 'show rated', 'shows rated'), ...(r.best ? [`Best: ${r.best.artist} (${r.best.rating}/${r.best.ratingMax})`] : [])], photos: r.bestPhoto ? [r.bestPhoto] : [] }
-    case 'faces': return { art: 'heart', kicker: all ? 'Your story in pictures' : 'Your year in pictures', lines: [plural(r.covers.length, 'cover', 'covers') + ' from your shows'], photos: r.covers.map(c => c.path), grid: true }
+    case 'rating': return { art: 'star', kicker: 'Your ratings', big: r.avgRating, bigIsNumber: true, suffix: `on average, out of ${r.ratingMax}`, lines: [plural(r.ratedCount, 'show rated', 'shows rated'), ...(r.best ? [`Best: ${r.best.artist} (${r.best.rating}/${r.best.ratingMax})`] : [])], photos: r.bestPhoto ? [r.bestPhoto] : [], cover: true }
+    case 'faces': return { art: 'heart', kicker: all ? 'Your story in pictures' : 'Your year in pictures', lines: [plural(r.covers.length, 'cover', 'covers') + ' from your shows'], photos: r.covers.slice(0, 4).map(c => c.path), grid: true, tiles: 4 }
     case 'busiest': return { art: 'calendar', kicker: all ? 'Your busiest month of the year' : 'Busiest month', big: r.busiestMonth.name, lines: [plural(r.busiestMonth.count, 'show', 'shows'), ...(r.monthRun > 1 ? [`${r.monthRun} months in a row with a show`] : [])] }
     case 'firstLast': return { art: 'calendar', kicker: all ? 'First and latest' : 'First and last', lines: [`First: ${r.first.artist}, ${niceDate(r.first.date)}${all ? ` ${r.first.date.slice(0, 4)}` : ''}`, `${all ? 'Latest' : 'Last'}: ${r.last.artist}, ${niceDate(r.last.date)}${all ? ` ${r.last.date.slice(0, 4)}` : ''}`] }
     case 'spend': return { art: 'ticket', kicker: 'Spent on tickets', big: r.spend.total, bigIsNumber: true, suffix: '', lines: [`from the prices you saved for ${plural(r.spend.count, 'show', 'shows')}`] }

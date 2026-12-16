@@ -60,11 +60,11 @@ export function drawFlatArt(ctx, kind, cx, cy, s, colour, bg = '#000') {
 
 // * One story slide as a 1080x1920 picture: flat colour, big type, a flat drawing.
 // * A picture cropped to fill a rounded square.
-function drawCover(ctx, bmp, x, y, s, r) {
+function drawCover(ctx, bmp, x, y, s, r, h = s) {
   ctx.save()
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, s, s, r) : ctx.rect(x, y, s, s); ctx.clip()
-  const scale = Math.max(s / bmp.width, s / bmp.height)
-  ctx.drawImage(bmp, x + (s - bmp.width * scale) / 2, y + (s - bmp.height * scale) / 2, bmp.width * scale, bmp.height * scale)
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, s, h, r) : ctx.rect(x, y, s, h); ctx.clip()
+  const scale = Math.max(s / bmp.width, h / bmp.height)
+  ctx.drawImage(bmp, x + (s - bmp.width * scale) / 2, y + (h - bmp.height * scale) / 2, bmp.width * scale, bmp.height * scale)
   ctx.restore()
 }
 
@@ -75,14 +75,22 @@ export function drawSlideImage(content, colour, label, photos = []) {
   const canvas = newCanvas(w, h), ctx = canvas.getContext('2d')
   ctx.fillStyle = colour.bg; ctx.fillRect(0, 0, w, h)
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = colour.fg
-  const grid = content.grid && photos.length > 0
+  const grid = !!content.grid
+  const cover = !!content.cover && photos.length > 0
   let kickerY = 560, y = 780
-  if (grid) {
-    const gap = 20, cell = Math.floor((w - pad * 2 - gap * 2) / 3)
-    photos.slice(0, 6).forEach((p, i) => drawCover(ctx, p, pad + (i % 3) * (cell + gap), 150 + Math.floor(i / 3) * (cell + gap), cell, 28))
-    kickerY = 150 + 2 * cell + gap + 110; y = kickerY + 90
-  } else if (photos.length > 0) drawCover(ctx, photos[0], w - pad - 300, 120, 300, 40)
-  else drawFlatArt(ctx, content.art, w - pad - 150, 250, 300, colour.fg, colour.bg)
+  if (cover) {
+    const p = photos[0], scale = Math.max(w / p.width, h / p.height)
+    ctx.drawImage(p, (w - p.width * scale) / 2, (h - p.height * scale) / 2, p.width * scale, p.height * scale)
+    const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0.38)'); g.addColorStop(1, 'rgba(0,0,0,0.72)')
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#ffffff'
+  } else if (grid) {
+    // One big cover and three small ones; a missing cover is a plain tile.
+    const gap = 20, bigH = Math.round((w - pad * 2) * 3 / 4), small = Math.floor((w - pad * 2 - gap * 2) / 3)
+    const tile = (x, yy, ww, hh, r) => { ctx.save(); ctx.globalAlpha = 0.22; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, yy, ww, hh, r) : ctx.rect(x, yy, ww, hh); ctx.fill(); ctx.restore() }
+    if (photos[0]) drawCover(ctx, photos[0], pad, 150, w - pad * 2, 36, bigH); else tile(pad, 150, w - pad * 2, bigH, 36)
+    for (let i = 0; i < 3; i++) { const x = pad + i * (small + gap), yy = 150 + bigH + gap; if (photos[i + 1]) drawCover(ctx, photos[i + 1], x, yy, small, 28); else tile(x, yy, small, small, 28) }
+    kickerY = 150 + bigH + gap + small + 110; y = kickerY + 90
+  } else drawFlatArt(ctx, content.art, w - pad - 150, 250, 300, colour.fg, colour.bg)
   ctx.font = "600 46px 'DM Mono', ui-monospace, monospace"
   ctx.fillText(String(content.kicker).toUpperCase(), pad, kickerY)
   if (content.big !== undefined) {
@@ -95,7 +103,7 @@ export function drawSlideImage(content, colour, label, photos = []) {
   }
   ctx.font = "600 62px 'DM Sans', system-ui, sans-serif"
   for (const line of content.lines) { ctx.fillText(fit(ctx, line, w - pad * 2), pad, y); y += 96 }
-  ctx.font = "500 38px 'DM Mono', ui-monospace, monospace"; ctx.fillStyle = colour.fg + 'cc'
+  ctx.font = "500 38px 'DM Mono', ui-monospace, monospace"; ctx.fillStyle = (cover ? '#ffffff' : colour.fg) + 'cc'
   ctx.fillText(`settracker · ${label}`, pad, h - 110)
   return canvas
 }

@@ -17,6 +17,7 @@ export default function ImportFromAI({ concerts, onSaveConcert, onNotify = () =>
   const [includeDuplicates, setIncludeDuplicates] = useState(false)
   const [saving, setSaving] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [step, setStep] = useState(1)
   const today = localDay()
   const result = useMemo(() => checked ? parseImport(text, { status, today, existing: concerts }) : null, [checked, text, status, today, concerts])
   const copy = async () => {
@@ -41,31 +42,50 @@ export default function ImportFromAI({ concerts, onSaveConcert, onNotify = () =>
       <span><b style={{ display: 'block', fontSize: 14 }}>{s.label}</b><small style={{ fontFamily: MONO, fontSize: 10.5, color: 'var(--text-muted)' }}>{s.hint}</small></span>
     </label>
   )
+  const nav = (back, next) => (
+    <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+      {back && <button type="button" style={{ ...btn, flex: 1, borderColor: '#2e2e50', color: '#9491b8', background: 'none' }} onClick={back}>Back</button>}
+      {next}
+    </div>
+  )
+  const primary = { ...btn, flex: 2, background: 'var(--accent)', color: '#0c0c14' }
   return (
     <div style={{ paddingBottom: 24 }}>
       <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 24, fontWeight: 800, color: '#e2e0ff' }}>Import from an AI</div>
-      <p style={{ ...help, margin: '8px 0 16px' }}>Got your concerts in a list, a spreadsheet or an AI chat? Let an AI turn them into our format, paste the answer here, check it and save. Everything stays on your device until you save.</p>
-      <div style={card}>
-        <h3 style={head}>1. Copy the prompt</h3>
-        <p style={help}>Give this prompt to an AI together with your concert list.</p>
-        <textarea id="import-prompt" readOnly value={IMPORT_PROMPT} rows={6} aria-label="Prompt for an AI" style={{ width: '100%', boxSizing: 'border-box', background: '#0c0c14', border: '1px solid #2a2750', borderRadius: 8, color: '#c4c2f0', padding: 10, fontFamily: MONO, fontSize: 11, lineHeight: 1.5, marginBottom: 10 }} />
-        <button type="button" style={btn} onClick={copy}>{copied ? 'Copied ✓' : 'Copy the prompt'}</button>
+      <p style={{ ...help, margin: '8px 0 12px' }}>Turn a list of concerts into shows in four small steps. Everything stays on your device until you save.</p>
+      <div role="progressbar" aria-label="Import steps" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} style={{ display: 'flex', gap: 6, margin: '0 0 6px' }}>
+        {[1, 2, 3, 4].map(n => <span key={n} style={{ flex: 1, height: 6, borderRadius: 3, background: n <= step ? 'var(--accent)' : '#2a2a40' }} />)}
       </div>
-      <div style={card}>
-        <h3 style={head}>2. Paste the answer</h3>
-        <textarea value={text} onChange={e => { setText(e.target.value); setChecked(false) }} rows={7} aria-label="Answer from the AI" placeholder={'2023-10-14 | The National | AFAS Live | Amsterdam | Netherlands | concert | 4 | Great night'}
-          style={{ width: '100%', boxSizing: 'border-box', background: '#0c0c14', border: '1px solid #2a2750', borderRadius: 8, color: '#e2e0ff', padding: 10, fontFamily: MONO, fontSize: 12, lineHeight: 1.5 }} />
-      </div>
-      <div style={card}>
-        <h3 style={head}>3. What are these shows?</h3>
-        {STATUSES.map(radio)}
-        <button type="button" style={{ ...btn, width: '100%' }} disabled={!text.trim()} onClick={() => setChecked(true)}>Check the list</button>
-      </div>
-      {result && (
+      <div style={{ fontFamily: MONO, fontSize: 10.5, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 10 }}>Step {step} of 4</div>
+      {step === 1 && (
+        <div style={card}>
+          <h3 style={head}>Copy the prompt</h3>
+          <p style={help}>Give this prompt to an AI together with your concert list.</p>
+          <textarea id="import-prompt" readOnly value={IMPORT_PROMPT} rows={6} aria-label="Prompt for an AI" style={{ width: '100%', boxSizing: 'border-box', background: '#0c0c14', border: '1px solid #2a2750', borderRadius: 8, color: '#c4c2f0', padding: 10, fontFamily: MONO, fontSize: 11, lineHeight: 1.5, marginBottom: 10 }} />
+          <button type="button" style={{ ...btn, width: '100%' }} onClick={copy}>{copied ? 'Copied ✓' : 'Copy the prompt'}</button>
+          {nav(null, <button type="button" style={primary} onClick={() => setStep(2)}>Next: paste the answer</button>)}
+        </div>
+      )}
+      {step === 2 && (
+        <div style={card}>
+          <h3 style={head}>Paste the answer</h3>
+          <textarea value={text} onChange={e => { setText(e.target.value); setChecked(false) }} rows={8} aria-label="Answer from the AI" placeholder={'2023-10-14 | The National | AFAS Live | Amsterdam | Netherlands | concert | 4 | Great night'}
+            style={{ width: '100%', boxSizing: 'border-box', background: '#0c0c14', border: '1px solid #2a2750', borderRadius: 8, color: '#e2e0ff', padding: 10, fontFamily: MONO, fontSize: 12, lineHeight: 1.5 }} />
+          {nav(() => setStep(1), <button type="button" style={{ ...primary, opacity: text.trim() ? 1 : 0.5 }} disabled={!text.trim()} onClick={() => setStep(3)}>Next: what are they?</button>)}
+        </div>
+      )}
+      {step === 3 && (
+        <div style={card}>
+          <h3 style={head}>What are these shows?</h3>
+          {STATUSES.map(radio)}
+          {nav(() => setStep(2), <button type="button" style={primary} onClick={() => { setChecked(true); setStep(4) }}>Check the list</button>)}
+        </div>
+      )}
+      {step === 4 && result && (
         <div style={card} aria-live="polite">
-          <h3 style={head}>4. Check and save</h3>
+          <h3 style={head}>Check and save</h3>
           {result.rows.length === 0
-            ? <p style={help}>No shows found in what you pasted. Check that each line has a date, then |, then the artist.</p>
+            ? <p style={help}>No shows found in what you pasted. Go back and check that each line has a date, then |, then the artist.</p>
             : <>
               <p style={help}><b>{result.valid.length}</b> ready{result.duplicates.length > 0 && <> · <b>{result.duplicates.length}</b> already in your log</>}{result.errors.length > 0 && <> · <b style={{ color: '#fbbf24' }}>{result.errors.length}</b> need a fix</>}</p>
               <div style={{ maxHeight: 260, overflowY: 'auto', border: '1px solid #1a1a24', borderRadius: 8 }}>
@@ -78,9 +98,9 @@ export default function ImportFromAI({ concerts, onSaveConcert, onNotify = () =>
                 ))}
               </div>
               {result.duplicates.length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, fontSize: 12.5, color: '#c4c2f0' }}><input type="checkbox" checked={includeDuplicates} onChange={e => setIncludeDuplicates(e.target.checked)} /> Save the ones already in my log again</label>}
-              {result.errors.length > 0 && <p style={{ ...help, marginTop: 8, color: '#fbbf24' }}>Lines that need a fix are left out. Fix them in the answer above and check again, or save the rest now.</p>}
-              <button type="button" style={{ ...btn, width: '100%', marginTop: 8, background: 'var(--accent)', color: '#0c0c14' }} disabled={saving || toSave.length === 0} onClick={save}>{saving ? 'Saving…' : `Save ${toSave.length} ${toSave.length === 1 ? 'show' : 'shows'}`}</button>
+              {result.errors.length > 0 && <p style={{ ...help, marginTop: 8, color: '#fbbf24' }}>Lines that need a fix are left out. Go back to fix them in the answer, or save the rest now.</p>}
             </>}
+          {nav(() => { setChecked(false); setStep(2) }, <button type="button" style={primary} disabled={saving || toSave.length === 0} onClick={save}>{saving ? 'Saving…' : `Save ${toSave.length} ${toSave.length === 1 ? 'show' : 'shows'}`}</button>)}
         </div>
       )}
     </div>

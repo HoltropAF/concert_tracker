@@ -1,5 +1,5 @@
 // * Date windows for seasonal touches. Every window is inclusive, uses the device's
-// * local calendar date, and may wrap the new year (Dec 1 – Jan 6). Add a season by
+// * local calendar date, and may wrap the new year (Dec 1 – Jan 31). Add a season by
 // * adding one entry here and one effect in FunLayer / useSeasonal.
 // * Preview any season while testing by opening the app with ?season=halloween (or
 // * ?season=birthday); the choice is never stored.
@@ -28,7 +28,7 @@ const easterWindow = date => {
 }
 
 export const SEASONS = [
-  { id: 'snow', ...range(md(12, 1), md(1, 6)) },
+  { id: 'snow', ...range(md(12, 1), md(1, 31)) },
   { id: 'newyear', ...range(md(1, 1), md(1, 1)) },
   { id: 'valentine', ...range(md(2, 8), md(2, 14)) },
   { id: 'kingsday', ...range(md(4, 27), md(4, 27)) },

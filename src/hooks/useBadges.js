@@ -38,7 +38,7 @@ export function useBadges({ concerts, scope, ratingMax = 5, ready = true, settin
     writeCelebrated(storage, scope, new Set([...(done || []), ...plan.mark]), BADGES_CELEBRATED_KEY)
     const wantsFun = getFunPrefs().celebrations
     if (plan.kind === 'catchup') {
-      if (result.earned > 0) emitFun('toast', { message: `You already earned ${result.earned} badge${result.earned === 1 ? '' : 's'}. Find them in You > Badges.` })
+      if (result.earned > 0) emitFun('toast', { message: `You already earned ${result.earned} badge${result.earned === 1 ? '' : 's'}. Find them in Stats > Badges.` })
     } else if (plan.kind === 'single') {
       freshBadgeKeys.add(plan.id)
       if (wantsFun) {
@@ -47,7 +47,7 @@ export function useBadges({ concerts, scope, ratingMax = 5, ready = true, settin
       }
     } else if (plan.kind === 'summary') {
       plan.mark.forEach(k => freshBadgeKeys.add(k))
-      if (wantsFun) emitFun('toast', { message: `You unlocked ${plan.count} new badges. Find them in You > Badges.` })
+      if (wantsFun) emitFun('toast', { message: `You unlocked ${plan.count} new badges. Find them in Stats > Badges.` })
     }
   }, [result, scope, ready])
 

@@ -5,11 +5,11 @@ import { inWindow, activeSeasons, isSeasonActive, SEASONS, easterSunday, readPre
 const d = (y, m, day) => new Date(y, m - 1, day, 12)
 const ids = date => activeSeasons(date, null)
 
-test('snow runs from 1 December through 6 January, across the new year', () => {
+test('snow runs from 1 December through 31 January, across the new year', () => {
   assert.equal(isSeasonActive('snow', d(2026, 11, 30), null), false)
   assert.equal(isSeasonActive('snow', d(2026, 12, 1), null), true)
-  assert.equal(isSeasonActive('snow', d(2027, 1, 6), null), true)
-  assert.equal(isSeasonActive('snow', d(2027, 1, 7), null), false)
+  assert.equal(isSeasonActive('snow', d(2027, 1, 31), null), true)
+  assert.equal(isSeasonActive('snow', d(2027, 2, 1), null), false)
   assert.equal(isSeasonActive('snow', d(2027, 7, 15), null), false)
 })
 
@@ -64,8 +64,8 @@ const byId = id => SEASONS.find(s => s.id === id)
 test('a season that is on says so and counts the days left', () => {
   const s = seasonStatus(byId('snow'), d(2026, 12, 15))
   assert.equal(s.active, true)
-  assert.equal(s.endsIn, 22)
-  assert.equal(windowText(s), '1 Dec – 6 Jan')
+  assert.equal(s.endsIn, 47)
+  assert.equal(windowText(s), '1 Dec – 31 Jan')
 })
 
 test('a season that is off says when it starts, also across the new year', () => {
@@ -80,7 +80,7 @@ test('a season that is off says when it starts, also across the new year', () =>
 })
 
 test('the day after a season ends the next one is a year away', () => {
-  const s = seasonStatus(byId('snow'), d(2027, 1, 7))
+  const s = seasonStatus(byId('snow'), d(2027, 2, 1))
   assert.equal(s.active, false)
   assert.equal(s.from.getFullYear(), 2027)
   assert.equal(s.from.getMonth(), 11)

@@ -71,6 +71,8 @@ test('extras write immutably and drop empty entries', () => {
   assert.equal(b.f1.memories[2], 'Poncho in the rain'); assert.equal(b.f1.acts['1|a'].time, '14:30')
   const c = setTag(b, 'f1', 'mud', true); assert.equal(c.f1.tags.mud, true)
   assert.equal(setTag(c, 'f1', 'other', true).f1.tags.other, undefined)
+  assert.equal(setTag(c, 'f1', 'windy', true).f1.tags.windy, true)
+  assert.deepEqual(readExtras({ f1: { tags: { rain: true, heat: true, sunny: true, cold: true, windy: true, bogus: true } } }).f1.tags, { rain: true, heat: true, sunny: true, cold: true, windy: true })
   const cleared = setMemory(setActDetail(setTag({}, 'f2', 'camped', true), 'f2', '1|a', { stage: '' }), 'f2', 1, '')
   assert.equal(cleared.f2.tags.camped, true)
   assert.deepEqual(setTag(cleared, 'f2', 'camped', false), {})

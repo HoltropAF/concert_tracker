@@ -13,11 +13,19 @@ let lastStart = 0
 export function geocodeVenue(name, city, country) {
   const query = [name, city, country].filter(Boolean).join(', ')
   if (!query) return Promise.resolve(null)
-  const job = tail.then(async () => {
+  // * One request per second. If name + city + country finds nothing, one more try with name + city (a country
+  // * written differently from OpenStreetMap's is the usual reason).
+  const pause = async () => {
     const wait = Math.max(0, 1100 - (Date.now() - lastStart))
     if (wait) await new Promise(resolve => setTimeout(resolve, wait))
     lastStart = Date.now()
-    return lookup(query)
+  }
+  const job = tail.then(async () => {
+    await pause()
+    const first = await lookup(query)
+    if (first || !country || !city) return first
+    await pause()
+    return lookup([name, city].filter(Boolean).join(', '))
   })
   tail = job.catch(() => null)
   return job

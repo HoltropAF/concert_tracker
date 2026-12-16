@@ -16,11 +16,11 @@
 
 <p align="center">
   <img src="docs/readme/shows.jpg" alt="The Shows tab with the demo library: a slim strip with the next show and badge progress, the upcoming show on top, and the icon bar with the round add button" width="140">
-  <img src="docs/readme/show-detail.jpg" alt="A past show drawn as a ticket, with its rating, price, friends, tags and notes" width="140">
+  <img src="docs/readme/show-detail.jpg" alt="A past show with its rating, price, friends, tags and notes" width="140">
   <img src="docs/readme/upcoming.jpg" alt="An upcoming show with the plan for the evening and who is coming along" width="140">
   <img src="docs/readme/stats.jpg" alt="Stats with Summary and Year: shows per year, genres and venue sizes" width="140">
   <img src="docs/readme/venues.jpg" alt="Library with the Venues segment: a map of everywhere you have been" width="140">
-  <img src="docs/readme/badges.jpg" alt="You, Badges: level and XP, a showcase and the badges closest to unlocking" width="140">
+  <img src="docs/readme/badges.jpg" alt="Stats, Badges: level and XP, a showcase and the badges closest to unlocking" width="140">
 </p>
 
 ## What it does
@@ -30,6 +30,7 @@
 - **Remember the night**: rating, photo, ticket and merch costs, notes
 - **Know your people**: who you went with, and how your tastes overlap
 - **See the patterns**: shows per year, genres, venues on a map, money spent
+- **Import a list**: ask an AI to turn your concert list into our format, paste it, check the preview and save, or restore a backup, right from Add a show
 - **Look back**: a Year in review story for any year, or all time, that you can share as a picture
 - **Festival wristbands**: one band per festival in Stats > Bands, with a festival page for its editions, days, stats, buddies and a share card
 - **Collect badges**: 108 badges from your own shows, with levels, a showcase and a few secret ones

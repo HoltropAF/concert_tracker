@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
+import { FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
 import { drawFestivalCard, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { localDay } from '../lib/showDay'
 
@@ -190,14 +190,14 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onTag, onNotify 
       else if (result === 'failed') onNotify('Could not create image', 'error')
     } finally { setBusy(false) }
   }
-  const tag = (id, text) => (
+  const tag = ([id, text]) => (
     <button key={id} type="button" aria-pressed={!!entry.tags[id]} onClick={() => onTag(id, !entry.tags[id])}
-      style={{ ...ghost, flex: '1 1 120px', background: entry.tags[id] ? 'var(--accent)' : '#1a1a30', color: entry.tags[id] ? '#0c0c14' : 'var(--accent)' }}>{text}</button>
+      style={{ ...ghost, flex: '1 1 110px', background: entry.tags[id] ? 'var(--accent)' : '#1a1a30', color: entry.tags[id] ? '#0c0c14' : 'var(--accent)' }}>{text}</button>
   )
   return (
     <>
-      <div style={label}>Tags</div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>{tag('camped', '⛺ Camped')}{tag('mud', '🌧️ Muddy')}</div>
+      <div style={label}>How was it?</div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>{FESTIVAL_TAGS.map(tag)}</div>
       <div style={label}>Best moment of each day</div>
       <div style={card}>
         {stats.perDay.map(d => (
@@ -250,6 +250,7 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
     )
     return (
       <div style={{ paddingBottom: 16 }}>
+        <div style={{ fontSize: 13, lineHeight: 1.5, color: '#c4c2f0', margin: '4px 2px 10px' }}>Your festivals, one wristband each. Tap a band to open the festival: its days, stats and memories.</div>
         <div style={label}>{groups.length} {groups.length === 1 ? 'festival' : 'festivals'} · {days} {days === 1 ? 'day' : 'days'}</div>
         {groups.map(g => {
           const e = g.latest
@@ -276,13 +277,14 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
   return (
     <div style={{ paddingBottom: 16 }}>
       <button type="button" onClick={() => setOpenKey(null)} style={{ ...ghost, border: 0, background: 'none', padding: '0 4px', marginBottom: 4 }}>‹ All festivals</button>
+      <div style={{ ...label, margin: '0 4px 8px' }}>Festival · {group.editions.length} {group.editions.length === 1 ? 'edition' : 'editions'}</div>
       <div style={{ marginBottom: 10 }}><Band name={group.name} year={stats.year} colour={colour} height={84} /></div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
         <span style={chip}>{range}</span>{where && <span style={chip}>{where}</span>}<span style={chip}>{stats.days} {stats.days === 1 ? 'day' : 'days'}</span>
       </div>
       {group.editions.length > 1 && (
         <>
-          <div style={label}>{group.editions.length} editions</div>
+          <div style={label}>Editions · tap one to switch</div>
           <div style={{ display: 'grid', gap: 5, marginBottom: 12 }}>
             {group.editions.map(e => (
               <button key={e.id} type="button" aria-pressed={e.id === edition.id} aria-label={`${group.name} ${e.date.slice(0, 4)}`} onClick={() => setEditionId(e.id)}

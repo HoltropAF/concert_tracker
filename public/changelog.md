@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.64 — 16 December 2026
+- Badges moved to Stats: the Stats segments are now Summary, Year, Bands and Badges, and You no longer has a Badges tab. The Settings search and the medal in the strip open the new place.
+- The show page no longer draws an "Admit one" ticket picture.
+- Add a show has two new options: Import from an AI (copy a ready-made prompt, paste the answer, choose I was there / I'm going / Want to go, check a preview, then save) and Restore a backup.
+- Library pages no longer show the badge strip under the title.
+- Songs: "Most seen" is now really sorted by how many times you saw a song (ties go to cried-at and top-rated shows, then A-Z), and the Spotify hint is one quiet line instead of green text on every song.
+- Venues: venues without a map position are now looked up in the background, one at a time, and remembered if they cannot be found; you can still place a pin by hand under "Map positions".
+- Festivals: a clearer Bands page with a short explanation and header, and more tags next to Camped and Muddy: Rain, Heatwave, Sunny, Cold and Windy.
+- Snow now falls from 1 December to 31 January.
+
 ## 1.1.63 — 16 December 2026
 - Every festival gets a wristband: open Stats > Bands to see one band per festival, and tap it for the festival page.
 - The festival page shows the big band, the dates and place, and all editions of that festival (Lowlands 2022, 2023, 2024) stacked as little bands. A year at the end of the name is ignored, so "Lowlands 2023" and "Lowlands" count as the same festival.

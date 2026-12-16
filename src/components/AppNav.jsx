@@ -40,7 +40,7 @@ export function BottomBar({ active, onShows, onLibrary, onAdd, onStats, onYou, y
         <span style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--accent)', color: '#0c0c14', display: 'grid', placeItems: 'center', marginTop: -26, border: '4px solid #0c0c14', boxShadow: '0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent)' }}>{CENTRE_ICON}</span>
       </button>
       {item('stats', 'Stats', ICONS.stats, onStats)}
-      {item('you', 'You: profile, settings, badges and data', ICONS.you, onYou)}
+      {item('you', 'You: profile, settings and data', ICONS.you, onYou)}
       {hint && <span role="status" style={{ position: 'absolute', bottom: 'calc(100% + 8px)', left: '50%', transform: 'translateX(-50%)', background: '#1d1a36', border: '1px solid #3a3466', color: '#e2e0ff', borderRadius: 8, padding: '5px 10px', fontSize: 12, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{hint.split(':')[0]}</span>}
     </nav>
   )

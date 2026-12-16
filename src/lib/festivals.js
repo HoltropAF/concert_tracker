@@ -6,6 +6,9 @@
 import { attendedShows } from './milestones.js'
 
 export const EXTRAS_KEY = 'festivalExtras'
+// * Tags a festival can carry: how it felt. Camped and Muddy also feed two badges.
+export const FESTIVAL_TAGS = [['camped', '⛺ Camped'], ['mud', '🌧️ Muddy'], ['rain', '☔ Rain'], ['heat', '🔥 Heatwave'], ['sunny', '☀️ Sunny'], ['cold', '🥶 Cold'], ['windy', '💨 Windy']]
+const TAG_IDS = FESTIVAL_TAGS.map(t => t[0])
 export const BAND_COLOURS = ['#f472b6', '#facc15', '#38bdf8', '#34d399', '#fb923c', '#a78bfa']
 
 const key = v => String(v == null ? '' : v).trim().toLowerCase()
@@ -85,8 +88,7 @@ function cleanEntry(raw) {
     }
   }
   if (isObject(raw.tags)) {
-    if (raw.tags.camped === true) out.tags.camped = true
-    if (raw.tags.mud === true) out.tags.mud = true
+    for (const id of TAG_IDS) if (raw.tags[id] === true) out.tags[id] = true
   }
   return out
 }
@@ -119,7 +121,7 @@ function change(raw, id, fn) {
 
 export const setActDetail = (raw, id, aKey, patch) => change(raw, id, e => { e.acts[aKey] = { ...(e.acts[aKey] || {}), ...patch } })
 export const setMemory = (raw, id, day, text) => change(raw, id, e => { e.memories[String(day)] = text })
-export const setTag = (raw, id, tag, on) => change(raw, id, e => { if (tag === 'camped' || tag === 'mud') e.tags[tag] = on === true })
+export const setTag = (raw, id, tag, on) => change(raw, id, e => { if (TAG_IDS.includes(tag)) e.tags[tag] = on === true })
 
 // * Drops extras of shows that no longer exist (deleted, or after a restore into an empty library).
 export function pruneExtras(raw, concerts) {

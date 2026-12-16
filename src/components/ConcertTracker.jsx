@@ -57,6 +57,7 @@ import { uploadConcertPhoto, deleteConcertPhoto, getPhotoUrl, uploadArtistPhoto,
 import OfflinePhotos from './OfflinePhotos'
 import { startSpotifyAuth, getValidSpotifyToken } from '../lib/spotify'
 import { geocodeVenue } from '../lib/geocode'
+import { venuesNeedingPosition, readFailed, writeFailed, clearFailed } from '../lib/venueBackfill'
 import { DEFAULT_SETTINGS } from '../lib/data'
 import { useSWUpdate } from '../lib/swUpdate'
 import { useAppInstall } from '../lib/appInstall'
@@ -88,15 +89,15 @@ import CountdownChip from './Countdown'
 import { useSeasonal } from '../hooks/useSeasonal'
 import { EasterEgg, BirthdayField } from './SeasonalExtras'
 import { clearSeen } from '../lib/seasonalTriggers'
-import TicketStub from './TicketStub'
 import SeasonsSheet from './SeasonsSheet'
 import MoodGlow from './MoodGlow'
 import ShareCollage from './ShareCollage'
 import { travelSummary } from '../lib/travel'
 import YearReview from './YearReview'
 import FestivalBands from './FestivalBands'
-import { clearTorn } from '../lib/ticketStub'
+import ImportFromAI from './ImportFromAI'
 import { clearCelebrated } from '../lib/milestones'
+import { byMostSeen } from '../lib/songRanking'
 
 // * Fires a short vibration where supported (mostly Android Chrome); silently
 // * does nothing everywhere else (iOS Safari, desktop), so it's always safe to call.
@@ -378,7 +379,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.63'
+const APP_VERSION = '1.1.64'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -2267,7 +2268,6 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           )}
 
           <MoodGlow path={concert.photo || (typeof settings.artistPhotos?.[concert.artist] === 'string' ? settings.artistPhotos[concert.artist] : null)} />
-          <TicketStub concert={concert} scope={ticketAccount} dateText={formatDate(concert.date) + (concert.endDate && concert.endDate !== concert.date ? ' – ' + formatDate(concert.endDate) : '')} place={isOnline(concert) ? 'Online' : [concert.venue, concert.city].filter(Boolean).join(', ')} />
           {!concert.wishlist && past && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} />}
           {ticketSaleBlock}
           {/* Stat cards */}
@@ -3605,7 +3605,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
 
 
 
-  useBackButton(() => setStatsTab("summary"), statsTab === "charts" || statsTab === "review" || statsTab === "bands");
+  useBackButton(() => setStatsTab("summary"), statsTab === "charts" || statsTab === "review" || statsTab === "bands" || statsTab === "badges");
   const [selectedSong, setSelectedSong] = useRememberedState('StatsView.selectedSong',null);
   const [selectedVenue, setSelectedVenue] = useRememberedState('StatsView.selectedVenue',null);
   useBackButton(() => setSelectedSong(null), selectedSong !== null);
@@ -4178,6 +4178,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
         </div>
       )}
       {statsTab === "review" && <YearReview concerts={concerts} settings={settings} onNotify={onNotify} />}
+      {statsTab === "badges" && badges && <BadgesView badges={badges} embedded showcase={settings.badgeShowcase} onPin={ids => onUpdateSetting('badgeShowcase', ids)} onNotify={onNotify} />}
       {statsTab === "bands" && <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={onUpdateSetting} onOpen={onOpen} onNotify={onNotify} onAdd={onAddShow} badges={badges} useBack={useBackButton} />}
       {statsTab === "friends" && <FriendsView concerts={concerts} onOpen={onOpen} settings={settings} onUpdateSetting={onUpdateSetting} onSaveConcertQuiet={onSaveConcertQuiet} onNotify={onNotify} onBackToSummary={() => setStatsTab("summary")} initialSelectedFriend={initialSelectedFriend} onInitialFriendConsumed={onInitialFriendConsumed} onRememberFriend={onRememberFriend} />}
       </>}
@@ -7102,14 +7103,13 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
   }, [initialSongSelect]);
   const totalUnique = songEntries.length;
 
-  const rank = e => (e.criedFor ? 2 : 0) + (e.topRated ? 1 : 0);
-  const byCount = [...songEntries].sort((a, b) => (rank(b) - rank(a)) || (b.count - a.count));
+  const byCount = [...songEntries].sort(byMostSeen);
   const topSet = topN ? new Set(byCount.slice(0, topN)) : null;
   const filtered = songEntries
     .filter(e => (!search && filterSpotify === 'all' && topSet ? topSet.has(e) : true)
       && (!search || e.name.toLowerCase().includes(search.toLowerCase()) || e.artist.toLowerCase().includes(search.toLowerCase()))
       && matchesSongLinkFilter(e,filterSpotify))
-    .sort((a, b) => { const dir = sortDir === 'asc' ? -1 : 1; return sortBy === 'count' ? (dir * ((rank(b) - rank(a)) || (b.count - a.count))) : (-dir * (a.name.localeCompare(b.name) || a.artist.localeCompare(b.artist))); });
+    .sort((a, b) => { const dir = sortDir === 'asc' ? -1 : 1; return sortBy === 'count' ? (dir * byMostSeen(a, b)) : (-dir * (a.name.localeCompare(b.name) || a.artist.localeCompare(b.artist))); });
 
   const visibleTotals = visibleSongTotals(songEntries);
   const renderSongMatcher = () => (songMatcher && (
@@ -7301,7 +7301,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
           {(sortBy !== 'count' || topN !== null) && <button onClick={() => { setSortBy('count'); setTopN(null); }} style={{ marginBottom: 8, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
           <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Sort by</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-            {[{id:'count',label:'Most heard'},{id:'alpha',label:'A–Z'}].map(o => (
+            {[{id:'count',label:'Most seen'},{id:'alpha',label:'A–Z'}].map(o => (
               <button key={o.id} onClick={() => setSortBy(o.id)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: sortBy===o.id ? '#a78bfa' : '#0c0c14', color: sortBy===o.id ? '#0c0c14' : '#6b6a8f', border: `1px solid ${sortBy===o.id ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace", fontWeight: sortBy===o.id ? 700 : 400 }}>{o.label}</button>
             ))}
             <button onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')} title="Flip direction" style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: '#0c0c14', color: '#a78bfa', border: '1px solid #2e2e50', fontFamily: "'DM Mono', monospace" }}>
@@ -7327,6 +7327,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
         </div>
       )}
       <div style={{ padding: '0 16px' }}>
+        {totalUnique > 0 && !settings.spotifyAccessToken && <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", margin: '0 2px 8px', lineHeight: 1.5 }}>Songs can be linked to Spotify once you connect it in You > Links.</div>}
         {totalUnique === 0 ? (
           <div style={{ textAlign: 'center', color: '#2e2e4a', padding: '40px 0', fontSize: 13, fontFamily: "'DM Mono', monospace" }}>log setlists on your shows to see songs here</div>
         ) : filtered.length === 0 ? (
@@ -7363,7 +7364,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
             </div>
             <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>{e.count}×</span>
           </button>
-          {!e.spotifyId&&<button type="button" disabled={!settings.spotifyAccessToken} title={!settings.spotifyAccessToken ? 'Connect Spotify in Settings first' : 'Link this song'} onClick={()=>setSongMatcher(e)} style={{background:'none',border:0,color:'#1DB954',cursor:'pointer',padding:'4px 12px 10px',minHeight:44,fontSize:12}}>{settings.spotifyAccessToken ? 'Link to Spotify →' : 'Connect Spotify in Settings to link'}</button>}
+          {!e.spotifyId && settings.spotifyAccessToken && <button type="button" title="Link this song" onClick={()=>setSongMatcher(e)} style={{background:'none',border:0,color:'var(--text-muted)',cursor:'pointer',padding:'0 14px 8px',minHeight:32,fontSize:11,fontFamily:"'DM Mono', monospace",textDecoration:'underline'}}>Link to Spotify</button>}
           </div>
         ))}
       </div>
@@ -8113,13 +8114,17 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
 
 // Shared entry menu, also used inside the form to change a selection without
 // unmounting the form or losing the details already entered.
-function QuickShowChoices({ initialType = 'concert', initialAttendanceMode = 'in_person', selectedStatus = null, onChoose, onDiscover }) {
+function QuickShowChoices({ initialType = 'concert', initialAttendanceMode = 'in_person', selectedStatus = null, onChoose, onDiscover, onImport = null, onRestore = null }) {
   const [kind, setKind] = useState(initialType === 'festival' ? 'festival' : initialAttendanceMode === 'online' ? 'online' : 'concert');
   return (
     <div>
       <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 27, fontWeight: 800, color: '#e2e0ff' }}>Add a show</div>
       <p style={{ fontSize: 13, color: '#9491b8', lineHeight: 1.5, margin: '8px 0 24px' }}>A memory, a booked night, or something on your radar.</p>
       {onDiscover && <button type="button" onClick={onDiscover} style={{padding:'6px 0',marginBottom:18,border:0,background:'none',color:'var(--accent, #a78bfa)',textAlign:'left',fontSize:12,fontFamily:"'DM Mono', monospace",cursor:'pointer'}}>Discover upcoming shows ›</button>}
+      {(onImport || onRestore) && <div style={{display:'flex',gap:16,flexWrap:'wrap',marginBottom:14}}>
+        {onImport && <button type="button" onClick={onImport} style={{padding:'6px 0',minHeight:36,border:0,background:'none',color:'var(--accent, #a78bfa)',textAlign:'left',fontSize:12,fontFamily:"'DM Mono', monospace",cursor:'pointer'}}>Import from an AI ›</button>}
+        {onRestore && <button type="button" onClick={onRestore} style={{padding:'6px 0',minHeight:36,border:0,background:'none',color:'var(--accent, #a78bfa)',textAlign:'left',fontSize:12,fontFamily:"'DM Mono', monospace",cursor:'pointer'}}>Restore a backup ›</button>}
+      </div>}
       <div style={{fontSize:11,color:'#9491b8',marginBottom:10}}>SHOW TYPE</div>
       <div role="group" aria-label="Show type" style={{ display: 'flex', gap: 6, marginBottom: 24 }}>
         {[['concert', 'Concert'], ['online', 'Online'], ['festival', 'Festival']].map(([value, label]) => (
@@ -9299,7 +9304,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       } else if (confirmed) {
         clearCelebrated(globalThis.localStorage, userEmail || 'guest'); // a fresh log can celebrate its first show again
         clearSeen(globalThis.localStorage, userEmail || 'guest');
-        clearTorn(globalThis.localStorage, userEmail || 'guest');
+        clearFailed(globalThis.localStorage, userEmail || 'guest');
         onNotify('Everything deleted');
       } else {
         onNotify('Deleted here · cloud changes still syncing');
@@ -9336,7 +9341,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   );
 
   // * The You page's tabs. Profile first, like the account card in myrecipes.
-  const youTabs = [{ id: 'account', label: 'Profile' }, { id: 'logging', label: 'Shows' }, { id: 'appearance', label: 'Look' }, { id: 'connections', label: 'Links' }, { id: 'offline', label: 'Data' }, { id: 'badges', label: 'Badges' }];
+  const youTabs = [{ id: 'account', label: 'Profile' }, { id: 'logging', label: 'Shows' }, { id: 'appearance', label: 'Look' }, { id: 'connections', label: 'Links' }, { id: 'offline', label: 'Data' }];
   const enabledConcertSources = ['venues', 'ticketmaster', 'mojo'].filter(source => local.concertSearchSources?.[source] !== false).length;
   const closeWhatsNew = () => {
     markReleasesSeen();
@@ -9985,6 +9990,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       </div>
         <SettingsSearch onPick={({ page, section }) => {
           if (page === 'review') { onOpenReview(); return; }
+          if (page === 'badges') { onOpenBadges(); return; }
           setOpenSection(section || null);
           setActiveSettingsPage(page);
         }} />
@@ -10893,8 +10899,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </SettingsSection>
       </>}
 
-      {activeSettingsPage === 'badges' && (badges ? <BadgesView badges={badges} embedded showcase={settings.badgeShowcase} onPin={ids => onUpdate('badgeShowcase', ids)} onNotify={onNotify} /> : null)}
-
       {activeSettingsPage === 'account' && <>
         <SettingsSection title="Profile" icon="person">
           {(() => {
@@ -11451,6 +11455,50 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // Best-effort: if this concert's venue doesn't have map coordinates yet,
   // fetch them in the background (Nominatim, free, no key) and save. Never
   // blocks or fails the actual concert save.
+  // * Quiet backfill: every venue of your shows without a map position is looked up one at a
+  // * time (one request per second), found positions are saved in one write, venues that were
+  // * not found are remembered on this device for a week. Nothing runs while offline.
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+  const backfillRunning = useRef(false)
+  const backfillAlive = useRef(true)
+  const [backfillTick, setBackfillTick] = useState(0)
+  useEffect(() => {
+    backfillAlive.current = true
+    const again = () => setBackfillTick(n => n + 1) // back online: carry on
+    window.addEventListener('online', again)
+    return () => { backfillAlive.current = false; window.removeEventListener('online', again) }
+  }, [])
+  useEffect(() => {
+    if (!settingsLoaded || backfillRunning.current || globalThis.navigator?.onLine === false) return undefined
+    const failed = readFailed(globalThis.localStorage, ticketAccount)
+    const todo = venuesNeedingPosition(concerts, settings.savedVenues, settings.venueInfo, failed, Date.now())
+    if (!todo.length) return undefined
+    backfillRunning.current = true
+    ;(async () => {
+      const found = {}
+      try {
+        for (const v of todo) {
+          if (!backfillAlive.current || globalThis.navigator?.onLine === false) break
+          const coords = await geocodeVenue(v.name, v.city, v.country)
+          if (coords) found[v.name] = coords
+          else if (globalThis.navigator?.onLine !== false) failed[v.name] = Date.now()
+        }
+      } finally {
+        writeFailed(globalThis.localStorage, ticketAccount, failed)
+        const names = Object.keys(found)
+        if (names.length) {
+          const info = { ...(settingsRef.current.venueInfo || {}) }
+          for (const n of names) info[n] = { ...(info[n] || {}), ...found[n] }
+          try { await onUpdateSetting('venueInfo', info) } catch { /* the next run tries again */ }
+        }
+        backfillRunning.current = false
+        if (backfillAlive.current && todo.length >= 40) setBackfillTick(n => n + 1) // a long list goes on in the next batch
+      }
+    })()
+    return undefined
+  }, [settingsLoaded, concerts, ticketAccount, backfillTick]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const maybeGeocodeVenue = (concert) => {
     if (!concert?.venue) return
     const venueInfo = settings.venueInfo || {}
@@ -11581,7 +11629,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const allPast = combinedShows.filter(c => !isWish(c) && isPastDate(c.date))
   const isSummaryHeader = view === 'stats' && statsTab === 'summary'
   const inLibrary = ['artists', 'songs', 'venues'].includes(view) || (view === 'stats' && statsTab === 'friends')
-  const inStatsHub = view === 'stats' && ['summary', 'charts', 'review', 'bands'].includes(statsTab)
+  const inStatsHub = view === 'stats' && ['summary', 'charts', 'review', 'bands', 'badges'].includes(statsTab)
   const libraryNow = view === 'stats' ? 'friends' : view
   const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'You' : 'Stats'
   const renderConcertList = (list, showPhoto, deletable = false) => {
@@ -11696,7 +11744,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       onShows={() => setView('home')}
       onLibrary={() => { if (libraryLast === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(libraryLast); }}
       onAdd={() => setAddFlowStep('type')}
-      onStats={() => { setView('stats'); if (!['summary', 'charts', 'review', 'bands'].includes(statsTab)) setStatsTab('summary'); }}
+      onStats={() => { setView('stats'); if (!['summary', 'charts', 'review', 'bands', 'badges'].includes(statsTab)) setStatsTab('summary'); }}
       onYou={() => setView('settings')}
     />
   )
@@ -11704,10 +11752,17 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   if (addFlowStep) return (
     <div data-theme-shell="" style={appShell}>
       <div id="content-scroll" style={{ flex: 1, overflowY: 'auto', padding: '20px 20px 40px' }}>
-        <button type="button" aria-label={addFlowStep === 'discover' ? 'Back to add a show' : 'Back to shows'} onClick={() => setAddFlowStep(addFlowStep === 'discover' ? 'type' : null)} style={{ background: 'none', border: 'none', color: '#a78bfa', fontSize: 22, cursor: 'pointer', padding: '0 0 18px' }}>←</button>
+        <button type="button" aria-label={['discover', 'import', 'restore'].includes(addFlowStep) ? 'Back to add a show' : 'Back to shows'} onClick={() => setAddFlowStep(['discover', 'import', 'restore'].includes(addFlowStep) ? 'type' : null)} style={{ background: 'none', border: 'none', color: '#a78bfa', fontSize: 22, cursor: 'pointer', padding: '0 0 18px' }}>←</button>
         {addFlowStep === 'discover' ? <>
           <UpcomingDiscovery concerts={concerts} onChoose={openDiscoveryDraft} initialCountry={settings.defaultCountry || 'NL'} defaultOpen />
-        </> : <QuickShowChoices onDiscover={()=>setAddFlowStep('discover')} onChoose={({ type, attendanceMode, status }) => {
+        </> : addFlowStep === 'import' ? <>
+          <ImportFromAI concerts={concerts} onSaveConcert={onSaveConcert} onNotify={notify} onDone={() => setAddFlowStep(null)} />
+        </> : addFlowStep === 'restore' ? <>
+          <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 24, fontWeight: 800, color: '#e2e0ff', marginBottom: 10 }}>Restore a backup</div>
+          <div style={{ background: '#13131f', border: '1px solid #1f1f35', borderRadius: 12, overflow: 'hidden' }}>
+            <CompleteBackup concerts={concerts} settings={settings} onSaveConcert={onSaveConcert} onUpdateAll={updateSettings} userEmail={userEmail} />
+          </div>
+        </> : <QuickShowChoices onDiscover={()=>setAddFlowStep('discover')} onImport={()=>setAddFlowStep('import')} onRestore={()=>setAddFlowStep('restore')} onChoose={({ type, attendanceMode, status }) => {
           setShowAdd(type);
           setShowAddAttendance(attendanceMode);
           setShowAddWishlist(status === 'wishlist');
@@ -11803,11 +11858,11 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
           )}
         </div>
         {inLibrary && <SegmentBar label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setLibraryLast(id); if (id === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(id); }} />}
-        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'summary', label: 'Summary' }, { id: 'review', label: 'Year' }, { id: 'bands', label: 'Bands' }]} onChange={setStatsTab} />}
-        <InfoStrip next={nextShow} badges={badges} season={seasonNow}
+        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'summary', label: 'Summary' }, { id: 'review', label: 'Year' }, { id: 'bands', label: 'Bands' }, { id: 'badges', label: 'Badges' }]} onChange={setStatsTab} />}
+        {!inLibrary && <InfoStrip next={nextShow} badges={badges} season={seasonNow}
           onNext={() => nextShow && handleOpenConcert(nextShow)}
-          onBadges={() => { setYouPage('badges'); setView('settings'); }}
-          onSeason={() => setSeasonsOpen(true)} />
+          onBadges={() => { setView('stats'); setStatsTab('badges'); }}
+          onSeason={() => setSeasonsOpen(true)} />}
       </div>
       )}
 
@@ -11974,7 +12029,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         {view === 'songs' && <SongsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} saveSettings={onUpdateSettings} onLinkSong={handleLinkSongSpotify} onDetailChange={setSongDetailOpen} initialSearch={pendingSongsSearch} onInitialSearchConsumed={() => setPendingSongsSearch(null)} initialSongSelect={pendingSongSelect} onInitialSongSelectConsumed={() => setPendingSongSelect(null)} onBackToOrigin={songReturnArtist ? () => { setView('artists'); setPendingArtistSelect(songReturnArtist); setSongReturnArtist(null); } : null} />}
         {view === 'artists' && <ArtistsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onUpdateSettings={onUpdateSettings} onSaveConcert={handleSave} onDetailChange={setArtistDetailOpen} initialSelectedArtist={pendingArtistSelect} onInitialArtistConsumed={() => setPendingArtistSelect(null)} onBackToOrigin={artistReturnConcert ? () => { setSelected(artistReturnConcert); setArtistReturnConcert(null); } : null} onNotify={notify} onNavigate={({ view: v, search: s, songSelect: ss, fromArtist: fa }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'songs' && s) setPendingSongsSearch(s); if (v === 'songs' && ss) { setPendingSongSelect(ss); setSongReturnArtist(fa); } } }} />}
         {view === 'venues' && <VenuesView concerts={concerts} onDiscover={openDiscoveryDraft} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onDetailChange={setVenueDetailOpen} initialSelectedVenue={pendingVenueSelect} onInitialVenueConsumed={() => setPendingVenueSelect(null)} onBackToOrigin={venueReturnConcert ? () => { setSelected(venueReturnConcert); setVenueReturnConcert(null); } : null} onNavigate={({ view: v }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(v); }} />}
-        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} page={youPage} onPage={setYouPage} onOpenBadges={() => setYouPage('badges')} onOpenReview={() => { setView('stats'); setStatsTab('review'); }} />}
+        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} page={youPage} onPage={setYouPage} onOpenBadges={() => { setView('stats'); setStatsTab('badges'); }} onOpenReview={() => { setView('stats'); setStatsTab('review'); }} />}
         {view === 'photos' && <PhotoWallView concerts={concerts} onOpen={handleOpenConcert} onBack={() => setView(settings.defaultTab || 'home')} />}
         </div>
       </div>

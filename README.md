@@ -18,7 +18,7 @@
   <img src="docs/readme/shows.jpg" alt="The Shows tab with the demo library: a slim strip with the next show and badge progress, the upcoming show on top, and the icon bar with the round add button" width="140">
   <img src="docs/readme/show-detail.jpg" alt="A past show drawn as a ticket, with its rating, price, friends, tags and notes" width="140">
   <img src="docs/readme/upcoming.jpg" alt="An upcoming show with the plan for the evening and who is coming along" width="140">
-  <img src="docs/readme/stats.jpg" alt="Stats with Summary, Charts and Year: shows per year, genres and venue sizes" width="140">
+  <img src="docs/readme/stats.jpg" alt="Stats with Summary and Year: shows per year, genres and venue sizes" width="140">
   <img src="docs/readme/venues.jpg" alt="Library with the Venues segment: a map of everywhere you have been" width="140">
   <img src="docs/readme/badges.jpg" alt="You, Badges: level and XP, a showcase and the badges closest to unlocking" width="140">
 </p>

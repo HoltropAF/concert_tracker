@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.1.62 — 15 December 2026
+- Stats no longer has an empty Charts tab: the Summary and Year tabs are what is left.
 - Learn the new layout in the welcome tour: a new last card shows the round add button, Library, Stats and You.
 - Tidy the app behind the scenes: unused code and leftover pieces were removed and a few duplicated helpers merged. Nothing looks or behaves differently.
 

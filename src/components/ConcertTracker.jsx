@@ -11273,7 +11273,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     setAddFlowStep(null); setDiscoveryDraft(draft); setShowAdd(draft.type); setShowAddAttendance('in_person'); setShowAddWishlist(true); setShowAddStatus('wishlist')
   }
   // * Lifted out of StatsView so the sub-tab and chart group survive tab switches.
-  const [statsTab, setStatsTab] = useState(settings.defaultStatsTab || 'summary')
+  const [statsTab, setStatsTab] = useState(['summary', 'review'].includes(settings.defaultStatsTab) ? settings.defaultStatsTab : 'summary')
   const [chartGroup, setChartGroup] = useState('activity')
   // --- Shows list search / filter / sort. All of it applies to `filtered` below,
   // --- and only to the Shows tab; the other views do their own filtering.
@@ -11801,7 +11801,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
           )}
         </div>
         {inLibrary && <SegmentBar label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setLibraryLast(id); if (id === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(id); }} />}
-        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'summary', label: 'Summary' }, { id: 'charts', label: 'Charts' }, { id: 'review', label: 'Year' }]} onChange={setStatsTab} />}
+        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'summary', label: 'Summary' }, { id: 'review', label: 'Year' }]} onChange={setStatsTab} />}
         <InfoStrip next={nextShow} badges={badges} season={seasonNow}
           onNext={() => nextShow && handleOpenConcert(nextShow)}
           onBadges={() => { setYouPage('badges'); setView('settings'); }}

@@ -100,6 +100,7 @@ import ImportFromAI from './ImportFromAI'
 import ShareMenu, { SHARE_OPTIONS } from './ShareMenu'
 import SetlistSheet from './SetlistSheet'
 import NightPlaylist from './NightPlaylist'
+import SpotCard from './SpotCard'
 import { starOf, isStar, toggleStar } from '../lib/songOfNight'
 import { nightChapters } from '../lib/nightChapters'
 import Dialog from './Dialog'
@@ -2262,6 +2263,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
 
           <MoodGlow path={concert.photo || (typeof settings.artistPhotos?.[concert.artist] === 'string' ? settings.artistPhotos[concert.artist] : null)} />
           {ticketSaleBlock}
+          <SpotCard concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} />
           {/* Stat cards */}
           {statCards.length > 0 && (
             <div style={{ display: "grid", gridTemplateColumns: `repeat(${statCards.length}, 1fr)`, gap: 8, marginBottom: 14 }}>
@@ -2543,6 +2545,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                     </>
                   )}
                 </div>
+                {!concert.wishlist && <SpotCard concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} />}
                 {startTimes && <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: 'var(--text-muted)', margin: '0 0 10px' }}>{startTimes}</div>}
                 {hasSheet && (
                   <button type="button" onClick={() => setPlaylistOpen(true)} style={{ display: 'block', width: '100%', minHeight: 44, marginBottom: 14, borderRadius: 10, border: '1px solid #1DB954', background: 'none', color: '#1DB954', fontFamily: "'DM Mono', monospace", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Make a Spotify playlist of this night</button>
@@ -2625,7 +2628,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
 
         {/* Share / Receipt */}
           {shareMenu && <ShareMenu options={SHARE_OPTIONS.filter(o => o.id !== 'sheet' || hasSheet)} onClose={() => setShareMenu(false)} onPick={id => { setShareMenu(false); if (id === 'collage') setCollageOpen(true); else if (id === 'sheet') setSheetOpen(true); else openReceipt(); }} />}
-          {sheetOpen && <SetlistSheet concert={concert} performers={setlistPerformers} meta={sheetMeta} onNotify={onNotify} onClose={() => setSheetOpen(false)} />}
+          {sheetOpen && <SetlistSheet concert={concert} performers={setlistPerformers} meta={sheetMeta} settings={settings} onNotify={onNotify} onClose={() => setSheetOpen(false)} />}
           {collageOpen && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} onClose={() => setCollageOpen(false)} />}
         {playlistOpen && <NightPlaylist performers={setlistPerformers} name={`${concert.artist}${concert.date && concert.date !== '9999-12-31' ? ` · ${formatDate(concert.date)}` : ''}`} description={`The night at ${concert.venue || concert.city || 'the show'}, via settracker`} connected={!!settings.spotifyAccessToken} getToken={() => getValidSpotifyToken(settings, onUpdateSettings || (async () => {}))} onClose={() => setPlaylistOpen(false)} />}
         {showReceipt && (() => {
@@ -11690,6 +11693,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       // <img>, but reads just as wrong once the whole page is hue-rotated —
       // exclude it from the theme filter too so it stays legible.
       rules.push(`[data-theme-shell] .leaflet-control-attribution, [data-theme-shell] .leaflet-control-zoom { filter: ${imgFilter} !important; }`)
+      // Pop-ups opened with showModal sit above the page and never get the theme
+      // filter, so their pictures must not be counter-filtered.
+      rules.push(`[data-theme-shell] dialog:not([data-theme-shell]) img, [data-theme-shell] dialog:not([data-theme-shell]) [data-keep-colour] { filter: none !important; }`)
     }
     // The default Leaflet attribution bar is a small dark strip that clashes
     // with the light basemap — restyle it to sit quietly in the corner.

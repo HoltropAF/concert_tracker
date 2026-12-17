@@ -154,6 +154,8 @@ export const DEFAULT_SETTINGS = {
   festivalExtras: {},
   // Wristband colour family on the Festivals page: sunset, dusk or meadow.
   wristbandColours: 'sunset',
+  // Venue drawings added by pasting a layout code (Where you were).
+  stageLayouts: [],
   topArtistsRows: 6,
   topFriendsRows: 8,
   topVenuesRows: 5,

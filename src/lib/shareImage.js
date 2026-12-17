@@ -1,5 +1,6 @@
 import { fitLines } from './textWrap.js'
 import { SHEET } from './setlistSheet.js'
+import { VIEW, drawList } from './stageLayout.js'
 // * Draws shareable images with the plain canvas API (no extra library) and hands them to
 // * the phone's share sheet, or downloads them. Nothing is uploaded anywhere.
 
@@ -209,5 +210,38 @@ export function drawSetlistSheet(plan, index, meta) {
   })
   ctx.fillStyle = '#8a8578'; ctx.textAlign = 'center'; ctx.font = "400 28px 'DM Mono', ui-monospace, monospace"
   ctx.fillText(plan.pages.length > 1 ? `settracker · ${index + 1} of ${plan.pages.length}` : 'settracker', w / 2, h - 60)
+  return canvas
+}
+
+// * "Where I was": the venue drawing with the pin, as its own picture next to the setlist sheet.
+export function drawSpotImage(layout, palette, spot, meta) {
+  const w = 1080, h = 1350
+  const canvas = newCanvas(w, h), ctx = canvas.getContext('2d')
+  ctx.fillStyle = palette.background; ctx.fillRect(0, 0, w, h)
+  const scale = (w - 80) / VIEW.w
+  ctx.save(); ctx.translate(40, 300); ctx.scale(scale, scale)
+  for (const s of drawList(layout, palette)) {
+    ctx.save()
+    if (s.clip) ctx.clip(new Path2D(s.clip.d), 'evenodd')
+    if (s.text !== undefined) { ctx.fillStyle = s.fill; ctx.textAlign = 'center'; ctx.font = sheetFont(16); ctx.fillText(s.text, s.x, s.y) }
+    else {
+      const path = new Path2D(s.d)
+      if (s.fill) { ctx.fillStyle = s.fill; ctx.fill(path) }
+      if (s.stroke) { ctx.strokeStyle = s.stroke; ctx.lineWidth = s.width; ctx.stroke(path) }
+    }
+    ctx.restore()
+  }
+  if (spot.x != null) { ctx.beginPath(); ctx.arc(spot.x, spot.y, 18, 0, Math.PI * 2); ctx.fillStyle = palette.pin; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = palette.pinEdge; ctx.stroke() }
+  ctx.restore()
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = palette.stage
+  const measure = (s, size) => { ctx.font = sheetFont(size); return ctx.measureText(s).width }
+  const title = fitLines(meta.artist, w - 120, [80, 66, 54], 2, measure)
+  ctx.font = sheetFont(title.size)
+  title.lines.slice(0, 2).forEach((line, i) => ctx.fillText(fit(ctx, line, w - 120), w / 2, 120 + i * title.size * 1.1))
+  ctx.fillStyle = palette.words; ctx.font = "500 32px 'DM Mono', ui-monospace, monospace"
+  ctx.fillText(fit(ctx, meta.where, w - 120), w / 2, 270)
+  ctx.fillText(fit(ctx, meta.spot || 'Where I was', w - 120), w / 2, h - 110)
+  ctx.font = "400 28px 'DM Mono', ui-monospace, monospace"
+  ctx.fillText('settracker', w / 2, h - 50)
   return canvas
 }

@@ -91,3 +91,8 @@ export function barPalette(accentHex = '#a78bfa', { light = false, theme = 'purp
   const [r, g, b] = hexToRgb(line)
   return { bar, line, ic, on, btn, compass: line, tint: `rgba(${r}, ${g}, ${b}, 0.25)` }
 }
+
+// * The hue you see for an accent under a colour theme (degrees).
+export function hueOfAccent(accentHex, theme = 'purple') {
+  return toHsl(shownColour(accentHex, { theme })).h
+}

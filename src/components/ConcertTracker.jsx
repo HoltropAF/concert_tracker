@@ -91,7 +91,7 @@ import { barPalette } from '../lib/barPalette'
 import { activeSeasonIds } from '../lib/seasonState'
 import CountdownChip from './Countdown'
 import { useSeasonal } from '../hooks/useSeasonal'
-import { EasterEgg, BirthdayCard, CompassFriend } from './SeasonalExtras'
+import { EasterEgg, BirthdayCard, TicketFriend } from './SeasonalExtras'
 import { clearSeen } from '../lib/seasonalTriggers'
 import SeasonsSheet from './SeasonsSheet'
 import MoodGlow from './MoodGlow'
@@ -392,7 +392,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.68'
+const APP_VERSION = '1.1.69'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -9088,6 +9088,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   const [saved, setSaved] = useState(false);
   const [openSection, setOpenSection] = useState(null);
   const [pageState, setPageState] = useState('account');
+  const [accountOpen, setAccountOpen] = useState(false);
   const activeSettingsPage = page ?? pageState;
   const setActiveSettingsPage = onPage ?? setPageState;
   const settingsHeading = useRef(null);
@@ -9918,7 +9919,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   };
 
   return (
-    <div style={{ padding: activeSettingsPage || hasChanges || saved ? "16px 10px 100px" : "12px 10px 20px", width: "min(100%, 430px)", margin: "0 auto" }}>
+    <div className="st-you" style={{ paddingBottom: hasChanges || saved ? 100 : 26 }}>
       {/* * Nothing on this page reaches the database until this is pressed, so it has
           * to be impossible to miss and easy to reach. It sits above the bottom nav
           * rather than in the top-right corner, which is the worst spot for a thumb,
@@ -10892,37 +10893,33 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       </>}
 
       {activeSettingsPage === 'account' && <>
-        <SettingsSection title="Profile" icon="person">
-          {(() => {
-            const openEdit = () => {
-              setInitialsInput(local.userInitials || (userEmail === 'guest' ? '' : (userEmail || "ST").slice(0, 2).toUpperCase()));
-              setEditingInitials(true);
-            };
-            return (
-              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 4px" }}>
-                <button onClick={openEdit} aria-label="Edit your initials and name" style={{ position: "relative", flexShrink: 0, background: "none", border: "none", padding: 0, cursor: "pointer" }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 99, background: "#201a34", border: "1px solid #3d2f6b", color: "#a78bfa", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'DM Mono', monospace", fontWeight: 700, fontSize: 13, letterSpacing: "0.05em" }}>
-                    {local.userInitials || (userEmail === 'guest' ? '?' : (userEmail || "ST").slice(0, 2).toUpperCase())}
-                  </div>
-                  <span style={{ position: "absolute", bottom: -3, right: -3, width: 16, height: 16, borderRadius: 99, background: "#30284d", border: "1px solid #5e4c8f", color: "#a78bfa", fontSize: 9, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>✎</span>
-                </button>
-                <button onClick={openEdit} style={{ flex: 1, minWidth: 0, background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left" }}>
-                  {local.userName
-                    ? <div style={{ color: "#e2e0ff", fontSize: 13, fontFamily: "'DM Sans', sans-serif", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{local.userName}</div>
-                    : <div style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>+ add name</div>
-                  }
-                  <div style={{ color: 'var(--text-muted)', fontSize: 10, fontFamily: "'DM Mono', monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}>
-                    {userEmail === 'guest' ? 'guest mode · data stored locally' : userEmail}
-                  </div>
-                </button>
-                <button onClick={onSignOut} style={{ background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: 'var(--text-muted)', fontSize: 11, padding: "7px 14px", cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
-                  {userEmail === 'guest' ? 'Exit' : 'Sign out'}
-                </button>
-              </div>
-            );
-          })()}
-          <BirthdayCard value={local.birthday} onSave={v => { setLocal(prev => ({ ...prev, birthday: v })); onUpdate('birthday', v) }} />
-        </SettingsSection>
+        {/* The account row: "…" opens your name, initials, birthday and sign out. */}
+        <div className="st-account">
+          <span className="st-account__avatar" aria-hidden="true">{local.userInitials || (userEmail === 'guest' ? '?' : (userEmail || 'ST').slice(0, 2).toUpperCase())}</span>
+          <span className="st-account__who"><b>{local.userName || 'Your concert log'}</b><small>{userEmail === 'guest' ? 'Guest mode · stored on this device' : userEmail}{navigator.onLine === false ? ' · offline' : ''}</small></span>
+          <button type="button" className="st-account__more" aria-expanded={accountOpen} aria-label="Account options" title="Account options" onClick={() => setAccountOpen(o => !o)}>…</button>
+        </div>
+        {accountOpen && (
+          <div className="st-account__body">
+            <button type="button" className="st-account__action" onClick={() => { setInitialsInput(local.userInitials || (userEmail === 'guest' ? '' : (userEmail || 'ST').slice(0, 2).toUpperCase())); setEditingInitials(true) }}>{local.userName ? 'Edit your name and initials' : 'Add your name and initials'}</button>
+            <BirthdayCard value={local.birthday} onSave={v => { setLocal(prev => ({ ...prev, birthday: v })); onUpdate('birthday', v) }} />
+            <button type="button" className="st-account__action" onClick={onSignOut}>{userEmail === 'guest' ? 'Exit guest mode' : 'Log out'}</button>
+          </div>
+        )}
+
+        <SettingsSearch onPick={({ page, section }) => {
+          if (page === 'review') { onOpenReview(); return; }
+          if (page === 'badges') { onOpenBadges(); return; }
+          setOpenSection(section || null);
+          setActiveSettingsPage(page);
+        }} />
+
+        <section className="st-links">
+          <h2>Quick links</h2>
+          <a href="https://github.com/HoltropAF/concert_tracker/issues/new" target="_blank" rel="noopener noreferrer">Report a bug or suggest a feature <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/HoltropAF/concert_tracker" target="_blank" rel="noopener noreferrer">View the repository <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/HoltropAF/concert_tracker/wiki" target="_blank" rel="noopener noreferrer">Documentation &amp; help <span aria-hidden="true">↗</span></a>
+        </section>
 
         {/* Profile edit bottom sheet */}
         {editingInitials && (
@@ -10969,30 +10966,10 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
 
         {appInstall.available && <button type="button" onClick={() => appInstall.prompt?.()} style={{ minHeight: 44, padding: '6px 2px', marginTop: 6, background: 'none', border: 0, color: 'var(--accent)', fontSize: 12, cursor: 'pointer' }}>Install settracker on your device</button>}
-        <div>
-
-
-            <SettingsSection title="Help" icon="help" compact>
-              {[
-                { svg: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>, label: "Report a bug or suggest a feature", url: "https://github.com/HoltropAF/concert_tracker/issues/new" },
-                { svg: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>, label: "Releases and changelog", url: "https://github.com/HoltropAF/concert_tracker/releases" },
-                { svg: <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>, label: "Documentation", url: "https://github.com/HoltropAF/concert_tracker/wiki" },
-              ].map(({ svg, label, url }, i, arr) => (
-                <a key={url} href={url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 40, boxSizing: "border-box", color: "#b6b3d7", fontSize: 13, fontFamily: "'DM Sans', sans-serif", fontWeight: 600, textDecoration: "none", padding: "5px 2px", borderBottom: i < arr.length - 1 ? "1px solid #1a1a24" : "none" }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                    <span style={{ width: 22, height: 22, borderRadius: 6, display: "inline-flex", alignItems: "center", justifyContent: "center", background: "rgba(167,139,250,0.1)", flexShrink: 0 }}>
-                      <span style={{ width: 15, height: 15, display: "flex" }}>{svg}</span>
-                    </span>
-                    <span>{label}</span>
-                  </span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: 13, flexShrink: 0 }}>↗</span>
-                </a>
-              ))}
-            </SettingsSection>
 
             {/* Social links — quiet footer credit instead of its own card */}
-            <div style={{ textAlign: "center", padding: "10px 0 4px", fontSize: 9.5, color: "#a19fbe", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
-              <CompassFriend />
+            <div className="st-credits" style={{ textAlign: "center", fontSize: 9.5, color: "#a19fbe", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
+              <TicketFriend />
               <div>Built by</div>
               <div style={{ color: "#e2e0ff", fontFamily: "Georgia, serif", fontSize: "1.45rem", lineHeight: 1.15, margin: "4px 0 8px" }}>AnnuhFloor</div>
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 5px" }}>
@@ -11009,18 +10986,9 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               </p>
               <EasterEgg />
             </div>
-
-        </div>
-
       </>}
 
       </div>
-        <SettingsSearch onPick={({ page, section }) => {
-          if (page === 'review') { onOpenReview(); return; }
-          if (page === 'badges') { onOpenBadges(); return; }
-          setOpenSection(section || null);
-          setActiveSettingsPage(page);
-        }} />
     </div>
   );
 }
@@ -11883,7 +11851,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       {!((view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
       <div style={{ flexShrink: 0, padding: '36px 16px 0' }}>
         <div style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
-          <h1 data-fun-logo="" style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
+          <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
           {isSummaryHeader && (
             <div style={{ gridColumn: '1 / -1', fontSize: '0.6875rem', color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>
             {allPast.filter(c => c.type !== 'festival').length} concerts · {allPast.filter(c => c.type === 'festival').length} festivals · {combinedShows.filter(c => !isWish(c) && !isPastDate(c.date)).length} upcoming
@@ -11897,7 +11865,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
       {/* Content */}
       <div id="content-scroll" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd} style={{ flex: 1, overflowY: view === 'stats' && (statsTab === 'charts' || statsTab === 'summary') ? 'hidden' : 'auto', overflowX: 'hidden', padding: view === 'stats' && (statsTab === 'charts' || statsTab === 'summary') ? '0' : '0 16px', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-        <div key={`${view}-${inStatsHub ? statsTab : ''}`} className={slide || 'tab-fade-in'} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+        <div key={`${view}-${inStatsHub ? statsTab : ''}`} className={slide || 'tab-fade-in'} style={{ display: 'flex', flexDirection: 'column', flex: view === 'settings' ? '1 0 auto' : 1, minHeight: 0 }}>
         {view === 'home' && (
           <>
             {concerts.length === 0 && (

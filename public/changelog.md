@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.69 — 17 December 2026
+- You has a new first page: binder tabs joined to their panel, an account row with a "…" button for your name, birthday and logging out, the settings search and slim quick links.
+- The credits rest at the foot of the page, with a happy little ticket in place of the compass.
+- The compass button in the bottom bar no longer has a word under it.
+
 ## 1.1.68 — 17 December 2026
 - A new look: soft stripes behind the main pages, thin filter pills, rounded search fields and a slimmer bottom bar with Home named under the compass.
 - Swipe left or right to move between Artists, Songs, Venues and Friends, or between Year, Festivals and Badges. Maps and sideways lists keep their own swipes.

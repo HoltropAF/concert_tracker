@@ -568,3 +568,14 @@ div.st-nav-item { cursor: default; }
 .st-fest__stage h3 { margin: 0 4px 4px; font: 700 13px 'Syne', sans-serif; color: #e2e0ff; }
 .st-fest__stage > div { border-bottom: 0 !important; }
 .st-fest__stage > div > button { min-height: 28px !important; padding: 3px 4px !important; font: 300 13px 'DM Sans', sans-serif !important; color: #b4b1dc !important; }
+.st-fest__nums { display: flex; padding: 6px 0; text-align: center; }
+.st-fest__nums > div { flex: 1; min-width: 0; }
+.st-fest__nums b { display: block; font: 800 26px 'Syne', sans-serif; color: #e2e0ff; }
+.st-fest__nums small { font: 10px 'DM Mono', monospace; color: var(--text-muted); }
+.st-fest__stats h3 { margin: 14px 4px 6px; font: 700 13px 'Syne', sans-serif; color: #e2e0ff; }
+.st-fest__bar { display: flex; align-items: center; gap: 10px; min-height: 22px; padding: 0 4px; font: 10px 'DM Mono', monospace; color: var(--text-muted); }
+.st-fest__bar > span:first-child { width: 40px; flex: none; }
+.st-fest__bar > span:nth-child(2) { flex: 1; min-width: 0; }
+.st-fest__bar > span:last-child { width: 22px; flex: none; text-align: right; }
+.st-fest__bar i { display: block; height: 8px; min-width: 6px; border-radius: 99px; background: #a78bfa; }
+.st-fest__bar[aria-current] { color: #e2e0ff; }

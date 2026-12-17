@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import ModalOverlay from './ModalOverlay.jsx'
 import { BAND_PALETTES, BAND_TEXT, paletteId, FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
-import { drawFestivalCard, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
+import { drawFestivalCard, shareCanvas } from '../lib/shareImage'
 import { localDay } from '../lib/showDay'
 
 // * Shows > Fest: one wristband per festival, and a festival page with its editions,
@@ -123,92 +123,34 @@ function DaysTab({ edition, stats, entry, onSaveAct, onOpen }) {
   )
 }
 
-function Bars({ rows, max }) {
+// * Three numbers for this edition, a bar per year, then a few lines about it.
+function StatsTab({ edition, stats, compare, buddies }) {
+  const max = Math.max(1, ...compare.map(c => c.acts))
+  const best = stats.bestDay ? stats.perDay.find(d => d.day === stats.bestDay) : null
+  const friend = [...buddies].sort((a, b) => b.editions - a.editions)[0]
+  const lines = [
+    stats.topStage && ['favourite stage', stats.topStage.name],
+    best && ['best day', `${stats.days > 1 ? fmtDate(dayDate(edition, best.day), { weekday: 'long' }) + ' ' : ''}★${best.avg}`],
+    friend && ['most with', `${friend.name} · ${friend.editions}×`],
+  ].filter(Boolean)
   return (
-    <div style={{ display: 'grid', gap: 7 }}>
-      {rows.map((r, i) => (
-        <div key={`${r.label}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: MONO, fontSize: 11, color: '#c4c2f0' }}>
-          <span style={{ width: 40, color: 'var(--text-muted)', flex: 'none' }}>{r.label}</span>
-          <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', height: 12, borderRadius: 4, background: 'var(--accent)', width: `${Math.max(4, (r.value / (max || 1)) * 100)}%` }} /></span>
-          <span style={{ width: 30, textAlign: 'right', flex: 'none' }}>{r.text ?? r.value}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// * Who went with you: one row of name chips with how often; tap one for the years.
-function Buddies({ buddies }) {
-  const [open, setOpen] = useState(null)
-  const chosen = buddies.find(b => b.name === open)
-  return (
-    <>
-      <div style={label}>Who went with you</div>
-      {buddies.length === 0
-        ? <div style={{ ...card, padding: 12, fontSize: 12.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>Tag friends on the festival and they appear here.</div>
-        : <div style={{ marginBottom: 10 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {buddies.map(b => (
-              <button key={b.name} type="button" aria-expanded={open === b.name} onClick={() => setOpen(open === b.name ? null : b.name)}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40, padding: '3px 10px 3px 4px', borderRadius: 99, cursor: 'pointer', background: open === b.name ? '#1a1a30' : '#13131f', border: `1px solid ${open === b.name ? 'var(--accent)' : '#1f1f35'}`, color: '#e2e0ff', fontSize: 13, fontFamily: "'DM Sans', sans-serif", maxWidth: '100%' }}>
-                <span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', background: '#2a2450', fontFamily: SYNE, fontWeight: 800, fontSize: 12 }}>{b.name.slice(0, 1).toUpperCase()}</span>
-                <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{b.name}</span>
-                <span style={{ fontFamily: MONO, fontSize: 11, color: 'var(--accent)' }}>{b.editions}×</span>
-              </button>
-            ))}
-          </div>
-          {chosen && <div role="note" style={{ fontFamily: MONO, fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.6, padding: '8px 4px 0' }}>Went together {chosen.editions}×: {chosen.years.join(', ')}{chosen.streak > 1 ? ` · ${chosen.streak} years in a row` : ''}</div>}
-        </div>}
-    </>
-  )
-}
-
-function StatsTab({ group, edition, stats, compare, buddies, badges }) {
-  const tiles = [[stats.acts, 'acts seen'], [stats.days, stats.days === 1 ? 'day' : 'days'], [stats.discoveries, 'new to you'], stats.topStage ? [stats.topStage.name, 'most-seen stage'] : [stats.favourites, 'favourites']]
-  const dayRows = stats.perDay.filter(d => d.avg != null)
-  const fest = badges?.list ? badges.list.filter(b => b.group === 'festivals') : []
-  const shown = [...fest.filter(b => b.earned), ...fest.filter(b => !b.earned)].slice(0, 8)
-  return (
-    <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8, marginBottom: 10 }}>
-        {tiles.map(([v, l]) => (
-          <div key={l} style={{ ...card, margin: 0, padding: '10px 12px' }}>
-            <b style={{ display: 'block', fontFamily: SYNE, fontWeight: 800, fontSize: 22, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{v}</b>
-            <span style={{ fontFamily: MONO, fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{l}</span>
+    <div className="st-fest__stats">
+      <div className="st-fest__nums">
+        {[[stats.acts, stats.acts === 1 ? 'act' : 'acts'], [stats.days, stats.days === 1 ? 'day' : 'days'], [stats.discoveries, 'new to you']].map(([n, text]) => <div key={text}><b>{n}</b><small>{text}</small></div>)}
+      </div>
+      {compare.length > 1 && <>
+        <h3>Every year</h3>
+        {compare.map(c => (
+          <div key={c.year} className="st-fest__bar" aria-current={c.year === stats.year || undefined}>
+            <span>{c.year}</span><span><i style={{ width: `${(c.acts / max) * 100}%` }} /></span><span>{c.acts}</span>
           </div>
         ))}
-      </div>
-      {dayRows.length > 0 && (
-        <div style={{ ...card, padding: '12px 14px' }}>
-          <div style={label}>Average rating by day{stats.bestDay ? ` · best: day ${stats.bestDay}` : ''}</div>
-          <Bars rows={dayRows.map(d => ({ label: `Day ${d.day}`, value: d.avg, text: d.avg }))} max={5} />
-        </div>
-      )}
-      {compare.length > 1 && (
-        <div style={{ ...card, padding: '12px 14px' }}>
-          <div style={label}>Editions compared · acts seen</div>
-          <Bars rows={compare.map(c => ({ label: String(c.year), value: c.acts }))} max={Math.max(...compare.map(c => c.acts))} />
-          <div style={{ fontFamily: MONO, fontSize: 10.5, color: 'var(--text-muted)', marginTop: 8, lineHeight: 1.6 }}>
-            {compare.length} editions, {group.streak > 1 ? `${group.streak} years in a row at best` : 'not in consecutive years yet'}.
-          </div>
-        </div>
-      )}
-      <Buddies buddies={buddies} />
-      {shown.length > 0 && (
-        <>
-          <div style={label}>Festival badges · {fest.filter(b => b.earned).length} of {fest.length}</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(72px, 1fr))', gap: 8 }}>
-            {shown.map(b => (
-              <div key={b.id} style={{ ...card, margin: 0, padding: '10px 4px 8px', textAlign: 'center', opacity: b.earned ? 1 : 0.45 }}>
-                <div aria-hidden="true" style={{ width: 38, height: 38, borderRadius: '50%', margin: '0 auto 5px', display: 'grid', placeItems: 'center', fontSize: 18, border: `2px solid ${b.earned ? (TIER_COLOURS[b.tier] || 'var(--accent)') : '#3a3a52'}` }}>{b.icon}</div>
-                <b style={{ display: 'block', fontSize: 10, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{b.name}</b>
-                <small style={{ fontFamily: MONO, fontSize: 9, color: 'var(--text-muted)' }}>{b.earned ? (b.tier === 'earned' ? 'earned' : b.tier) : 'locked'}</small>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-    </>
+      </>}
+      {lines.length > 0 && <>
+        <h3>Also</h3>
+        <dl className="st-fest__facts">{lines.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      </>}
+    </div>
   )
 }
 
@@ -249,7 +191,7 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onNotify }) {
   )
 }
 
-export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, badges = null, useBack = () => {}, onDetail = () => {}, renderPhoto = () => null }) {
+export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, useBack = () => {}, onDetail = () => {}, renderPhoto = () => null }) {
   const today = localDay()
   const groups = useMemo(() => festivalGroups(concerts, { today }), [concerts, today])
   const [openKey, setOpenKey] = useState(null)
@@ -347,7 +289,7 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
           <DaysTab key={edition.id} edition={edition} stats={stats} entry={entry} onOpen={onOpen} onSaveAct={(k, patch) => save(setActDetail(extras, edition.id, k, patch))} />
           <div className="st-fest__links"><button type="button" onClick={() => onOpen(edition)}>Edit line-up ›</button></div>
         </>}
-        {tab === 'stats' && <StatsTab group={group} edition={edition} stats={stats} compare={compare} buddies={buddies} badges={badges} />}
+        {tab === 'stats' && <StatsTab edition={edition} stats={stats} compare={compare} buddies={buddies} />}
         {tab === 'memories' && <MemoriesTab edition={edition} stats={stats} entry={entry} colour={colour} onNotify={onNotify}
           onMemory={(day, text) => save(setMemory(extras, edition.id, day, text))} />}
       </div>

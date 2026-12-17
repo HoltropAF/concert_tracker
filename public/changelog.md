@@ -2,7 +2,7 @@
 
 ## 1.1.67 — 17 December 2026
 - The bottom bar stays visible on a show's page.
-- Venue drawings: two for Ziggo Dome (suggested there) and two arena stages (a runway into a U pit, and an I stage with S1 to S6). The BTS Paris drawing is offered for BTS shows only.
+- Venue drawings: two for Ziggo Dome (suggested there) and two arena stages (a runway into a U pit, and an S-shaped stage with S1 to S6). The BTS Paris drawing is offered for BTS shows only.
 - The picture on a past show says "Tap for venue", and the drawing "Tap for photo".
 - The round + to add a show floats at the bottom of Shows again; Home has no +.
 - Your birthday is a line on your profile with a pen button to change it.

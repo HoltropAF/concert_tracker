@@ -83,22 +83,27 @@ const ARENA_U = {
   ],
 }
 
-// ---- Arena: an I-shaped stage in the middle, six standing blocks, seats all round ----
+// ---- Arena: an S-shaped stage in the middle, six standing blocks, seats all round ----
+// The necks are on opposite sides, and S1 and S6 reach into the gaps beside them.
 const OCTAGON = (w, h, c) => {
   const l = 455 - w, rr = 455 + w, t = 357 - h, b = 357 + h
   return [[l, t + c], [l, b - c], [l + c, b], [rr - c, b], [rr, b - c], [rr, t + c], [rr - c, t], [l + c, t], [l, t + c]]
 }
 const floor = (label, x, y, w, h) => ({ x, y, w, h, r: 8, label })
 const ARENA_I = {
-  v: 1, name: 'Arena: I stage, S1 to S6',
+  v: 1, name: 'Arena: S stage, S1 to S6',
   blocks: [
     ...ringAlong(OCTAGON(192, 248, 80), 42, [5, 1, 3, 1, 5, 1, 3, 1], 1),
     ...ringAlong(OCTAGON(242, 298, 105), 42, [5, 1, 3, 1, 5, 1, 3, 1], 2),
   ],
-  standing: [floor('S1', 280, 155, 118, 128), floor('S2', 280, 295, 108, 104), floor('S3', 280, 411, 118, 130), floor('S4', 512, 155, 118, 128), floor('S5', 522, 295, 108, 104), floor('S6', 512, 411, 118, 130)],
+  standing: [
+    { points: [[280, 155], [398, 155], [398, 208], [468, 208], [468, 278], [280, 278]], label: 'S1' },
+    floor('S2', 280, 295, 108, 104), floor('S3', 280, 411, 118, 130), floor('S4', 512, 155, 118, 128), floor('S5', 522, 295, 108, 104),
+    { points: [[512, 436], [630, 436], [630, 541], [512, 541], [512, 507], [442, 507], [442, 443], [512, 443]], label: 'S6' },
+  ],
   stage: [
-    { type: 'poly', points: [[407, 125], [503, 125], [503, 170], [481, 170], [481, 290], [507, 290], [507, 404], [481, 404], [481, 545], [503, 545], [503, 590], [407, 590], [407, 545], [429, 545], [429, 404], [403, 404], [403, 290], [429, 290], [429, 170], [407, 170]] },
-    stageText(455, 355),
+    { type: 'poly', points: [[403, 125], [507, 125], [507, 439], [436, 439], [436, 513], [507, 513], [507, 590], [403, 590], [403, 284], [474, 284], [474, 202], [403, 202]] },
+    stageText(455, 362),
   ],
 }
 

@@ -10,7 +10,6 @@ const ringOf = b => TIER_COLOURS[b.tier] || (b.earned ? 'var(--accent)' : '#3a3a
 const card = { background: '#17172a', border: '1px solid #2a2750', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }
 const muted = { color: '#9491b8', fontSize: 12, lineHeight: 1.45 }
 const h3 = { margin: '0 0 8px', fontFamily: "'Syne', sans-serif", fontSize: 15, color: '#e2e0ff' }
-const chip = on => ({ flex: '0 0 auto', minHeight: 36, padding: '0 12px', borderRadius: 99, border: `1px solid ${on ? 'var(--accent)' : '#2e2e50'}`, background: on ? 'var(--accent)' : 'none', color: on ? '#0c0c14' : '#c4c2f0', fontSize: 12, fontWeight: on ? 700 : 400, cursor: 'pointer', whiteSpace: 'nowrap' })
 
 function Medal({ badge, size = 56 }) {
   const hidden = badge.secret && !badge.earned
@@ -46,9 +45,9 @@ function Tile({ badge, pop, onOpen }) {
   const status = badge.earned ? (badge.tier === 'earned' ? 'Earned' : badge.tier[0].toUpperCase() + badge.tier.slice(1)) : 'Locked'
   return (
     <li style={{ listStyle: 'none', minWidth: 0 }}>
-      <button type="button" onClick={onOpen} className={pop ? 'badge-pop' : undefined} style={{ width: '100%', minHeight: 132, padding: '12px 8px 10px', textAlign: 'center', background: '#17172a', border: `1px solid ${badge.earned ? ringOf(badge) : '#2a2750'}`, borderRadius: 14, cursor: 'pointer', color: '#c4c2f0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+      <button type="button" onClick={onOpen} className={pop ? 'badge-pop' : undefined} style={{ width: '100%', minHeight: 124, padding: '10px 4px 8px', textAlign: 'center', background: '#17172a', border: `1px solid ${badge.earned ? ringOf(badge) : '#2a2750'}`, borderRadius: 14, cursor: 'pointer', color: '#c4c2f0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
         <Medal badge={badge} />
-        <span style={{ fontSize: 13, fontWeight: 700, color: '#e2e0ff', overflowWrap: 'anywhere' }}>{hidden ? '???' : badge.name}</span>
+        <span style={{ fontSize: 11.5, fontWeight: 700, color: '#e2e0ff', overflowWrap: 'anywhere' }}>{hidden ? '???' : badge.name}</span>
         <span style={{ fontSize: 11, fontFamily: "'DM Mono', monospace", color: badge.earned ? '#e2e0ff' : '#9491b8' }}>{hidden ? 'Secret' : status}</span>
         {!hidden && badge.next != null && badge.value > 0 && <span style={{ fontSize: 11, color: '#9491b8' }}>{badge.value} of {badge.next}{badge.unit ? ` ${badge.unit}` : ''}</span>}
       </button>
@@ -102,6 +101,7 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
   const [sheet, setSheet] = useState(null)
   const [all, setAll] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [categories, setCategories] = useState(false)
   const [burst, setBurst] = useState(0)
   useBack(() => setAll(false), all)
   // The banner above the page changes while every badge is showing.
@@ -206,21 +206,31 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
   )
 
   return (
-    <div style={{ padding: '0 0 40px' }} data-no-swipe="">
+    <div style={{ padding: '0 14px 40px' }} data-no-swipe="">
       <div className="st-banner st-banner--back">
         <button type="button" onClick={() => setAll(false)}>‹ Back to overview</button>
       </div>
 
-      <div role="search" style={{ marginBottom: 8 }}>
-        <input type="search" aria-label="Search badges" placeholder="Search badges…" value={query} onChange={e => setQuery(e.target.value)} style={{ width: '100%', boxSizing: 'border-box', minHeight: 44, background: '#13131f', border: '1px solid #2e2e50', borderRadius: 10, color: '#c4c2f0', padding: '8px 12px', fontSize: 16 }} />
+      <div role="group" aria-label="Show" style={{ display: 'flex', gap: 6, alignItems: 'center', paddingTop: 6 }}>
+        {[['all', 'All'], ['earned', 'Earned'], ['locked', 'Locked']].map(([id, label]) => <button key={id} type="button" aria-pressed={status === id} onClick={() => setStatus(id)} className="st-pill" style={{ background: '#13131f', border: '1px solid #2a2750', color: '#9491b8', cursor: 'pointer' }}>{label}</button>)}
       </div>
-      <div role="group" aria-label="Show" style={{ display: 'flex', gap: 6, margin: '0 0 8px' }}>
-        {[['all', 'All'], ['earned', 'Earned'], ['locked', 'Locked']].map(([id, label]) => <button key={id} type="button" aria-pressed={status === id} onClick={() => setStatus(id)} style={chip(status === id)}>{label}</button>)}
+      <div role="search" className="st-search-row" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <input type="search" aria-label="Search badges" placeholder="Search badges…" value={query} onChange={e => setQuery(e.target.value)} style={{ flex: 1, minWidth: 0, color: '#c4c2f0', fontFamily: "'DM Sans', sans-serif", fontSize: 13 }} />
+        <button type="button" className="st-pill" aria-haspopup="dialog" aria-pressed={group !== 'all'} onClick={() => setCategories(true)} style={{ background: 'none', border: '1px solid #1f1f35', color: '#9491b8', cursor: 'pointer', flexShrink: 0 }}>{group === 'all' ? 'Categories' : BADGE_GROUPS.find(g => g.id === group)?.label}</button>
       </div>
-      <div role="group" aria-label="Category" style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 0 14px', paddingBottom: 4, scrollbarWidth: 'none' }}>
-        <button type="button" aria-pressed={group === 'all'} onClick={() => setGroup('all')} style={chip(group === 'all')}>All categories</button>
-        {BADGE_GROUPS.map(g => <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)} style={chip(group === g.id)}>{g.label}</button>)}
-      </div>
+      {categories && (
+        <ModalOverlay label="Categories" onDismiss={() => setCategories(false)} style={DIALOG_SCRIM}>
+          <div className="st-finish">
+            <div className="st-finish__head"><h2>Categories</h2><button type="button" aria-label="Close" onClick={() => setCategories(false)}>×</button></div>
+            {[{ id: 'all', label: 'All categories' }, ...BADGE_GROUPS].map(g => (
+              <button key={g.id} type="button" className="st-go" aria-pressed={group === g.id} onClick={() => { setGroup(g.id); setCategories(false) }}>
+                <span><b>{g.label}</b></span>
+                <i className="st-go__star" aria-hidden="true">{group === g.id ? '✓' : ''}</i>
+              </button>
+            ))}
+          </div>
+        </ModalOverlay>
+      )}
 
       <p role="status" style={{ ...muted, margin: '0 0 10px' }}>{shown.length === 0 ? 'No badges match.' : `${shown.length} badge${shown.length === 1 ? '' : 's'}`}</p>
       {BADGE_GROUPS.map(g => {
@@ -230,7 +240,7 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
         return (
           <section key={g.id} aria-labelledby={`badge-group-${g.id}`} style={{ marginBottom: 18 }}>
             <h3 id={`badge-group-${g.id}`} style={{ margin: '0 0 8px', fontSize: 12, fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', color: '#9491b8', fontWeight: 400 }}>{g.label} · {all.filter(b => b.earned).length}/{all.length}</h3>
-            <ul style={{ margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(124px, 1fr))', gap: 8 }}>
+            <ul style={{ margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
               {items.map(b => <Tile key={b.id} badge={b} pop={justUnlocked(b)} onOpen={() => setSheet(b)} />)}
             </ul>
           </section>

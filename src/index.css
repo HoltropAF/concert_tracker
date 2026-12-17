@@ -361,7 +361,7 @@ div.st-nav-item { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .st-note, .st-record__turn { animation: none; } }
 
 /* Badges: the level record with your pins, what is nearly yours, and a collage above the bar. */
-.st-trophies { padding: 0 14px; display: flex; flex-direction: column; min-height: calc(100dvh - 120px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px)); text-align: center; }
+.st-trophies { padding: 0 20px; display: flex; flex-direction: column; min-height: calc(100dvh - 120px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px)); text-align: center; }
 .st-trophies__about { margin: 8px 0 4px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
 .st-trophies__about b { font: 700 19px 'Kalam', cursive; color: #e2e0ff; }
 .st-trophies__top { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
@@ -376,7 +376,7 @@ div.st-nav-item { cursor: default; }
 .st-sticker svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .st-sticker > span { position: relative; line-height: 1; }
 .st-sticker__faded { opacity: 0.5; filter: grayscale(1) !important; }
-.st-near { list-style: none; margin: 4px 0; padding: 0; }
+.st-near { list-style: none; margin: 4px 0; padding: 0 10px; }
 .st-near button { display: grid; grid-template-columns: 24px minmax(0, 1fr) 76px 5.6rem; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 3px 0; border: 0; border-bottom: 1px solid #2a2750; background: none; text-align: left; cursor: pointer; }
 .st-near b { font: 400 12px 'DM Sans', sans-serif; color: #e2e0ff; overflow-wrap: anywhere; }
 .st-near i { height: 5px; border-radius: 99px; overflow: hidden; background: #2e2a4d; }
@@ -390,7 +390,7 @@ div.st-nav-item { cursor: default; }
 .st-collage .st-sticker circle { stroke-width: 2.5px; }
 .st-collage__more > span { display: grid; place-items: center; width: 46px; height: 46px; box-sizing: border-box; border: 1.5px solid var(--accent); border-radius: 50%; color: var(--accent); font-size: 22px; }
 .st-collage__more small { color: var(--accent); }
-.st-banner--back { position: sticky; top: 0; z-index: 3; justify-content: flex-start; margin: 0 -16px 10px; }
+.st-banner--back { position: sticky; top: 0; z-index: 3; justify-content: flex-start; margin: 0 -30px 10px; }
 /* Notes flying out of a tapped record. */
 .st-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 2; }
 .st-burst span { position: absolute; font: 700 28px 'DM Sans', sans-serif; opacity: 0; animation: st-burst 1s ease-out forwards; }

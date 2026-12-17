@@ -56,24 +56,26 @@ function startPress(event, onHold, spin) {
 export function BottomBar({ active, colours, onShows, onLibrary, onStats, onYou, youDot = false, onHome, onHold = null, spin = false }) {
   const c = colours || barPalette()
   const item = (id, label, word, onClick) => (
-    <button key={id} type="button" aria-label={label} title={label} aria-current={active === id ? 'page' : undefined} onClick={onClick}
-      style={{ flex: '1 1 0', minWidth: 0, minHeight: 48, position: 'relative', background: 'none', border: 0, padding: '0 1px', cursor: 'pointer', display: 'grid', justifyItems: 'center', alignContent: 'end', gap: 3, color: active === id ? c.on : c.ic, fontFamily: "'DM Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.25, fontWeight: active === id ? 700 : 400 }}>
+    <button key={id} className="st-nav-item" type="button" aria-label={label} title={label} aria-current={active === id ? 'page' : undefined} onClick={onClick}
+      style={{ color: active === id ? c.on : c.ic, fontWeight: active === id ? 700 : 400 }}>
       {ICONS[id](c.tint)}
-      <span style={{ maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{word}</span>
+      <span className="st-nav-word">{word}</span>
       {id === 'you' && youDot && <span aria-hidden="true" style={{ position: 'absolute', top: 0, left: 'calc(50% + 10px)', width: 8, height: 8, borderRadius: '50%', background: '#f472b6' }} />}
     </button>
   )
   return (
-    <nav aria-label="Main navigation" data-bottom-nav="" style={{ position: 'relative', flexShrink: 0, display: 'flex', alignItems: 'flex-end', background: c.bar, borderTop: `1px solid ${c.line}`, padding: '8px 2px calc(8px + env(safe-area-inset-bottom, 0px))' }}>
+    <nav aria-label="Main navigation" data-bottom-nav="" className="st-nav" style={{ background: c.bar, borderTop: `1px solid ${c.line}` }}>
       {item('shows', 'Shows', 'Shows', onShows)}
       {item('library', 'Library: artists, songs, venues and friends', 'Library', onLibrary)}
-      <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 2 }}>
+      <div className="st-nav-item">
         <button type="button" aria-label="Home: all the music" title="Home" aria-current={active === 'home' ? 'page' : undefined} className="st-compass"
           onClick={() => { if (press.done) { press.done = false; return } onHome?.() }}
           onPointerDown={e => startPress(e, onHold, spin)} onKeyDown={() => { press.done = false }} onContextMenu={e => e.preventDefault()}
-          style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', width: 56, height: 56, flexShrink: 0, marginTop: -30, borderRadius: '50%', boxSizing: 'border-box', display: 'grid', placeItems: 'center', padding: 0, cursor: 'pointer', background: c.btn, color: c.compass, border: `4px solid ${c.bar}`, boxShadow: active === 'home' ? `0 0 0 3px ${c.on}, 0 0 0 6px ${c.tint}` : `0 0 0 2px ${c.line}` }}>
+          style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', borderRadius: '50%', boxSizing: 'border-box', display: 'grid', placeItems: 'center', padding: 0, cursor: 'pointer', background: c.btn, color: c.compass, border: `4px solid ${c.bar}`, boxShadow: active === 'home' ? `0 0 0 3px ${c.on}, 0 0 0 6px ${c.tint}` : `0 0 0 2px ${c.line}` }}>
           {COMPASS}
         </button>
+        {/* An unseen word keeps the button at the height it has in a bar with labels. */}
+        <span className="st-nav-word" aria-hidden="true" style={{ visibility: 'hidden' }}>Home</span>
       </div>
       {item('stats', 'Stats', 'Stats', onStats)}
       {item('you', 'You: profile, settings and data', 'You', onYou)}

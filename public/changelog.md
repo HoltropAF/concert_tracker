@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.70 — 17 December 2026
+- The compass button rises above the bottom bar again, at the same height and size as the one in myrecipes.
+- The tabs on You are easier to see.
+
 ## 1.1.69 — 17 December 2026
 - You has a new first page: binder tabs joined to their panel, an account row with a "…" button for your name, birthday and logging out, the settings search and slim quick links.
 - The credits rest at the foot of the page, with a happy little ticket in place of the compass.

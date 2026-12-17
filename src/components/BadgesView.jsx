@@ -14,7 +14,8 @@ const h3 = { margin: '0 0 8px', fontFamily: "'Syne', sans-serif", fontSize: 15, 
 function Medal({ badge, size = 56 }) {
   const hidden = badge.secret && !badge.earned
   return (
-    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0, fontSize: size * 0.46, border: `${Math.max(3, size / 16)}px solid ${ringOf(badge)}`, background: badge.earned ? '#232038' : '#14131c' }}>
+    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0, fontSize: size * 0.46, position: 'relative', border: `${Math.max(3, size / 16)}px solid ${TIER_COLOURS[badge.tier] ? 'transparent' : ringOf(badge)}`, background: badge.earned ? '#232038' : '#14131c' }}>
+      {TIER_COLOURS[badge.tier] && <span data-keep-colour="" style={{ position: 'absolute', inset: -Math.max(3, size / 16), borderRadius: '50%', border: `${Math.max(3, size / 16)}px solid ${TIER_COLOURS[badge.tier]}` }} />}
       <span style={{ filter: badge.earned ? 'none' : 'brightness(0) invert(0.4)', opacity: badge.earned ? 1 : 0.55 }}>{hidden ? '?' : badge.icon}</span>
     </span>
   )
@@ -32,9 +33,10 @@ function Sticker({ badge, size, progress = null }) {
   return (
     <span className="st-sticker" style={{ width: size, height: size }} aria-hidden="true">
       <svg viewBox="0 0 62 62">
-        <circle cx="31" cy="31" r="28" fill="#15131f" stroke={progress === null ? ringOf(badge) : '#2e2a4d'} strokeWidth="5" />
+        <circle cx="31" cy="31" r="28" fill="#15131f" stroke={progress !== null ? '#2e2a4d' : TIER_COLOURS[badge.tier] ? 'none' : ringOf(badge)} strokeWidth="5" />
         {progress > 0 && <circle cx="31" cy="31" r="28" fill="none" stroke="#38bdf8" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${round * Math.min(1, progress)} ${round}`} transform="rotate(-90 31 31)" />}
       </svg>
+      {progress === null && TIER_COLOURS[badge.tier] && <svg viewBox="0 0 62 62" data-keep-colour=""><circle cx="31" cy="31" r="28" fill="none" stroke={TIER_COLOURS[badge.tier]} strokeWidth="5" /></svg>}
       <span data-keep-colour="" className={progress !== null && !badge.earned ? 'st-sticker__faded' : undefined} style={{ fontSize: size * 0.4 }}>{badge.icon}</span>
     </span>
   )
@@ -45,7 +47,7 @@ function Tile({ badge, pop, onOpen }) {
   const status = badge.earned ? (badge.tier === 'earned' ? 'Earned' : badge.tier[0].toUpperCase() + badge.tier.slice(1)) : 'Locked'
   return (
     <li style={{ listStyle: 'none', minWidth: 0 }}>
-      <button type="button" onClick={onOpen} className={pop ? 'badge-pop' : undefined} style={{ width: '100%', minHeight: 124, padding: '10px 4px 8px', textAlign: 'center', background: '#17172a', border: `1px solid ${badge.earned ? ringOf(badge) : '#2a2750'}`, borderRadius: 14, cursor: 'pointer', color: '#c4c2f0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+      <button type="button" onClick={onOpen} className={pop ? 'badge-pop' : undefined} style={{ width: '100%', minHeight: 124, padding: '10px 4px 8px', textAlign: 'center', background: '#17172a', border: `1px solid ${badge.earned ? '#4a4470' : '#2a2750'}`, borderRadius: 14, cursor: 'pointer', color: '#c4c2f0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
         <Medal badge={badge} />
         <span style={{ fontSize: 11.5, fontWeight: 700, color: '#e2e0ff', overflowWrap: 'anywhere' }}>{hidden ? '???' : badge.name}</span>
         <span style={{ fontSize: 11, fontFamily: "'DM Mono', monospace", color: badge.earned ? '#e2e0ff' : '#9491b8' }}>{hidden ? 'Secret' : status}</span>
@@ -223,7 +225,7 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
               </tbody>
             </table>
             <ul className="st-rims" aria-label="Rim colours">
-              {[...Object.entries(TIER_COLOURS), ['one-time', 'var(--accent)'], ['locked', '#3a3a52']].map(([name, colour]) => <li key={name}><i style={{ borderColor: colour }} />{name}</li>)}
+              {[...Object.entries(TIER_COLOURS), ['one-time', 'var(--accent)'], ['locked', '#3a3a52']].map(([name, colour]) => <li key={name}><i data-keep-colour={TIER_COLOURS[name] ? '' : undefined} style={{ borderColor: colour }} />{name}</li>)}
             </ul>
           </div>
         </ModalOverlay>

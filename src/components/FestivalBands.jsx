@@ -44,17 +44,16 @@ export function Band({ name, year, colour, height = 58, small = false }) {
 }
 
 // * One tight line per act, like a setlist. Tapping it opens the note, rating and the editor.
-function ActRow({ act, number, entry, editing, onToggle, onSave, stages }) {
+function ActRow({ act, entry, editing, onToggle, onSave, stages }) {
   const k = actKey(act)
   const detail = entry.acts[k] || {}
   const [draft, setDraft] = useState(detail)
-  const meta = [detail.time, detail.stage].filter(Boolean).join(' · ')
   return (
     <div style={{ borderBottom: '1px solid #1a1a24' }}>
       <button type="button" onClick={() => { setDraft(detail); onToggle() }} aria-expanded={editing}
         style={{ display: 'flex', width: '100%', gap: 8, alignItems: 'baseline', textAlign: 'left', minHeight: 36, padding: '8px 12px', background: 'none', border: 0, color: '#e2e0ff', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif", fontSize: 13.5, lineHeight: 1.35 }}>
-        <span aria-hidden="true" style={{ width: 18, flex: 'none', fontFamily: MONO, fontSize: 10.5, color: 'var(--text-muted)' }}>{number}</span>
-        <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{act.name}{meta && <span style={{ fontFamily: MONO, fontSize: 10.5, color: 'var(--text-muted)' }}>{'  '}{meta}</span>}</span>
+        <span aria-hidden="true" style={{ width: 36, flex: 'none', fontFamily: MONO, fontSize: 10.5, color: 'var(--text-muted)' }}>{detail.time || ''}</span>
+        <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{act.name}</span>
         {detail.note && <span aria-label="has a note" style={{ fontSize: 11, color: 'var(--text-muted)' }}>✎</span>}
         {act.highlight && <span style={{ color: '#f472b6' }} aria-label="favourite">♥</span>}
       </button>
@@ -86,8 +85,7 @@ function ActRow({ act, number, entry, editing, onToggle, onSave, stages }) {
 function DaysTab({ edition, stats, entry, onSaveAct, onOpen }) {
   const [editing, setEditing] = useState(null)
   const days = stats.perDay.filter(d => d.count > 0 || stats.days > 1)
-  const [open, setOpen] = useState(() => days[0]?.day ?? null)
-  const [all, setAll] = useState(null)
+  const [picked, setPicked] = useState(() => days[0]?.day ?? null)
   const stages = useMemo(() => [...new Set(Object.values(entry.acts).map(a => a.stage).filter(Boolean))].sort(), [entry])
   if (!stats.acts) return (
     <div className="st-fest__empty">
@@ -95,24 +93,34 @@ function DaysTab({ edition, stats, entry, onSaveAct, onOpen }) {
       <div style={{ marginTop: 10 }}><button type="button" style={ghost} onClick={() => onOpen(edition)}>Open festival</button></div>
     </div>
   )
-  return days.map(d => {
-    const sorted = [...d.acts].sort((a, b) => (entry.acts[actKey(a)]?.time || '99:99').localeCompare(entry.acts[actKey(b)]?.time || '99:99'))
-    const isOpen = open === d.day
-    const shown = all === d.day ? sorted : sorted.slice(0, 4)
-    return (
-      <div key={d.day} className="st-fest__day">
-        <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : d.day)}>
-          <b>{stats.days > 1 ? fmtDate(dayDate(edition, d.day), { weekday: 'long' }) : 'The day'}</b>
-          <span>{d.count} {d.count === 1 ? 'act' : 'acts'} {isOpen ? '⌄' : '›'}</span>
-        </button>
-        {isOpen && <>
-          {sorted.length === 0 && <p className="st-fest__none">No acts on this day.</p>}
-          {shown.map((a, i) => <ActRow key={actKey(a)} number={i + 1} act={a} entry={entry} stages={stages} editing={editing === actKey(a)} onToggle={() => setEditing(editing === actKey(a) ? null : actKey(a))} onSave={onSaveAct} />)}
-          {sorted.length > shown.length && <button type="button" className="st-fest__more" onClick={() => setAll(d.day)}>+{sorted.length - shown.length} more</button>}
-        </>}
-      </div>
-    )
-  })
+  const day = days.find(d => d.day === picked) || days[0]
+  const time = a => entry.acts[actKey(a)]?.time || '99:99'
+  // * One group per stage; acts without a stage come last.
+  const groups = new Map()
+  for (const a of [...(day?.acts || [])].sort((x, y) => time(x).localeCompare(time(y)))) {
+    const stage = entry.acts[actKey(a)]?.stage || ''
+    groups.set(stage, [...(groups.get(stage) || []), a])
+  }
+  const byStage = [...groups].sort(([a], [b]) => !a - !b || a.localeCompare(b))
+  return (
+    <>
+      {days.length > 1 && (
+        <div className="st-fest__days">
+          {days.map(d => {
+            const date = dayDate(edition, d.day)
+            return <button key={d.day} type="button" aria-pressed={d.day === day.day} onClick={() => setPicked(d.day)}>{fmtDate(date, { weekday: 'short' })}</button>
+          })}
+        </div>
+      )}
+      {byStage.length === 0 && <p className="st-fest__none">No acts on this day.</p>}
+      {byStage.map(([stage, acts]) => (
+        <div key={stage} className="st-fest__stage">
+          {(stage || byStage.length > 1) && <h3>{stage || 'No stage yet'}</h3>}
+          {acts.map(a => <ActRow key={actKey(a)} act={a} entry={entry} stages={stages} editing={editing === actKey(a)} onToggle={() => setEditing(editing === actKey(a) ? null : actKey(a))} onSave={onSaveAct} />)}
+        </div>
+      ))}
+    </>
+  )
 }
 
 function Bars({ rows, max }) {

@@ -149,8 +149,8 @@ const ONBOARDING_STEPS = [
   { icon: '🎫', title: 'Track every show', body: 'Log concerts and festivals, with setlists, photos, ratings, and who you went with.' },
   { icon: '🎤', title: 'Artist pages, your way', body: 'Customize what shows on each artist\u2019s page — stats, photo gallery style, and important dates like birthdays and anniversaries.' },
   { icon: '🎵', title: 'Songs heard live', body: 'Every song from every setlist collects under Library > Songs automatically, sortable by how often you\u2019ve heard it.' },
-  { icon: '👉', title: 'Small gestures, big shortcuts', body: 'Swipe or long-press a wishlist show to quickly remove it — no need to open it first.' },
-  { icon: '🧭', title: 'Find your way', body: 'The compass in the middle is Home, with all your music at a glance. Tap the round + on Shows to add a show. Library holds artists, songs, venues and friends, Stats your year, festivals and badges, and You your settings and data.' },
+  { icon: '👉', title: 'Small gestures, big shortcuts', body: 'Open Want to go on Shows, then swipe or long-press a show to remove it — no need to open it first.' },
+  { icon: '🧭', title: 'Find your way', body: 'The compass in the middle is Home, with all your music at a glance. Tap the round + on Shows to add a show. Library holds artists, songs, venues and friends, Stats your year and badges, and Settings your settings and data.' },
 ];
 
 // * Controlled — ConcertTracker owns `step` so the tour survives a re-render, and

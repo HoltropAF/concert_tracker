@@ -11,7 +11,7 @@ export default function OfflinePhotos({ concerts, settings, online }) {
   const paths = useMemo(() => [...new Set([
     ...concerts.map(concert => concert.photo),
     ...Object.values(settings.artistPhotos || {}),
-    ...festivalPhotoPaths(settings),
+    ...festivalPhotoPaths(settings, new Set(concerts.map(concert => concert.id))),
   ].filter(path => typeof path === 'string' && path.includes('/') && !path.includes('://')))], [concerts, settings])
 
   if (!paths.length) return null

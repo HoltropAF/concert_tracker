@@ -1191,7 +1191,7 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
 // * should require opening it, not a stray gesture.
 // * `compact` is forced on for any not-yet-happened show: there is no photo,
 // * rating or setlist to show yet, so the full card would be mostly empty.
-function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showVenue = true, onDelete = null }) {
+function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showVenue = true, onDelete = null, underYear = false }) {
   const saleTime = concert.ticketSaleAt ? new Date(concert.ticketSaleAt).getTime() : NaN;
   const saleStarted = saleTime <= Date.now();
   const past = isPast(concert.date) && !concert.wishlist;
@@ -1277,12 +1277,12 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
       {picture && <span className="st-thumb st-thumb--small">{picture}</span>}
       <span className="st-line__who">
         <b>{concert.artist}<WishlistUpdateBadge concert={concert} /></b>
-        <small>{[past ? date.replace(/ \d{4}$/, '') : date, showVenue ? (online ? formatOnlineLocation(concert) : concert.venue) : null].filter(Boolean).join(' · ')}</small>
+        <small>{[past && underYear ? date.replace(/ \d{4}$/, '') : date, showVenue ? (online ? formatOnlineLocation(concert) : concert.venue) : null].filter(Boolean).join(' · ')}</small>
       </span>
       <span className="st-line__end">
         {concert.rating ? <>{cried}<span data-fave={concert.favorite || undefined}>★{concert.rating}</span></>
           : concert.wishlist ? <span data-kind="want">optional</span>
-          : !past ? <span data-kind="soon">{soon.days > 1 ? `in ${soon.days} days` : soon.kind}</span> : null}
+          : !past ? <span data-kind="soon">{soon ? (soon.days > 1 ? `in ${soon.days} days` : soon.kind) : 'upcoming'}</span> : null}
         {concert.wishlist && Number.isFinite(saleTime) && (
           <span title={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} aria-label={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} style={{ fontSize: 11, flexShrink: 0, marginRight: 0 }}>
             {saleStarted ? '🎫' : '🔔'}
@@ -10728,6 +10728,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const selectedExiting = !currentSelected && isSelectedExiting;
   const [logOnOpen, setLogOnOpen] = useState(false)
   const handleOpenConcert = (concert) => {
+    setLogOnOpen(false)
     savedScrollPos.current = document.getElementById('content-scroll')?.scrollTop || 0
     setSelected(concert)
   }
@@ -10930,7 +10931,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // The overview ("all the music") is Home; the Stats tab holds the rest.
   const isOverview = view === 'stats' && ['summary', 'charts'].includes(statsTab)
   // Under the Fest button the past festivals are wristbands; a search or filter lists the shows again.
-  const bandsView = filterType === 'festivals' && !search && filterYears.length === 0 && filterFriend === 'all' && filterVenue === 'all' && filterRating === 0 && !filterSolo && filterGenre === 'all' && filterSubgenre === 'all' && filterCountry === 'all' && filterTags.length === 0
+  const bandsView = filterType === 'festivals' && !search && !filterFavorite && !filterHasPhoto && performerScope === 'all' && filterStatus.length === 0 && filterYears.length === 0 && filterFriend === 'all' && filterVenue === 'all' && filterRating === 0 && !filterSolo && filterGenre === 'all' && filterSubgenre === 'all' && filterCountry === 'all' && filterTags.length === 0
   const [badgesFull, setBadgesFull] = useState(false)
   const inStatsHub = view === 'stats' && ['review', 'badges'].includes(statsTab)
   // Festivals used to be a Stats page; anyone who was on it lands on Year.
@@ -10964,7 +10965,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         return (
           <div key={year}>
             <h3 className="st-year-head">{year || 'Unknown'}<span>{items.length} {items.length === 1 ? 'show' : 'shows'}</span></h3>
-            {items.map(c => <ConcertCard key={c.id} concert={c} onOpen={handleOpenConcert} compact={compact} showPhoto={showPhoto}
+            {items.map(c => <ConcertCard key={c.id} concert={c} underYear onOpen={handleOpenConcert} compact={compact} showPhoto={showPhoto}
               showVenue={settings.showVenueOnCards !== false} />)}
           </div>
         )
@@ -11331,7 +11332,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                         <div className="st-pop__head"><h2>{title}</h2><button type="button" aria-label="Close" onClick={() => setPeek(null)}>×</button></div>
                         {peek === 'want' && <WishlistCheckAll concerts={concerts} />}
                         {items.map(c => <ConcertCard key={c.id} concert={c} compact showPhoto={settings.showListPhotos !== false} showVenue={settings.showVenueOnCards !== false}
-                          onOpen={concert => { setPeek(null); handleOpenConcert(concert) }} onDelete={peek === 'want' ? (concert => deleteWithUndo(concert.id)) : null} />)}
+                          onOpen={concert => { setPeek(null); handleOpenConcert(concert) }} onDelete={peek === 'want' ? (concert => { setPeek(null); deleteWithUndo(concert.id) }) : null} />)}
                         {items.length === 0 && <p>Nothing here any more.</p>}
                       </div>
                     </ModalOverlay>
@@ -11373,7 +11374,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
             </div>
           </>
         )}
-        {view === 'stats' && <StatsView concerts={concerts} settings={settings} onNavigate={({ view: v, filterType: ft }) => { setView(v); if (ft !== undefined) setFilterType(ft); }} onUpdateSetting={updateSetting} onSaveConcert={handleSave} onSaveConcertQuiet={onSaveConcert} statsTab={statsTab} setStatsTab={setStatsTab} onOpen={handleOpenConcert} onNotify={notify} initialSelectedFriend={pendingFriendSelect} onInitialFriendConsumed={() => setPendingFriendSelect(null)} onRememberFriend={(name, tab) => setPendingFriendSelect(name ? { name, tab } : null)} fillHeight={statsTab === 'charts' || statsTab === 'summary'} badges={badges} onAddShow={() => setAddFlowStep('type')} onLogShow={c => { setLogOnOpen(true); handleOpenConcert(c) }} onLibrary={() => goLibrary('artists')} photosEnabled={!!userEmail} onBadgesFull={setBadgesFull} />}
+        {view === 'stats' && <StatsView concerts={concerts} settings={settings} onNavigate={({ view: v, filterType: ft }) => { setView(v); if (ft !== undefined) setFilterType(ft); }} onUpdateSetting={updateSetting} onSaveConcert={handleSave} onSaveConcertQuiet={onSaveConcert} statsTab={statsTab} setStatsTab={setStatsTab} onOpen={handleOpenConcert} onNotify={notify} initialSelectedFriend={pendingFriendSelect} onInitialFriendConsumed={() => setPendingFriendSelect(null)} onRememberFriend={(name, tab) => setPendingFriendSelect(name ? { name, tab } : null)} fillHeight={statsTab === 'charts' || statsTab === 'summary'} badges={badges} onAddShow={() => setAddFlowStep('type')} onLogShow={c => { handleOpenConcert(c); setLogOnOpen(true) }} onLibrary={() => goLibrary('artists')} photosEnabled={!!userEmail} onBadgesFull={setBadgesFull} />}
         {view === 'songs' && <SongsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} saveSettings={onUpdateSettings} onLinkSong={handleLinkSongSpotify} onDetailChange={setSongDetailOpen} initialSearch={pendingSongsSearch} onInitialSearchConsumed={() => setPendingSongsSearch(null)} initialSongSelect={pendingSongSelect} onInitialSongSelectConsumed={() => setPendingSongSelect(null)} onBackToOrigin={songReturnArtist ? () => { setView('artists'); setPendingArtistSelect(songReturnArtist); setSongReturnArtist(null); } : null} />}
         {view === 'artists' && <ArtistsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onUpdateSettings={onUpdateSettings} onSaveConcert={handleSave} onDetailChange={setArtistDetailOpen} initialSelectedArtist={pendingArtistSelect} onInitialArtistConsumed={() => setPendingArtistSelect(null)} onBackToOrigin={artistReturnConcert ? () => { setSelected(artistReturnConcert); setArtistReturnConcert(null); } : null} onNotify={notify} onNavigate={({ view: v, search: s, songSelect: ss, fromArtist: fa }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'songs' && s) setPendingSongsSearch(s); if (v === 'songs' && ss) { setPendingSongSelect(ss); setSongReturnArtist(fa); } } }} />}
         {view === 'venues' && <VenuesView concerts={concerts} onDiscover={openDiscoveryDraft} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onDetailChange={setVenueDetailOpen} initialSelectedVenue={pendingVenueSelect} onInitialVenueConsumed={() => setPendingVenueSelect(null)} onBackToOrigin={venueReturnConcert ? () => { setSelected(venueReturnConcert); setVenueReturnConcert(null); } : null} onNavigate={({ view: v }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(v); }} />}

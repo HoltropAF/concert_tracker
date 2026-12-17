@@ -3,7 +3,7 @@ import { BAND_PALETTES, BAND_TEXT, paletteId, FESTIVAL_TAGS, festivalGroups, com
 import { drawFestivalCard, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { localDay } from '../lib/showDay'
 
-// * Stats > Festivals: one wristband per festival, and a festival page with its editions,
+// * Shows > Fest: one wristband per festival, and a festival page with its editions,
 // * days, numbers, buddies and memories. All of it comes from the shows you already log,
 // * plus a small "festival extras" object in the settings (stage, time, notes, sentences).
 const MONO = "'DM Mono', monospace"
@@ -278,7 +278,6 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
   const palette = paletteId(settings?.wristbandColours)
 
   if (!group) {
-    const days = groups.reduce((n, g) => n + g.editions.reduce((m, e) => m + festivalDayCount(e), 0), 0)
     if (!groups.length) return (
       <div style={{ textAlign: 'center', padding: '30px 18px', border: '1px dashed #1f1f35', borderRadius: 12, background: '#10101b', marginTop: 4 }}>
         <svg width="72" height="72" viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="28" width="64" height="24" rx="6" fill="none" stroke="var(--accent)" strokeWidth="2" /><path d="M16 28v24M64 28v24" stroke="var(--accent)" strokeWidth="2" /><circle cx="58" cy="40" r="3" fill="none" stroke="var(--accent)" strokeWidth="2" /><path d="M24 36h22M24 44h14" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" /></svg>
@@ -289,9 +288,6 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
     )
     return (
       <div style={{ paddingBottom: 16 }}>
-        <div style={{ fontSize: 13, lineHeight: 1.5, color: '#c4c2f0', margin: '4px 2px 10px' }}>Your festivals, one wristband each. Tap a band to open the festival: its days, stats and memories.</div>
-        <div style={label}>{groups.length} {groups.length === 1 ? 'festival' : 'festivals'} · {days} {days === 1 ? 'day' : 'days'}</div>
-        <PalettePicker value={palette} onPick={id => onUpdateSetting('wristbandColours', id)} />
         {groups.map(g => {
           const e = g.latest
           const acts = g.editions.reduce((n, x) => n + (x.acts || []).filter(a => a?.name).length, 0)
@@ -307,6 +303,7 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
             </button>
           )
         })}
+        <PalettePicker value={palette} onPick={id => onUpdateSetting('wristbandColours', id)} />
       </div>
     )
   }

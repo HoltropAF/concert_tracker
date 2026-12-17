@@ -33,7 +33,7 @@
 - **See the patterns**: shows per year, genres, venues on a map, money spent
 - **Import a list**: ask an AI to turn your concert list into our format, paste it, check the preview and save, or restore a backup, right from Add a show
 - **Look back**: a Year in review story for any year, or all time, that you can share as a picture
-- **Festival wristbands**: one band per festival in Stats > Festivals, with a festival page for its editions, days, stats, buddies and a share card, in three colour families
+- **Festival wristbands**: one band per festival under Shows > Fest, with a festival page for its editions, days, stats, buddies and a share card, in three colour families
 - **Collect badges**: 108 badges from your own shows, with levels, a showcase and a few secret ones
 - **Enjoy the small things**: confetti for milestones, undo, seasonal touches and haptics, each with a switch, and all of it still when Reduce Motion is on
 - **Take it with you**: installs on your phone like an app and works offline

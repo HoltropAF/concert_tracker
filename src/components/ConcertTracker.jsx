@@ -3859,7 +3859,6 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
       )}
       {statsTab === "review" && <YearReview concerts={concerts} settings={settings} onNotify={onNotify} costOf={c => ticketTotal(c) + (c.merch || []).reduce((sum, m) => sum + (parseFloat(m.price) || 0), 0)} />}
       {statsTab === "badges" && badges && <BadgesView badges={badges} embedded showcase={settings.badgeShowcase} onPin={ids => onUpdateSetting('badgeShowcase', ids)} onNotify={onNotify} />}
-      {statsTab === "bands" && <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={onUpdateSetting} onOpen={onOpen} onNotify={onNotify} onAdd={onAddShow} badges={badges} useBack={useBackButton} />}
       {statsTab === "friends" && <FriendsView concerts={concerts} onOpen={onOpen} settings={settings} onUpdateSetting={onUpdateSetting} onSaveConcertQuiet={onSaveConcertQuiet} onNotify={onNotify} onBackToSummary={() => setStatsTab("summary")} initialSelectedFriend={initialSelectedFriend} onInitialFriendConsumed={onInitialFriendConsumed} onRememberFriend={onRememberFriend} />}
       </>}
     </div>
@@ -11292,7 +11291,11 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const inLibrary = ['artists', 'songs', 'venues'].includes(view) || (view === 'stats' && statsTab === 'friends')
   // The overview ("all the music") is Home; the Stats tab holds the rest.
   const isOverview = view === 'stats' && ['summary', 'charts'].includes(statsTab)
-  const inStatsHub = view === 'stats' && ['review', 'bands', 'badges'].includes(statsTab)
+  // Under the Fest button the past festivals are wristbands; a search or filter lists the shows again.
+  const bandsView = filterType === 'festivals' && !search && filterYears.length === 0 && filterFriend === 'all' && filterVenue === 'all' && filterRating === 0 && !filterSolo && filterGenre === 'all' && filterSubgenre === 'all' && filterCountry === 'all' && filterTags.length === 0
+  const inStatsHub = view === 'stats' && ['review', 'badges'].includes(statsTab)
+  // Festivals used to be a Stats page; anyone who was on it lands on Year.
+  useEffect(() => { if (statsTab === 'bands') setStatsTab('review') }, [statsTab])
   const libraryNow = view === 'stats' ? 'friends' : view
   const goLibrary = id => { setLibraryLast(id); if (id === 'friends') { setView('stats'); setStatsTab('friends') } else setView(id) }
   const swipeStart = useRef(null)
@@ -11306,7 +11309,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     const p = e.changedTouches[0]
     const dir = swipeDirection(swipeStart.current, { x: p.clientX, y: p.clientY, t: e.timeStamp }, window.innerWidth)
     swipeStart.current = null
-    const next = inLibrary ? stepIn(['artists', 'songs', 'venues', 'friends'], libraryNow, dir) : stepIn(['review', 'bands', 'badges'], statsTab, dir)
+    const next = inLibrary ? stepIn(['artists', 'songs', 'venues', 'friends'], libraryNow, dir) : stepIn(['review', 'badges'], statsTab, dir)
     if (!next) return
     setSlide(dir > 0 ? 'st-from-right' : 'st-from-left')
     if (inLibrary) goLibrary(next); else setStatsTab(next)
@@ -11435,7 +11438,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       onShows={() => setView('home')}
       onLibrary={() => { if (libraryLast === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(libraryLast); }}
       onHome={() => { setSelected(null); setView('stats'); setStatsTab('summary'); }}
-      onStats={() => { setView('stats'); if (!['review', 'bands', 'badges'].includes(statsTab)) setStatsTab('review'); }}
+      onStats={() => { setView('stats'); if (!['review', 'badges'].includes(statsTab)) setStatsTab('review'); }}
       onYou={() => setView('settings')}
     />
   )
@@ -11543,7 +11546,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       {/* Header */}
       {!((view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
       <div className={isSummaryHeader ? 'st-stage' : undefined} style={{ flexShrink: 0, padding: isSummaryHeader ? '58px 16px 10px' : inStatsHub ? 0 : '36px 16px 0' }}>
-        {inStatsHub && <StatsBanner value={statsTab} items={[{ id: 'review', label: 'Year' }, { id: 'bands', label: 'Festivals' }, { id: 'badges', label: 'Badges' }]} onChange={id => { setSlide(''); setStatsTab(id) }} />}
+        {inStatsHub && <StatsBanner value={statsTab} items={[{ id: 'review', label: 'Year' }, { id: 'badges', label: 'Badges' }]} onChange={id => { setSlide(''); setStatsTab(id) }} />}
         {isSummaryHeader && <StageLights />}
         <div className={inStatsHub ? 'st-year__sr' : undefined} style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
           <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
@@ -11694,8 +11697,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                     {showUpcoming && renderConcertList(upcoming, settings.showListPhotos !== false)}
                   </div>
                 )}
-                {(filterStatus.length === 0 || filterStatus.includes('past')) && past.length > 0 && (
-                  <div className="stagger-list">{renderConcertList(past, settings.showListPhotos !== false)}</div>
+                {(filterStatus.length === 0 || filterStatus.includes('past')) && past.length > 0 && (bandsView
+                  ? <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={updateSetting} onOpen={handleOpenConcert} onNotify={notify} onAdd={() => setAddFlowStep('type')} badges={badges} useBack={useBackButton} />
+                  : <div className="stagger-list">{renderConcertList(past, settings.showListPhotos !== false)}</div>
                 )}
               </div>
             )}

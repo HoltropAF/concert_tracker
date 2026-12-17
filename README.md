@@ -15,10 +15,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/shows.jpg" alt="The Shows tab with the demo library: a slim strip with the next show and badge progress, the upcoming show on top, and the icon bar with the round add button" width="140">
-  <img src="docs/readme/show-detail.jpg" alt="A past show with its rating, price, friends, tags and notes" width="140">
+  <img src="docs/readme/shows.jpg" alt="The Shows tab: the round + button, the next show and badge progress, upcoming shows on top and the bottom bar with the compass in the middle" width="140">
+  <img src="docs/readme/show-detail.jpg" alt="A past show with its picture turned into the venue drawing and map pin, rating, price, friends, tags and notes" width="140">
   <img src="docs/readme/upcoming.jpg" alt="An upcoming show with the plan for the evening and who is coming along" width="140">
-  <img src="docs/readme/stats.jpg" alt="Stats with Summary and Year: shows per year, genres and venue sizes" width="140">
+  <img src="docs/readme/stats.jpg" alt="Home, all the music: shows per year, genres, venue sizes and what is up next" width="140">
   <img src="docs/readme/venues.jpg" alt="Library with the Venues segment: a map of everywhere you have been" width="140">
   <img src="docs/readme/badges.jpg" alt="Stats, Badges: level and XP, a showcase and the badges closest to unlocking" width="140">
 </p>
@@ -45,7 +45,7 @@ All you need is a browser and an email address.
 
 1. Open **[settracker-theta.vercel.app](https://settracker-theta.vercel.app/)**
 2. Enter your email, tap **Email me a link**, and tap the link in your inbox
-3. Tap the round compass button in the middle of the bottom bar to add your first show
+3. Tap the round **+** at the top to add your first show
 
 Just looking? Tap **Try the demo** on the first screen instead; no account needed. To keep the app on your phone, choose **Add to Home screen** from your browser's menu.
 

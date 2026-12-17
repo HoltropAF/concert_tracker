@@ -17,13 +17,14 @@ export function wrapText(text, max, measure) {
   return lines
 }
 
-// * The largest size (from `sizes`) at which the text takes at most `maxLines` lines. The smallest
-// * size is used, with as many lines as needed, when even that is not enough.
+// * The largest size (from `sizes`) at which the text takes at most `maxLines` lines without cutting
+// * a word in two. The smallest size is used, with as many lines as needed, when none manages that.
 export function fitLines(text, max, sizes, maxLines, measureAt) {
   let size = sizes[0], lines = []
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean)
   for (size of sizes) {
     lines = wrapText(text, max, s => measureAt(s, size))
-    if (lines.length <= maxLines) break
+    if (lines.length <= maxLines && words.every(word => measureAt(word, size) <= max)) break
   }
   return { size, lines }
 }

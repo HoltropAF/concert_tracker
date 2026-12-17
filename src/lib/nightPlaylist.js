@@ -1,6 +1,7 @@
 // * "Make a Spotify playlist of this night": the songs in the order they were played, and the
 // * ones that are not linked to Spotify listed separately. The playlist is private and only made
-// * when you confirm. Uses the current endpoints (POST /me/playlists and /playlists/{id}/items).
+// * when you confirm. A night has one playlist: its id is kept on the show, and "Update" replaces
+// * the songs in it. Uses the current endpoints (POST /me/playlists, /playlists/{id}/items).
 import { isSectionRow } from './setlistRows.js'
 
 export function nightTracks(performers, { includeSupport = true } = {}) {
@@ -37,12 +38,38 @@ export async function createNightPlaylist({ token, name, description = '', uris,
   if (!created.ok) throw new Error(playlistError(created.status))
   const playlist = await created.json()
   const url = playlist.external_urls?.spotify || ''
+  const id = playlist.id
   let added = 0
   for (let i = 0; i < uris.length; i += 100) {
     const batch = uris.slice(i, i + 100)
     const res = await fetchImpl(`${API}/playlists/${playlist.id}/items`, { method: 'POST', headers, body: JSON.stringify({ uris: batch }) })
-    if (!res.ok) throw Object.assign(new Error(`The playlist was made, but only ${added} of ${uris.length} songs went in. ${playlistError(res.status)}`), { partial: true, url })
+    if (!res.ok) throw Object.assign(new Error(`The playlist was made, but only ${added} of ${uris.length} songs went in. ${playlistError(res.status)}`), { partial: true, url, id })
     added += batch.length
   }
-  return { url, added }
+  return { id, url, added }
+}
+
+// * The playlist already made for a show, read defensively.
+export function savedPlaylist(concert) {
+  const p = concert?.spotifyPlaylist
+  if (!p || !/^[A-Za-z0-9]{1,64}$/.test(p.id || '')) return null
+  return { id: p.id, url: `https://open.spotify.com/playlist/${p.id}` }
+}
+
+// * Replaces the songs of the night's playlist. Never creates one: `gone` means Spotify no longer
+// * has it.
+export async function updateNightPlaylist({ token, id, uris, fetchImpl = fetch }) {
+  if (!uris?.length) throw new Error('No songs are linked to Spotify yet.')
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+  let added = 0
+  for (let i = 0; i < uris.length; i += 100) {
+    const batch = uris.slice(i, i + 100)
+    const res = await fetchImpl(`${API}/playlists/${id}/items`, { method: i ? 'POST' : 'PUT', headers, body: JSON.stringify({ uris: batch }) })
+    if (!res.ok) {
+      if (!i && res.status === 404) throw Object.assign(new Error('Spotify no longer has that playlist.'), { gone: true })
+      throw new Error(added ? `Only ${added} of ${uris.length} songs went in. ${playlistError(res.status)}` : playlistError(res.status))
+    }
+    added += batch.length
+  }
+  return { added }
 }

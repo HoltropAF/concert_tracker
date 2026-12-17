@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Dialog from './Dialog'
 import StageMap from './StageMap'
-import { BUILT_IN, layoutById, parseLayoutCode, readLayouts, spotOf, spotText, suggestLayout } from '../lib/stageLayout'
+import { BUILT_IN, VIEW, layoutById, parseLayoutCode, readLayouts, spotOf, spotText, suggestLayout } from '../lib/stageLayout'
 
 // * "Where you were": a small drawing on the show, and the pop-up to drop, move or remove your pin,
 // * pick the layout and add a new layout from a code.
@@ -67,22 +67,44 @@ function Editor({ concert, concerts, settings, onSave, onUpdateSetting, onClose 
   )
 }
 
-export default function SpotCard({ concert, concerts = [], settings = {}, onSave, onUpdateSetting }) {
+// * The show's picture turns into the venue drawing with your pin and back again. With Reduce
+// * Motion (or Animations off) the two cross-fade instead of turning.
+const CSS = `
+.st-face [role="button"]{pointer-events:auto}
+.st-face{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:12px;overflow:hidden;visibility:hidden;transform:rotateY(90deg);transition:transform .18s ease-in,visibility 0s .18s,opacity .25s}
+.st-face[data-on]{visibility:visible;transform:rotateY(0);transition:transform .18s ease-out .18s,visibility 0s .18s,opacity .25s}
+:root[data-motion="reduced"] .st-face{transform:none;opacity:0;transition:opacity .25s,visibility 0s .25s}
+:root[data-motion="reduced"] .st-face[data-on]{opacity:1;transition:opacity .25s}
+@media (prefers-reduced-motion:reduce){.st-face{transform:none;opacity:0;transition:opacity .25s,visibility 0s .25s}.st-face[data-on]{transform:none;opacity:1;transition:opacity .25s}}
+`
+const pill = { background: 'rgba(12,12,20,0.82)', color: '#f2f1ff', borderRadius: 99, padding: '5px 10px', fontFamily: MONO, fontSize: 11, lineHeight: 1.3 }
+
+export default function SpotCard({ concert, concerts = [], settings = {}, onSave, onUpdateSetting, photo = null }) {
   const [open, setOpen] = useState(false)
+  const [map, setMap] = useState(false)
   const spot = spotOf(concert)
+  const layout = layoutById(spot?.layout || suggestLayout(concerts, concert), settings.stageLayouts)
   const can = !!onSave && !!onUpdateSetting
   return (
-    <div style={{ marginBottom: 14 }}>
-      {spot ? (
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={{ width: 132, flex: 'none' }}><StageMap layout={layoutById(spot.layout, settings.stageLayouts)} settings={settings} spot={spot} /></div>
-          <div style={{ flex: '1 1 120px', minWidth: 0 }}>
-            <div style={{ fontSize: 10, fontFamily: MONO, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Where you were</div>
-            {spotText(spot) && <div style={{ fontSize: 13, color: '#e2e0ff', overflowWrap: 'anywhere' }}>{spotText(spot)}</div>}
-            {can && <button type="button" onClick={() => setOpen(true)} style={{ ...ghost, marginTop: 4, minHeight: 36 }}>Edit</button>}
+    <div style={{ position: 'relative', aspectRatio: `${VIEW.w} / ${VIEW.h}`, marginBottom: 14 }}>
+      <style>{CSS}</style>
+      <div className="st-face" data-on={map ? undefined : ''} aria-hidden={map}>
+        {photo || (
+          <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, border: '1px dashed #2e2e50', borderRadius: 12, background: '#13131f', boxSizing: 'border-box' }}>
+            <span aria-hidden="true" style={{ fontSize: 34 }}>🎫</span>
+            <span style={{ fontFamily: MONO, fontSize: 12, color: 'var(--text-muted)' }}>No picture yet</span>
           </div>
-        </div>
-      ) : can ? <button type="button" onClick={() => setOpen(true)} style={{ ...ghost, width: '100%' }}>📍 Add where you were</button> : null}
+        )}
+      </div>
+      <div className="st-face" data-on={map ? '' : undefined} aria-hidden={!map}>
+        <StageMap layout={layout} settings={settings} spot={spot} />
+        {spot && spotText(spot) && <span style={{ ...pill, position: 'absolute', left: 8, top: 8, maxWidth: '60%', overflowWrap: 'anywhere' }}>{spotText(spot)}</span>}
+      </div>
+      <button type="button" onClick={() => setMap(v => !v)} aria-pressed={map} aria-label={map ? 'Show the picture' : spot ? `Show where you were${spotText(spot) ? `: ${spotText(spot)}` : ''}` : 'Show the venue drawing'}
+        style={{ position: 'absolute', inset: 0, width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', borderRadius: 12 }}>
+      </button>
+      <span aria-hidden="true" style={{ ...pill, position: 'absolute', right: 8, bottom: 8, zIndex: 2, pointerEvents: 'none' }}>{map ? '⇄ Picture' : '📍 Where you were'}</span>
+      {map && can && <button type="button" onClick={() => setOpen(true)} style={{ ...pill, position: 'absolute', right: 8, top: 8, zIndex: 2, minHeight: 36, border: '1px solid #56507a', cursor: 'pointer' }}>{spot ? 'Edit pin' : 'Add your pin'}</button>}
       {open && <Editor concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} onClose={() => setOpen(false)} />}
     </div>
   )

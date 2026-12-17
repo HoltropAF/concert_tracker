@@ -27,6 +27,10 @@ export function EasterEgg() {
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const field = { minHeight: 44, boxSizing: 'border-box', background: 'rgba(167,139,250,0.05)', border: '1px solid #2e2e50', borderRadius: 8, color: '#c4c2f0', padding: '6px 8px', fontSize: 16, fontFamily: "'DM Sans', sans-serif", minWidth: 0 }
 
+// Labelled dropdowns in a row, the way myrecipes lays out its birthday.
+const caption = { display: 'grid', gap: 3, minWidth: 0, fontFamily: "'DM Mono', monospace", fontSize: 11, color: '#9491b8' }
+const dropdown = { ...field, width: '100%', minWidth: 0, fontSize: 14 }
+
 // * Your birthday as a line on the profile; the pen opens a small pop-up to change or remove it.
 export function BirthdayCard({ value, onSave }) {
   const [open, setOpen] = useState(false)
@@ -53,16 +57,25 @@ function BirthdayEditor({ value: b, onSave, onClose }) {
   const action = { minHeight: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #2e2e50', background: 'none', color: '#c4c2f0', cursor: 'pointer', fontSize: 13 }
   return (
     <Dialog title="Birthday" sub="Optional. Day and month are enough. Used only for a small surprise on the day; it is saved with your settings." onClose={onClose}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        <select aria-label="Birthday day" value={draft.day} onChange={e => update({ day: e.target.value })} style={{ ...field, width: 80 }}>
-          <option value="">Day</option>
-          {Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
-        </select>
-        <select aria-label="Birthday month" value={draft.month} onChange={e => update({ month: e.target.value })} style={{ ...field, flex: '1 1 110px' }}>
-          <option value="">Month</option>
-          {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-        </select>
-        <input aria-label="Birthday year (optional)" inputMode="numeric" placeholder="Year (optional)" value={draft.year} onChange={e => update({ year: e.target.value.replace(/\D/g, '').slice(0, 4) })} style={{ ...field, flex: '1 1 100px' }} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <label style={{ ...caption, flex: '1 1 70px' }}>Day
+          <select aria-label="Birthday day" value={draft.day} onChange={e => update({ day: e.target.value })} style={dropdown}>
+            <option value="" />
+            {Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
+          </select>
+        </label>
+        <label style={{ ...caption, flex: '2 1 120px' }}>Month
+          <select aria-label="Birthday month" value={draft.month} onChange={e => update({ month: e.target.value })} style={dropdown}>
+            <option value="" />
+            {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+          </select>
+        </label>
+        <label style={{ ...caption, flex: '1 1 90px' }}>Year (optional)
+          <select aria-label="Birthday year (optional)" value={draft.year} onChange={e => update({ year: e.target.value })} style={dropdown}>
+            <option value="" />
+            {Array.from({ length: new Date().getFullYear() - 1899 }, (_, i) => new Date().getFullYear() - i).map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+        </label>
       </div>
       {invalid && <div role="alert" style={{ fontSize: 11, color: '#f472b6', marginTop: 6 }}>That day does not exist in that month.</div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>

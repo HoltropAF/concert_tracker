@@ -321,3 +321,41 @@ div.st-nav-item { cursor: default; }
 .st-finish__head button { width: 44px; height: 44px; border: 0; background: none; color: #c4c2f0; font-size: 22px; cursor: pointer; }
 :root[data-motion="reduced"] .st-plot__col, :root[data-motion="reduced"] .st-plot__col > * { transition: none; }
 @media (prefers-reduced-motion: reduce) { .st-plot__col, .st-plot__col > *, .st-board__dots i { transition: none; } }
+
+/* Stats: the switch is a purple banner across the top. */
+.st-banner { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; margin-bottom: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; background: #a78bfa; }
+.st-banner button { min-height: 44px; padding: 0 4px; border: 0; background: none; font: 700 17px 'Kalam', cursive; color: #0c0c14; opacity: 0.78; cursor: pointer; }
+.st-banner button[aria-selected="true"] { opacity: 1; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.st-banner i { font-style: normal; color: #0c0c14; opacity: 0.6; }
+
+/* The Year page: the year with a record for its 0, then tickets, pies and highlights. */
+.st-year { touch-action: pan-y; padding-bottom: 24px; text-align: center; }
+.st-year__empty { font-size: 13px; color: var(--text-muted); text-align: center; }
+.st-year__sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.st-year__head { position: relative; min-height: 66px; display: flex; align-items: flex-end; justify-content: center; }
+.st-year__head h2 { display: flex; align-items: center; justify-content: center; gap: 3px; margin: 0; font: 800 46px 'Syne', sans-serif; line-height: 1; color: #e2e0ff; }
+.st-year__head h2.st-year__long { font-size: 36px; }
+.st-record { width: 36px; height: 44px; padding: 0 1px; border: 0; background: none; cursor: pointer; }
+.st-record svg { display: block; }
+.st-record:disabled { opacity: 0.45; cursor: default; }
+.st-record__turn { transform-origin: 80px 80px; animation: st-spin 5s linear infinite; }
+.st-note { position: absolute; animation: st-float 4s ease-in-out infinite; }
+@keyframes st-float { 50% { transform: translateY(-5px) rotate(6deg); } }
+.st-year__hint { margin: 0; font: 10px 'DM Mono', monospace; color: var(--text-muted); }
+.st-year__pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 14px 0; }
+.st-year__pill { border: 1px solid #2a2750; background: none; cursor: pointer; }
+.st-tickets { display: flex; gap: 6px; }
+.st-tickets div { flex: 1; min-width: 0; padding: 6px 4px; border-radius: 6px; background: #4b3f8f; -webkit-mask: radial-gradient(circle 7px at 0 50%, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 50%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat; mask: radial-gradient(circle 7px at 0 50%, transparent 98%, #000) 0 0 / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 50%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat; }
+.st-tickets b { display: block; font: 700 19px 'DM Sans', sans-serif; color: #e2e0ff; overflow-wrap: anywhere; }
+.st-tickets small { display: block; font-size: 10px; color: #e2e0ff; }
+.st-pies { display: flex; justify-content: space-around; gap: 8px; margin: 18px 0; }
+.st-pie { min-width: 0; }
+.st-pie__key { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; font: 10px 'DM Mono', monospace; color: var(--text-muted); }
+.st-pie__key i { display: inline-block; width: 7px; height: 7px; margin-right: 3px; border-radius: 9px; }
+.st-facts { margin: 14px 0 0; text-align: left; }
+.st-facts div { display: flex; align-items: baseline; gap: 10px; padding: 7px 2px; border-bottom: 1px solid #2a2750; }
+.st-facts dt { width: 76px; flex: none; font: 10px 'DM Mono', monospace; color: var(--text-muted); }
+.st-facts dd { flex: 1; min-width: 0; margin: 0; font: 700 13px 'DM Sans', sans-serif; color: #e2e0ff; overflow-wrap: anywhere; }
+.st-facts span { font: 10px 'DM Mono', monospace; color: var(--accent); }
+:root[data-motion="reduced"] .st-note, :root[data-motion="reduced"] .st-record__turn { animation: none; }
+@media (prefers-reduced-motion: reduce) { .st-note, .st-record__turn { animation: none; } }

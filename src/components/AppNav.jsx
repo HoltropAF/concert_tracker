@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { countdownFor } from '../lib/countdown'
 import { barPalette } from '../lib/barPalette'
 import { SEASON_INFO } from '../lib/seasons'
@@ -94,6 +95,20 @@ export function SegmentBar({ items, value, onChange, label }) {
       {items.map(it => (
         <button key={it.id} type="button" role="tab" aria-selected={value === it.id} onClick={() => onChange(it.id)}
           style={{ flex: '1 1 0', minWidth: 0, minHeight: 40, padding: '4px 2px', border: 0, borderRadius: 9, cursor: 'pointer', background: value === it.id ? '#2a2450' : 'none', color: value === it.id ? '#fff' : '#9491b8', whiteSpace: 'nowrap', fontSize: 'clamp(10.5px, 3.3vw, 12px)', fontFamily: "'DM Mono', monospace", fontWeight: value === it.id ? 700 : 400, overflowWrap: 'anywhere' }}>{it.label}</button>
+      ))}
+    </div>
+  )
+}
+
+// * Stats: a purple banner across the top to switch between Year, Festivals and Badges.
+export function StatsBanner({ items, value, onChange }) {
+  return (
+    <div className="st-banner" role="tablist" aria-label="Stats">
+      {items.map((it, i) => (
+        <Fragment key={it.id}>
+          {i > 0 && <i aria-hidden="true">♪</i>}
+          <button type="button" role="tab" aria-selected={value === it.id} onClick={() => onChange(it.id)}>{it.label}</button>
+        </Fragment>
       ))}
     </div>
   )

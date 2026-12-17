@@ -6,6 +6,8 @@
 - All-time favourites are on a timeline with their photos. The pen next to the title lets you pick them there.
 - New shortcuts above the bottom bar: add a show, log last night, your library, and finish your shows.
 - The number boxes, pie charts and the "Up next" card are gone from this page, and the years are centred.
+- Stats has a purple banner to switch between Year, Festivals and Badges.
+- The Year page is new: a spinning record in the year plays your year, swipe to change year, and see genres, venue sizes, costs and your highlights.
 - "older" opens a little pop-up with your earlier years.
 
 ## 1.1.70 — 17 December 2026

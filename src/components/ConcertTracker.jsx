@@ -83,7 +83,7 @@ import { playful, UNDO_LINES, EGG_LINES } from '../lib/funCopy'
 import { useMilestones } from '../hooks/useMilestones'
 import { useBadges } from '../hooks/useBadges'
 import BadgesView from './BadgesView'
-import { BottomBar, SegmentBar, YouTabs, QuietLine, StageLights, StageLine, SEASON_INFO } from './AppNav'
+import { BottomBar, SegmentBar, YouTabs, QuietLine, StageLights, StageLine, StatsBanner, SEASON_INFO } from './AppNav'
 import Mascot from './Mascot'
 import { swipeBlocked, swipeDirection, stepIn } from '../lib/swipe'
 import { pickPastShow } from '../lib/surprise'
@@ -3764,7 +3764,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
       })()}
       {!selectedSong && !selectedVenue && <>
       {/* Tab switcher */}
-      <div style={{ display: "flex", borderBottom: hideTabs && statsTab === "summary" ? 0 : "1px solid #0d1a14", marginBottom: 0, alignItems: "stretch" }}>
+      <div style={{ display: "flex", borderBottom: hideTabs ? 0 : "1px solid #0d1a14", marginBottom: 0, alignItems: "stretch" }}>
         {!hideTabs && [{ id: "summary", label: "Summary" }, { id: "charts", label: "Charts" }, { id: "friends", label: "Friends" }].map(t => (
           <button key={t.id} onClick={() => setStatsTab(t.id)} style={{
             flex: 1, background: "none", border: "none", cursor: "pointer",
@@ -3857,7 +3857,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
 
         </div>
       )}
-      {statsTab === "review" && <YearReview concerts={concerts} settings={settings} onNotify={onNotify} />}
+      {statsTab === "review" && <YearReview concerts={concerts} settings={settings} onNotify={onNotify} costOf={c => ticketTotal(c) + (c.merch || []).reduce((sum, m) => sum + (parseFloat(m.price) || 0), 0)} />}
       {statsTab === "badges" && badges && <BadgesView badges={badges} embedded showcase={settings.badgeShowcase} onPin={ids => onUpdateSetting('badgeShowcase', ids)} onNotify={onNotify} />}
       {statsTab === "bands" && <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={onUpdateSetting} onOpen={onOpen} onNotify={onNotify} onAdd={onAddShow} badges={badges} useBack={useBackButton} />}
       {statsTab === "friends" && <FriendsView concerts={concerts} onOpen={onOpen} settings={settings} onUpdateSetting={onUpdateSetting} onSaveConcertQuiet={onSaveConcertQuiet} onNotify={onNotify} onBackToSummary={() => setStatsTab("summary")} initialSelectedFriend={initialSelectedFriend} onInitialFriendConsumed={onInitialFriendConsumed} onRememberFriend={onRememberFriend} />}
@@ -11542,9 +11542,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
       {/* Header */}
       {!((view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
-      <div className={isSummaryHeader ? 'st-stage' : undefined} style={{ flexShrink: 0, padding: isSummaryHeader ? '58px 16px 10px' : '36px 16px 0' }}>
+      <div className={isSummaryHeader ? 'st-stage' : undefined} style={{ flexShrink: 0, padding: isSummaryHeader ? '58px 16px 10px' : inStatsHub ? 0 : '36px 16px 0' }}>
+        {inStatsHub && <StatsBanner value={statsTab} items={[{ id: 'review', label: 'Year' }, { id: 'bands', label: 'Festivals' }, { id: 'badges', label: 'Badges' }]} onChange={id => { setSlide(''); setStatsTab(id) }} />}
         {isSummaryHeader && <StageLights />}
-        <div style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
+        <div className={inStatsHub ? 'st-year__sr' : undefined} style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
           <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
           {isSummaryHeader && (
             <StageLine concerts={allPast.filter(c => c.type !== 'festival').length} festivals={allPast.filter(c => c.type === 'festival').length}
@@ -11552,7 +11553,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
           )}
         </div>
         {inLibrary && <SegmentBar label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setSlide(''); goLibrary(id) }} />}
-        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'review', label: 'Year' }, { id: 'bands', label: 'Festivals' }, { id: 'badges', label: 'Badges' }]} onChange={id => { setSlide(''); setStatsTab(id) }} />}
       </div>
       )}
 

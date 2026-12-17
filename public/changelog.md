@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.66 — 17 December 2026
+- The compass in the middle of the bottom bar is now Home: it opens "all the music", your numbers at a glance. A round + at the top of Shows and Home adds a show. The Stats tab holds Year, Festivals and Badges.
+- The picture at the top of a past show turns over: tap it to see the venue drawing with your pin, block and row, and tap again for the picture. It replaces the separate "Where you were" blocks.
+- One Spotify playlist per night: after making it you get Open playlist and Update playlist, which replaces its songs instead of making another copy.
+- In light mode pop-ups are now light too, so the receipt preview shows its real colours.
+- A long artist name is no longer cut in the middle of a word on the setlist sheet and other shared pictures.
+
 ## 1.1.65 — 17 December 2026
 - A new bottom bar: a tinted bar with a line on top, the words Shows, Library, Stats and You under the icons, and a compass in the raised middle button (it still adds a show).
 - The bar follows your colours: its tint, line, active tab and compass change with the accent and the colour theme, in dark and light mode, and stay readable in every combination.

@@ -100,6 +100,7 @@ import ImportFromAI from './ImportFromAI'
 import ShareMenu, { SHARE_OPTIONS } from './ShareMenu'
 import SetlistSheet from './SetlistSheet'
 import NightPlaylist from './NightPlaylist'
+import { savedPlaylist } from '../lib/nightPlaylist'
 import SpotCard from './SpotCard'
 import { starOf, isStar, toggleStar } from '../lib/songOfNight'
 import { nightChapters } from '../lib/nightChapters'
@@ -145,7 +146,7 @@ const ONBOARDING_STEPS = [
   { icon: '🎤', title: 'Artist pages, your way', body: 'Customize what shows on each artist\u2019s page — stats, photo gallery style, and important dates like birthdays and anniversaries.' },
   { icon: '🎵', title: 'Songs heard live', body: 'Every song from every setlist collects under Library > Songs automatically, sortable by how often you\u2019ve heard it.' },
   { icon: '👉', title: 'Small gestures, big shortcuts', body: 'Swipe or long-press a wishlist show to quickly remove it — no need to open it first.' },
-  { icon: '🧭', title: 'Find your way', body: 'Use the round button to add a show, Library for artists, songs, venues and friends, Stats for your numbers, and You for badges, settings and your data.' },
+  { icon: '🧭', title: 'Find your way', body: 'The compass in the middle is Home, with all your music at a glance. Tap + at the top to add a show. Library holds artists, songs, venues and friends, Stats your year, festivals and badges, and You your settings and data.' },
 ];
 
 // * Controlled — ConcertTracker owns `step` so the tour survives a re-render, and
@@ -388,7 +389,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.65'
+const APP_VERSION = '1.1.66'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -2254,16 +2255,12 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           </>}
           {!concert.wishlist && past && detailTab === 'general' && (
           <>
-          {/* Photo */}
-          {concert.photo && (
-            <div style={{ marginBottom: 14 }}>
-              <PhotoImg path={concert.photo} pos={concert.photoPos} variant="detail" style={{ width: "100%", aspectRatio: "16 / 9", borderRadius: 12 }} />
-            </div>
-          )}
+          {/* The picture; tap it for the venue drawing with your pin */}
+          <SpotCard concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting}
+            photo={concert.photo ? <PhotoImg path={concert.photo} pos={concert.photoPos} variant="detail" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 12 }} /> : null} />
 
           <MoodGlow path={concert.photo || (typeof settings.artistPhotos?.[concert.artist] === 'string' ? settings.artistPhotos[concert.artist] : null)} />
           {ticketSaleBlock}
-          <SpotCard concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} />
           {/* Stat cards */}
           {statCards.length > 0 && (
             <div style={{ display: "grid", gridTemplateColumns: `repeat(${statCards.length}, 1fr)`, gap: 8, marginBottom: 14 }}>
@@ -2545,10 +2542,14 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                     </>
                   )}
                 </div>
-                {!concert.wishlist && <SpotCard concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} />}
                 {startTimes && <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: 'var(--text-muted)', margin: '0 0 10px' }}>{startTimes}</div>}
                 {hasSheet && (
-                  <button type="button" onClick={() => setPlaylistOpen(true)} style={{ display: 'block', width: '100%', minHeight: 44, marginBottom: 14, borderRadius: 10, border: '1px solid #1DB954', background: 'none', color: '#1DB954', fontFamily: "'DM Mono', monospace", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Make a Spotify playlist of this night</button>
+                  savedPlaylist(concert) ? (
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+                      <a href={savedPlaylist(concert).url} target="_blank" rel="noopener noreferrer" style={{ flex: '1 1 130px', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, border: '1px solid #1DB954', background: '#1DB954', color: '#08160d', fontFamily: "'DM Mono', monospace", fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>Open playlist</a>
+                      <button type="button" onClick={() => setPlaylistOpen(true)} style={{ flex: '1 1 130px', minHeight: 44, borderRadius: 10, border: '1px solid #1DB954', background: 'none', color: '#1DB954', fontFamily: "'DM Mono', monospace", fontSize: 12, cursor: 'pointer' }}>Update playlist</button>
+                    </div>
+                  ) : <button type="button" onClick={() => setPlaylistOpen(true)} style={{ display: 'block', width: '100%', minHeight: 44, marginBottom: 14, borderRadius: 10, border: '1px solid #1DB954', background: 'none', color: '#1DB954', fontFamily: "'DM Mono', monospace", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Make a Spotify playlist of this night</button>
                 )}
                 {(() => {
                   const formatMs = ms => { const m = Math.round(ms / 60000); const h = Math.floor(m / 60); return h > 0 ? `${h}h ${m % 60}m` : `${m}m`; };
@@ -2630,7 +2631,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           {shareMenu && <ShareMenu options={SHARE_OPTIONS.filter(o => o.id !== 'sheet' || hasSheet)} onClose={() => setShareMenu(false)} onPick={id => { setShareMenu(false); if (id === 'collage') setCollageOpen(true); else if (id === 'sheet') setSheetOpen(true); else openReceipt(); }} />}
           {sheetOpen && <SetlistSheet concert={concert} performers={setlistPerformers} meta={sheetMeta} settings={settings} onNotify={onNotify} onClose={() => setSheetOpen(false)} />}
           {collageOpen && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} onClose={() => setCollageOpen(false)} />}
-        {playlistOpen && <NightPlaylist performers={setlistPerformers} name={`${concert.artist}${concert.date && concert.date !== '9999-12-31' ? ` · ${formatDate(concert.date)}` : ''}`} description={`The night at ${concert.venue || concert.city || 'the show'}, via settracker`} connected={!!settings.spotifyAccessToken} getToken={() => getValidSpotifyToken(settings, onUpdateSettings || (async () => {}))} onClose={() => setPlaylistOpen(false)} />}
+        {playlistOpen && <NightPlaylist saved={savedPlaylist(concert)} onSaved={spotifyPlaylist => onSave({ ...concert, spotifyPlaylist })} performers={setlistPerformers} name={`${concert.artist}${concert.date && concert.date !== '9999-12-31' ? ` · ${formatDate(concert.date)}` : ''}`} description={`The night at ${concert.venue || concert.city || 'the show'}, via settracker`} connected={!!settings.spotifyAccessToken} getToken={() => getValidSpotifyToken(settings, onUpdateSettings || (async () => {}))} onClose={() => setPlaylistOpen(false)} />}
         {showReceipt && (() => {
           const ticketItems = (concert.tickets && concert.tickets.length > 0)
             ? concert.tickets.filter(t => t.price).map(t => [t.name || "Ticket", parseFloat(t.price) || 0])
@@ -11615,7 +11616,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const allPast = combinedShows.filter(c => !isWish(c) && isPastDate(c.date))
   const isSummaryHeader = view === 'stats' && statsTab === 'summary'
   const inLibrary = ['artists', 'songs', 'venues'].includes(view) || (view === 'stats' && statsTab === 'friends')
-  const inStatsHub = view === 'stats' && ['summary', 'charts', 'review', 'bands', 'badges'].includes(statsTab)
+  // The overview ("all the music") is Home; the Stats tab holds the rest.
+  const isOverview = view === 'stats' && ['summary', 'charts'].includes(statsTab)
+  const inStatsHub = view === 'stats' && ['review', 'bands', 'badges'].includes(statsTab)
   const libraryNow = view === 'stats' ? 'friends' : view
   const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'You' : isSummaryHeader ? 'all the music' : 'Stats'
   const renderConcertList = (list, showPhoto, deletable = false) => {
@@ -11693,9 +11696,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       // <img>, but reads just as wrong once the whole page is hue-rotated —
       // exclude it from the theme filter too so it stays legible.
       rules.push(`[data-theme-shell] .leaflet-control-attribution, [data-theme-shell] .leaflet-control-zoom { filter: ${imgFilter} !important; }`)
-      // Pop-ups opened with showModal sit above the page and never get the theme
-      // filter, so their pictures must not be counter-filtered.
-      rules.push(`[data-theme-shell] dialog:not([data-theme-shell]) img, [data-theme-shell] dialog:not([data-theme-shell]) [data-keep-colour] { filter: none !important; }`)
     }
     // The default Leaflet attribution bar is a small dark strip that clashes
     // with the light basemap — restyle it to sit quietly in the corner.
@@ -11730,11 +11730,11 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const BottomNav = () => (
     <BottomBar
       colours={barPalette(ACCENT_PRESETS[themed.accentColor]?.hex || ACCENT_PRESETS.violet.hex, { light: !!themed.lightMode, theme: themed.colorTheme || 'purple' })}
-      active={view === 'home' ? 'shows' : inLibrary ? 'library' : view === 'settings' ? 'you' : view === 'stats' ? 'stats' : null}
+      active={view === 'home' ? 'shows' : inLibrary ? 'library' : view === 'settings' ? 'you' : isOverview ? 'home' : view === 'stats' ? 'stats' : null}
       onShows={() => setView('home')}
       onLibrary={() => { if (libraryLast === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(libraryLast); }}
-      onAdd={() => setAddFlowStep('type')}
-      onStats={() => { setView('stats'); if (!['summary', 'charts', 'review', 'bands', 'badges'].includes(statsTab)) setStatsTab('summary'); }}
+      onHome={() => { setSelected(null); setView('stats'); setStatsTab('summary'); }}
+      onStats={() => { setView('stats'); if (!['review', 'bands', 'badges'].includes(statsTab)) setStatsTab('review'); }}
       onYou={() => setView('settings')}
     />
   )
@@ -11841,6 +11841,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       <div style={{ flexShrink: 0, padding: '36px 16px 0', background: '#0c0c14', borderBottom: '1px solid #0d1a14' }}>
         <div style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
           <h1 data-fun-logo="" style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
+          {(view === 'home' || isOverview) && (
+            <button type="button" onClick={() => setAddFlowStep('type')} aria-label="Add a show" title="Add a show" style={{ gridColumn: 3, gridRow: 1, width: 44, height: 44, borderRadius: '50%', border: 0, background: 'var(--accent)', color: '#0c0c14', fontSize: 28, lineHeight: 1, padding: '0 0 3px', cursor: 'pointer', justifySelf: 'end' }}>+</button>
+          )}
           {isSummaryHeader && (
             <div style={{ gridColumn: '1 / -1', fontSize: '0.6875rem', color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>
             {allPast.filter(c => c.type !== 'festival').length} concerts · {allPast.filter(c => c.type === 'festival').length} festivals · {combinedShows.filter(c => !isWish(c) && !isPastDate(c.date)).length} upcoming
@@ -11848,7 +11851,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
           )}
         </div>
         {inLibrary && <SegmentBar label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setLibraryLast(id); if (id === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(id); }} />}
-        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'summary', label: 'Summary' }, { id: 'review', label: 'Year' }, { id: 'bands', label: 'Festivals' }, { id: 'badges', label: 'Badges' }]} onChange={setStatsTab} />}
+        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'review', label: 'Year' }, { id: 'bands', label: 'Festivals' }, { id: 'badges', label: 'Badges' }]} onChange={setStatsTab} />}
         {view === 'home' && <InfoStrip next={nextShow} badges={badges} season={seasonNow}
           onNext={() => nextShow && handleOpenConcert(nextShow)}
           onBadges={() => { setView('stats'); setStatsTab('badges'); }}
@@ -11917,7 +11920,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
             <button onClick={() => setCompact(c => !c)} style={{ background: compact ? '#1a1a30' : 'none', border: `1px solid ${compact ? '#a78bfa' : '#1f1f35'}`, borderRadius: 99, padding: '5px 11px', cursor: 'pointer', color: compact ? '#a78bfa' : '#6b6a8f', fontSize: 13, flexShrink: 0, lineHeight: 1 }} title={compact ? 'Switch to expanded view' : 'Switch to compact view'}>
               {compact ? '▤' : '☰'}
             </button>
-            <button onClick={() => { setAddFlowStep('type'); }} aria-label="Add a show" style={{ background: 'none', border: '1px solid #1f1f35', borderRadius: 99, width: 26, height: 26, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#a78bfa', fontSize: 15, fontWeight: 700, flexShrink: 0 }}>+</button>
           </div>
         )}
 

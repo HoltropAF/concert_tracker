@@ -27,9 +27,9 @@ const COMPASS = (
   </svg>
 )
 
-// * Shows | Library | compass (Add a show) | Stats | You, each with a small word under it. All colours
+// * Shows | Library | compass (Home: the overview) | Stats | You, each with a small word under it. All colours
 // * come from the chosen accent, colour theme and light mode (see lib/barPalette).
-export function BottomBar({ active, colours, onShows, onLibrary, onAdd, onStats, onYou, youDot = false }) {
+export function BottomBar({ active, colours, onShows, onLibrary, onStats, onYou, youDot = false, onHome }) {
   const c = colours || barPalette()
   const item = (id, label, word, onClick) => (
     <button key={id} type="button" aria-label={label} title={label} aria-current={active === id ? 'page' : undefined} onClick={onClick}
@@ -44,8 +44,8 @@ export function BottomBar({ active, colours, onShows, onLibrary, onAdd, onStats,
       {item('shows', 'Shows', 'Shows', onShows)}
       {item('library', 'Library: artists, songs, venues and friends', 'Library', onLibrary)}
       <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', justifyContent: 'center' }}>
-        <button type="button" aria-label="Add a show" title="Add a show" onClick={onAdd}
-          style={{ width: 64, height: 64, flexShrink: 0, marginTop: -34, borderRadius: '50%', boxSizing: 'border-box', display: 'grid', placeItems: 'center', padding: 0, cursor: 'pointer', background: c.btn, color: c.compass, border: `4px solid ${c.bar}`, boxShadow: `0 0 0 2px ${c.line}` }}>
+        <button type="button" aria-label="Home: all the music" title="Home" aria-current={active === 'home' ? 'page' : undefined} onClick={onHome}
+          style={{ width: 64, height: 64, flexShrink: 0, marginTop: -34, borderRadius: '50%', boxSizing: 'border-box', display: 'grid', placeItems: 'center', padding: 0, cursor: 'pointer', background: c.btn, color: c.compass, border: `4px solid ${c.bar}`, boxShadow: active === 'home' ? `0 0 0 3px ${c.on}, 0 0 0 6px ${c.tint}` : `0 0 0 2px ${c.line}` }}>
           {COMPASS}
         </button>
       </div>

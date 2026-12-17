@@ -24,3 +24,8 @@ test('the size steps down until the name takes two lines, and never truncates', 
   const tiny = fitLines('Into The Great Wide Open', 100, [80, 48], 2, at)
   assert.equal(tiny.size, 48); assert.equal(tiny.lines.join('').replace(/\s/g, ''), 'IntoTheGreatWideOpen')
 })
+
+test('a smaller size is chosen rather than cutting a word in two', () => {
+  const out = fitLines('KENDRICK LAMAR', 500, [80, 60], 2, (s, size) => s.length * size)
+  assert.deepEqual(out, { size: 60, lines: ['KENDRICK', 'LAMAR'] })
+})

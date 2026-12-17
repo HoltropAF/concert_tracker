@@ -431,7 +431,7 @@ div.st-nav-item { cursor: default; }
 .st-quiet__head { margin: 16px 6px 2px; text-align: left; font: 700 14px 'Syne', sans-serif; color: #e2e0ff; }
 .st-quiet__head:first-child { margin-top: 0; }
 .st-quiet .st-fold { margin-bottom: 0 !important; }
-.st-quiet .st-fold__head { min-height: 25px !important; padding: 0 6px 0 16px !important; border-bottom: 0 !important; }
+.st-quiet .st-fold__head { min-height: 25px !important; padding: 0 6px !important; border-bottom: 0 !important; }
 .st-quiet .st-fold__head > span:last-child:not(:first-child) span { font-size: 10px !important; }
 .st-quiet .st-fold__arrow { display: none !important; }
 .st-quiet .st-fold__head::after { content: '›'; flex: none; font-size: 15px; color: var(--accent); }
@@ -439,7 +439,7 @@ div.st-nav-item { cursor: default; }
 .st-quiet .st-fold__head > span:first-child { flex: 1; }
 .st-quiet .st-fold__title { font: 300 12px 'DM Sans', sans-serif !important; color: #b4b1dc !important; }
 /* An opened row continues on the card itself, without a box of its own. */
-.st-quiet .st-fold__head + div { padding: 2px 6px 10px 16px !important; }
+.st-quiet .st-fold__head + div { padding: 2px 6px 10px !important; }
 .st-quiet .st-fold__head + div > div { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important; margin-bottom: 0 !important; }
 /* The "Ready to go" checklist and its pen. */
 .st-check__head { display: flex; align-items: center; gap: 2px; padding: 6px 2px 2px; font: 600 13px 'DM Sans', sans-serif; color: #e2e0ff; }
@@ -457,21 +457,21 @@ div.st-nav-item { cursor: default; }
 /* You > Links: Spotify and the concert sources, open on the page. */
 .st-outline { flex: none; min-height: 28px; padding: 0 12px; border: 1px solid var(--accent); border-radius: 99px; background: none; color: var(--accent); font: 12px 'DM Sans', sans-serif; cursor: pointer; }
 .st-sources__about { margin: 2px 6px 4px; font: 300 12px/1.5 'DM Sans', sans-serif; color: #b4b1dc; }
-.st-sources__row { display: flex; align-items: center; gap: 10px; min-height: 32px; margin: 0 6px 0 16px; cursor: pointer; }
+.st-sources__row { display: flex; align-items: center; gap: 10px; min-height: 32px; margin: 0 6px; cursor: pointer; }
 .st-sources__row span { flex: 1; min-width: 0; }
-.st-sources__row b { display: block; font: 300 12px 'DM Sans', sans-serif; color: #b4b1dc; }
+.st-sources__row b { display: block; font: 400 13px 'DM Sans', sans-serif; color: #e2e0ff; }
 .st-sources__row small { display: block; font: 10px 'DM Mono', monospace; color: var(--text-muted); }
 .st-sources__row input { width: 15px; height: 15px; flex: none; accent-color: #a78bfa; }
 
 /* Settings > Data: one quiet list, then privacy, then a closed Advanced. */
 .st-data__head { margin: 16px 6px 2px; text-align: left; font: 700 14px 'Syne', sans-serif; color: #e2e0ff; }
 .st-data__head:first-child { margin-top: 0; }
-.st-row > summary { display: flex; align-items: center; gap: 8px; min-height: 25px; padding: 0 6px 0 16px; font: 300 12px 'DM Sans', sans-serif; color: #b4b1dc; text-align: left; list-style: none; cursor: pointer; }
+.st-row > summary { display: flex; align-items: center; gap: 8px; min-height: 25px; padding: 0 6px; font: 300 12px 'DM Sans', sans-serif; color: #b4b1dc; text-align: left; list-style: none; cursor: pointer; }
 .st-row > summary em { margin-left: auto; font: normal 10px 'DM Mono', monospace; color: #9491b8; }
 .st-row > summary::after { content: '›'; font-size: 15px; color: #a78bfa; }
 .st-row[open] > summary::after { content: '⌄'; }
 .st-data summary::-webkit-details-marker { display: none; }
-.st-row__body { padding: 2px 6px 10px 16px; }
+.st-row__body { padding: 2px 6px 10px; }
 .st-row__body > div, .st-row__body > section > div { background: transparent !important; border: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
 .st-data__note, .st-data__privacy { margin: 2px 0 8px; text-align: left; font: 300 12px/1.5 'DM Sans', sans-serif; color: #b4b1dc; }
 .st-data__privacy { margin: 2px 6px 0; }

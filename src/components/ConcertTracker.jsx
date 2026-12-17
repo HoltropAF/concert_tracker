@@ -10200,7 +10200,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
       {activeSettingsPage === 'connections' && <div className="st-quiet">
         <h3 className="st-quiet__head">Spotify</h3>
-          <div style={{ padding: "2px 6px 4px 16px" }}>
+          <div style={{ padding: "2px 6px 4px" }}>
             {(() => {
               const spotifyConnected = Boolean(settings.spotifyAccessToken)
               const dotColor = spotifyConnected ? "#4ade80" : local.spotifyClientId ? "#fbbf24" : "#2e2e4a"

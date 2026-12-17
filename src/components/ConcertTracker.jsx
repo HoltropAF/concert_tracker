@@ -9088,6 +9088,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   const [saved, setSaved] = useState(false);
   const [openSection, setOpenSection] = useState(null);
   const [pageState, setPageState] = useState('account');
+  const [accountOpen, setAccountOpen] = useState(false);
   const activeSettingsPage = page ?? pageState;
   const setActiveSettingsPage = onPage ?? setPageState;
   const settingsHeading = useRef(null);
@@ -9918,7 +9919,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   };
 
   return (
-    <div style={{ padding: activeSettingsPage || hasChanges || saved ? "16px 10px 100px" : "12px 10px 20px", width: "min(100%, 430px)", margin: "0 auto" }}>
+    <div className="st-you" style={{ paddingBottom: hasChanges || saved ? 100 : 26 }}>
       {/* * Nothing on this page reaches the database until this is pressed, so it has
           * to be impossible to miss and easy to reach. It sits above the bottom nav
           * rather than in the top-right corner, which is the worst spot for a thumb,
@@ -10892,19 +10893,19 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       </>}
 
       {activeSettingsPage === 'account' && <>
-        {/* The account card: tap it for your birthday, name and sign out. */}
-        <details className="st-account">
-          <summary>
-            <span className="st-account__avatar" aria-hidden="true">{local.userInitials || (userEmail === 'guest' ? '?' : (userEmail || 'ST').slice(0, 2).toUpperCase())}</span>
-            <span className="st-account__who"><b>{local.userName || 'Your concert log'}</b><small>{userEmail === 'guest' ? 'Guest mode · stored on this device' : userEmail}</small></span>
-            <span className="st-account__status">{navigator.onLine === false ? 'Offline' : 'Online'} <span aria-hidden="true">›</span></span>
-          </summary>
+        {/* The account row: "…" opens your name, initials, birthday and sign out. */}
+        <div className="st-account">
+          <span className="st-account__avatar" aria-hidden="true">{local.userInitials || (userEmail === 'guest' ? '?' : (userEmail || 'ST').slice(0, 2).toUpperCase())}</span>
+          <span className="st-account__who"><b>{local.userName || 'Your concert log'}</b><small>{userEmail === 'guest' ? 'Guest mode · stored on this device' : userEmail}{navigator.onLine === false ? ' · offline' : ''}</small></span>
+          <button type="button" className="st-account__more" aria-expanded={accountOpen} aria-label="Account options" title="Account options" onClick={() => setAccountOpen(o => !o)}>…</button>
+        </div>
+        {accountOpen && (
           <div className="st-account__body">
+            <button type="button" className="st-account__action" onClick={() => { setInitialsInput(local.userInitials || (userEmail === 'guest' ? '' : (userEmail || 'ST').slice(0, 2).toUpperCase())); setEditingInitials(true) }}>{local.userName ? 'Edit your name and initials' : 'Add your name and initials'}</button>
             <BirthdayCard value={local.birthday} onSave={v => { setLocal(prev => ({ ...prev, birthday: v })); onUpdate('birthday', v) }} />
-            <button type="button" className="st-account__action" onClick={() => { setInitialsInput(local.userInitials || (userEmail === 'guest' ? '' : (userEmail || 'ST').slice(0, 2).toUpperCase())); setEditingInitials(true) }}>Edit name and initials</button>
-            <button type="button" className="st-account__action" onClick={onSignOut}>{userEmail === 'guest' ? 'Exit guest mode' : 'Sign out'}</button>
+            <button type="button" className="st-account__action" onClick={onSignOut}>{userEmail === 'guest' ? 'Exit guest mode' : 'Log out'}</button>
           </div>
-        </details>
+        )}
 
         <SettingsSearch onPick={({ page, section }) => {
           if (page === 'review') { onOpenReview(); return; }
@@ -10916,8 +10917,8 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         <section className="st-links">
           <h2>Quick links</h2>
           <a href="https://github.com/HoltropAF/concert_tracker/issues/new" target="_blank" rel="noopener noreferrer">Report a bug or suggest a feature <span aria-hidden="true">↗</span></a>
-          <a href="https://github.com/HoltropAF/concert_tracker/releases" target="_blank" rel="noopener noreferrer">Releases and changelog <span aria-hidden="true">↗</span></a>
-          <a href="https://github.com/HoltropAF/concert_tracker/wiki" target="_blank" rel="noopener noreferrer">Documentation and help <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/HoltropAF/concert_tracker" target="_blank" rel="noopener noreferrer">View the repository <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/HoltropAF/concert_tracker/wiki" target="_blank" rel="noopener noreferrer">Documentation &amp; help <span aria-hidden="true">↗</span></a>
         </section>
 
         {/* Profile edit bottom sheet */}
@@ -10967,7 +10968,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         {appInstall.available && <button type="button" onClick={() => appInstall.prompt?.()} style={{ minHeight: 44, padding: '6px 2px', marginTop: 6, background: 'none', border: 0, color: 'var(--accent)', fontSize: 12, cursor: 'pointer' }}>Install settracker on your device</button>}
 
             {/* Social links — quiet footer credit instead of its own card */}
-            <div style={{ textAlign: "center", padding: "10px 0 4px", fontSize: 9.5, color: "#a19fbe", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
+            <div className="st-credits" style={{ textAlign: "center", fontSize: 9.5, color: "#a19fbe", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
               <TicketFriend />
               <div>Built by</div>
               <div style={{ color: "#e2e0ff", fontFamily: "Georgia, serif", fontSize: "1.45rem", lineHeight: 1.15, margin: "4px 0 8px" }}>AnnuhFloor</div>
@@ -11850,7 +11851,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       {!((view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
       <div style={{ flexShrink: 0, padding: '36px 16px 0' }}>
         <div style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
-          <h1 data-fun-logo="" style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
+          <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
           {isSummaryHeader && (
             <div style={{ gridColumn: '1 / -1', fontSize: '0.6875rem', color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>
             {allPast.filter(c => c.type !== 'festival').length} concerts · {allPast.filter(c => c.type === 'festival').length} festivals · {combinedShows.filter(c => !isWish(c) && !isPastDate(c.date)).length} upcoming
@@ -11864,7 +11865,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
       {/* Content */}
       <div id="content-scroll" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd} style={{ flex: 1, overflowY: view === 'stats' && (statsTab === 'charts' || statsTab === 'summary') ? 'hidden' : 'auto', overflowX: 'hidden', padding: view === 'stats' && (statsTab === 'charts' || statsTab === 'summary') ? '0' : '0 16px', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-        <div key={`${view}-${inStatsHub ? statsTab : ''}`} className={slide || 'tab-fade-in'} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+        <div key={`${view}-${inStatsHub ? statsTab : ''}`} className={slide || 'tab-fade-in'} style={{ display: 'flex', flexDirection: 'column', flex: view === 'settings' ? '1 0 auto' : 1, minHeight: 0 }}>
         {view === 'home' && (
           <>
             {concerts.length === 0 && (

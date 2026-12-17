@@ -74,7 +74,6 @@ export function BottomBar({ active, colours, onShows, onLibrary, onStats, onYou,
           style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', width: 56, height: 56, flexShrink: 0, marginTop: -30, borderRadius: '50%', boxSizing: 'border-box', display: 'grid', placeItems: 'center', padding: 0, cursor: 'pointer', background: c.btn, color: c.compass, border: `4px solid ${c.bar}`, boxShadow: active === 'home' ? `0 0 0 3px ${c.on}, 0 0 0 6px ${c.tint}` : `0 0 0 2px ${c.line}` }}>
           {COMPASS}
         </button>
-        <span aria-hidden="true" style={{ fontFamily: "'DM Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.25, color: active === 'home' ? c.on : c.ic, fontWeight: active === 'home' ? 700 : 400 }}>Home</span>
       </div>
       {item('stats', 'Stats', 'Stats', onStats)}
       {item('you', 'You: profile, settings and data', 'You', onYou)}
@@ -98,10 +97,9 @@ export function SegmentBar({ items, value, onChange, label }) {
 // * The You page's tabs, in the style of myrecipes Settings. Scrolls sideways when text is large.
 export function YouTabs({ tabs, value, onChange }) {
   return (
-    <div role="tablist" aria-label="You" style={{ display: 'flex', gap: 3, overflowX: 'auto', borderBottom: '1px solid #3a3466', margin: '4px 0 12px', scrollbarWidth: 'none' }}>
+    <div className="st-binder" role="tablist" aria-label="You">
       {tabs.map(t => (
-        <button key={t.id} type="button" role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
-          style={{ flex: '1 0 auto', minHeight: 40, padding: '0 7px', borderStyle: 'solid', borderWidth: '1px 1px 0', borderColor: value === t.id ? '#3a3466' : 'transparent', borderRadius: '8px 8px 0 0', cursor: 'pointer', background: value === t.id ? '#13131f' : '#241f44', color: value === t.id ? 'var(--accent-strong)' : '#c4c2f0', fontSize: 12, fontWeight: value === t.id ? 700 : 400, marginBottom: -1, whiteSpace: 'nowrap' }}>{t.label}</button>
+        <button key={t.id} type="button" role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}>{t.label}</button>
       ))}
     </div>
   )

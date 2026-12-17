@@ -188,3 +188,32 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
 @container (max-width: 22.4rem) {
   .date-rating.ten-stars { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Thin pills for filters and sorting. The invisible edge keeps the touch area 44px high. */
+.st-pill { position: relative; min-height: 0 !important; height: auto !important; padding: 0 11px !important; font: 11px/18px 'DM Mono', monospace !important; border-radius: 99px !important; white-space: nowrap; }
+.st-pill::after { content: ''; position: absolute; inset: -12px -2px; }
+.st-pill[aria-pressed="true"] { border-color: var(--accent) !important; background: rgba(167, 139, 250, 0.2) !important; color: #e2e0ff !important; font-weight: 700 !important; }
+/* A rounded search field with its sort and filter pills inside. */
+.st-search-row { border: 1px solid #2a2750; border-radius: 99px; background: #13131f; padding: 0 8px 0 4px !important; margin: 8px 0 14px !important; min-height: 42px; gap: 6px !important; }
+.st-search-row input { border: 0 !important; background: transparent !important; min-height: 40px; padding: 0 10px !important; }
+.st-search-row.st-inset { margin: 8px 16px 14px !important; }
+.st-search-row:focus-within { border-color: var(--accent); }
+
+/* Empty pages: faint ruled paper and a compass that floats gently. */
+.st-empty { border-radius: 14px; background: repeating-linear-gradient(180deg, transparent 0 31px, rgba(167, 139, 250, 0.13) 31px 32px); }
+@keyframes st-bob { 50% { transform: translateY(-5px); } }
+.st-mascot { animation: st-bob 4s ease-in-out infinite; }
+:root[data-motion="reduced"] .st-mascot { animation: none; }
+@media (prefers-reduced-motion: reduce) { .st-mascot { animation: none; } }
+
+/* Settings: one panel under folder tabs. */
+.st-panel { border: 1px solid #2a2750; border-top: 0; border-radius: 0 0 14px 14px; background: #12121c; padding: 12px 14px 8px; margin-bottom: 14px; }
+
+/* A swiped section slides in from the side it came from. */
+@keyframes st-from-right { from { transform: translateX(28px); opacity: 0.3; } }
+@keyframes st-from-left { from { transform: translateX(-28px); opacity: 0.3; } }
+.st-from-right { animation: st-from-right 0.22s ease-out !important; }
+.st-from-left { animation: st-from-left 0.22s ease-out !important; }
+:root[data-motion="reduced"] .st-from-right, :root[data-motion="reduced"] .st-from-left { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .st-from-right, .st-from-left { animation: none !important; } }
+.st-pill:not([aria-pressed="true"]) { color: #9491b8 !important; }

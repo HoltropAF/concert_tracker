@@ -124,7 +124,7 @@ function DaysTab({ edition, stats, entry, onSaveAct, onOpen }) {
 }
 
 // * Three numbers for this edition, a bar per year, then a few lines about it.
-function StatsTab({ edition, stats, compare, buddies, badges }) {
+function StatsTab({ edition, stats, compare, buddies, badges, onBadge }) {
   const max = Math.max(1, ...compare.map(c => c.acts))
   const best = stats.bestDay ? stats.perDay.find(d => d.day === stats.bestDay) : null
   const friend = [...buddies].sort((a, b) => b.editions - a.editions)[0]
@@ -157,10 +157,10 @@ function StatsTab({ edition, stats, compare, buddies, badges }) {
         <h3>Badges · {fest.filter(b => b.earned).length} of {fest.length}</h3>
         <div className="st-fest__badges">
           {row.map(b => (
-            <div key={b.id} data-locked={!b.earned || undefined}>
+            <button key={b.id} type="button" aria-haspopup="dialog" onClick={() => onBadge(b.id)} data-locked={!b.earned || undefined}>
               <span aria-hidden="true" data-keep-colour="" style={{ borderColor: b.earned ? (TIER_COLOURS[b.tier] || 'var(--accent)') : '#8b86b5' }}>{b.icon}</span>
               <small>{b.name}</small>
-            </div>
+            </button>
           ))}
         </div>
       </>}
@@ -205,7 +205,7 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onNotify }) {
   )
 }
 
-export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, badges = null, useBack = () => {}, onDetail = () => {}, renderPhoto = () => null }) {
+export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, badges = null, useBack = () => {}, onDetail = () => {}, onBadges = () => {}, renderPhoto = () => null }) {
   const today = localDay()
   const groups = useMemo(() => festivalGroups(concerts, { today }), [concerts, today])
   const [openKey, setOpenKey] = useState(null)
@@ -215,6 +215,9 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
   useBack(() => setOpenKey(null), !!group)
   const [tagsOpen, setTagsOpen] = useState(false)
   useBack(() => setTagsOpen(false), tagsOpen)
+  const [badgeId, setBadgeId] = useState(null)
+  useBack(() => setBadgeId(null), !!badgeId)
+  const badge = badges?.list?.find(b => b.id === badgeId) || null
   useBack(() => setTab('general'), !!group && tab !== 'general')
   // * The page hides the add button while a festival is open.
   const inside = !!group
@@ -303,10 +306,22 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
           <DaysTab key={edition.id} edition={edition} stats={stats} entry={entry} onOpen={onOpen} onSaveAct={(k, patch) => save(setActDetail(extras, edition.id, k, patch))} />
           <div className="st-fest__links"><button type="button" onClick={() => onOpen(edition)}>Edit line-up ›</button></div>
         </>}
-        {tab === 'stats' && <StatsTab edition={edition} stats={stats} compare={compare} buddies={buddies} badges={badges} />}
+        {tab === 'stats' && <StatsTab edition={edition} stats={stats} compare={compare} buddies={buddies} badges={badges} onBadge={setBadgeId} />}
         {tab === 'memories' && <MemoriesTab edition={edition} stats={stats} entry={entry} colour={colour} onNotify={onNotify}
           onMemory={(day, text) => save(setMemory(extras, edition.id, day, text))} />}
       </div>
+      {badge && (
+        <ModalOverlay label={badge.name} onDismiss={() => setBadgeId(null)} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '0 28px', background: 'rgba(0,0,0,0.55)' }}>
+          <div className="st-pop st-fest__badge" tabIndex={-1} data-initial-focus>
+            <div className="st-pop__head"><h2>{badge.secret && !badge.earned ? 'Hidden badge' : badge.name}</h2><button type="button" aria-label="Close" onClick={() => setBadgeId(null)}>×</button></div>
+            <span aria-hidden="true" data-keep-colour="" style={{ borderColor: badge.earned ? (TIER_COLOURS[badge.tier] || 'var(--accent)') : '#8b86b5' }}>{badge.secret && !badge.earned ? '?' : badge.icon}</span>
+            <b>{badge.earned ? (badge.tier && badge.tier !== 'earned' ? `Earned · ${badge.tier}` : 'Earned') : 'Not yet'}</b>
+            <p>{badge.secret && !badge.earned ? 'Keep using the app and it may show up on its own.' : `Earn it by ${badge.hint}.`}</p>
+            {!(badge.secret && !badge.earned) && badge.next != null && <p>{badge.value} of {badge.next}{badge.unit ? ` ${badge.unit}` : ''}</p>}
+            <button type="button" className="st-outline" onClick={() => { setBadgeId(null); onBadges() }}>Go to Badges ›</button>
+          </div>
+        </ModalOverlay>
+      )}
       {tagsOpen && (
         <ModalOverlay label="How was it?" onDismiss={() => setTagsOpen(false)} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '0 28px', background: 'rgba(0,0,0,0.55)' }}>
           <div className="st-pop" tabIndex={-1} data-initial-focus>

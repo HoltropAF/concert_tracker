@@ -583,3 +583,9 @@ div.st-nav-item { cursor: default; }
 .st-fest__badges span { display: grid; place-items: center; width: 40px; height: 40px; margin: 0 auto 4px; border: 2px solid; border-radius: 99px; font-size: 18px; }
 .st-fest__badges small { display: block; font: 10px/1.25 'DM Sans', sans-serif; color: #b4b1dc; overflow-wrap: anywhere; }
 .st-fest__badges [data-locked] { opacity: .45; }
+.st-fest__badges button { padding: 0; border: 0; background: none; cursor: pointer; }
+.st-fest__badge { text-align: center; }
+.st-fest__badge > span { display: grid; place-items: center; width: 64px; height: 64px; margin: 4px auto 8px; border: 2px solid; border-radius: 99px; font-size: 30px; }
+.st-fest__badge > b { display: block; font: 700 12px 'DM Sans', sans-serif; color: #a78bfa; text-transform: capitalize; }
+.st-fest__badge p { margin: 6px 0; font: 300 12px/1.5 'DM Sans', sans-serif; color: #b4b1dc; }
+.st-fest__badge .st-outline { margin-top: 8px; }

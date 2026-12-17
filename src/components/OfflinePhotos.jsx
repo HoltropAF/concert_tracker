@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { keepOfflinePhoto, removeOfflinePhotos } from '../lib/photos'
+import { festivalPhotoPaths } from '../lib/festivals'
 
 const buttonStyle = { minHeight: 44, border: '1px solid #2e2e50', borderRadius: 8, background: '#1a1a30', color: '#a78bfa', padding: '0 10px', fontSize: 12 }
 const photoCount = count => `${count} photo${count === 1 ? '' : 's'}`
@@ -10,7 +11,8 @@ export default function OfflinePhotos({ concerts, settings, online }) {
   const paths = useMemo(() => [...new Set([
     ...concerts.map(concert => concert.photo),
     ...Object.values(settings.artistPhotos || {}),
-  ].filter(path => typeof path === 'string' && path.includes('/') && !path.includes('://')))], [concerts, settings.artistPhotos])
+    ...festivalPhotoPaths(settings, new Set(concerts.map(concert => concert.id))),
+  ].filter(path => typeof path === 'string' && path.includes('/') && !path.includes('://')))], [concerts, settings])
 
   if (!paths.length) return null
   const download = async () => {

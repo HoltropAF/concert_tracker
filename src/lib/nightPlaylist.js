@@ -23,7 +23,7 @@ export function nightTracks(performers, { includeSupport = true } = {}) {
 
 const API = 'https://api.spotify.com/v1'
 export function playlistError(status) {
-  if (status === 401) return 'Spotify signed you out. Connect again in You > Links.'
+  if (status === 401) return 'Spotify signed you out. Connect again in Settings > Links.'
   if (status === 403) return 'Spotify refused. In your Spotify developer app, the account you use must be added as a user, and the app owner needs Premium.'
   if (status === 429) return 'Spotify is busy. Try again in a minute.'
   return 'Spotify could not make the playlist. Try again later.'

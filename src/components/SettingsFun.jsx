@@ -1,8 +1,6 @@
-import { useState } from 'react'
 import { FUN_TOGGLES, setFunPref, systemPrefersReducedMotion, buzz } from '../lib/funPrefs'
 import { activeSeasons } from '../lib/seasons'
 import { useFunPrefs } from '../hooks/useFunPrefs'
-import { searchSettings } from '../lib/settingsIndex'
 import { emitFun } from '../lib/funBus'
 
 const ROWS = {
@@ -43,30 +41,6 @@ export function FunSettings() {
         )
       })}
       <p style={{ margin: '10px 2px 14px', fontSize: 12, lineHeight: 1.55, color: '#8b89ab' }}>Saved on this device only. Nothing plays while Reduce Motion is on.</p>
-    </div>
-  )
-}
-
-// * Search box on the Settings home. Picking a result opens its page and group.
-export function SettingsSearch({ onPick }) {
-  const [query, setQuery] = useState('')
-  const results = searchSettings(query)
-  return (
-    <div role="search" style={{ margin: '0 0 12px' }}>
-      <input type="search" aria-label="Search settings" placeholder="Search settings…" value={query} onChange={e => setQuery(e.target.value)}
-        style={{ width: '100%', boxSizing: 'border-box', minHeight: 44, background: 'rgba(167,139,250,0.05)', border: '1px solid #2e2e50', borderRadius: 10, color: '#c4c2f0', padding: '8px 12px', fontSize: 16, fontFamily: "'DM Sans', sans-serif" }} />
-      {query.trim() !== '' && (
-        <div role="status" aria-live="polite" style={{ marginTop: 6 }}>
-          {results.length === 0
-            ? <div style={{ fontSize: 12, color: '#9491b8', padding: '6px 2px' }}>No settings match “{query.trim()}”.</div>
-            : results.map(r => (
-              <button key={`${r.page}-${r.label}`} type="button" onClick={() => { setQuery(''); onPick(r) }}
-                style={{ display: 'block', width: '100%', textAlign: 'left', minHeight: 44, background: 'none', border: 0, borderBottom: '1px solid #1a1a24', color: '#c4c2f0', fontSize: 13, cursor: 'pointer', padding: '6px 2px' }}>
-                {r.label}
-              </button>
-            ))}
-        </div>
-      )}
     </div>
   )
 }

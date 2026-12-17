@@ -7,7 +7,7 @@ import { attendedShows } from './milestones.js'
 
 export const EXTRAS_KEY = 'festivalExtras'
 // * Tags a festival can carry: how it felt. Camped and Muddy also feed two badges.
-export const FESTIVAL_TAGS = [['camped', '⛺ Camped'], ['mud', '🌧️ Muddy'], ['rain', '☔ Rain'], ['heat', '🔥 Heatwave'], ['sunny', '☀️ Sunny'], ['cold', '🥶 Cold'], ['windy', '💨 Windy']]
+export const FESTIVAL_TAGS = [['camped', 'Camped'], ['mud', 'Muddy'], ['rain', 'Rain'], ['heat', 'Heatwave'], ['sunny', 'Sunny'], ['cold', 'Cold'], ['windy', 'Windy']]
 const TAG_IDS = FESTIVAL_TAGS.map(t => t[0])
 // * Three wristband colour families to choose from (Festivals page); each is soft and belongs together,
 // * and dark text reads on every colour.
@@ -79,7 +79,7 @@ const validTime = v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test
 export const actKey = a => `${actDay(a)}|${key(a?.name)}`
 
 function cleanEntry(raw) {
-  const out = { acts: {}, memories: {}, tags: {} }
+  const out = { acts: {}, memories: {}, tags: {}, photos: {} }
   if (!isObject(raw)) return out
   if (isObject(raw.acts)) {
     for (const [k, v] of Object.entries(raw.acts)) {
@@ -95,13 +95,19 @@ function cleanEntry(raw) {
       if (t) out.memories[k] = t
     }
   }
+  // * One picture per day, kept as its storage path.
+  if (isObject(raw.photos)) {
+    for (const [k, v] of Object.entries(raw.photos)) if (/^\d{1,2}$/.test(k) && typeof v === 'string' && v.length <= 300) out.photos[k] = v
+  }
+  // * Which day's picture stands for the edition on its General tab.
+  if (Number.isInteger(raw.cover) && out.photos[raw.cover]) out.cover = raw.cover
   if (isObject(raw.tags)) {
     for (const id of TAG_IDS) if (raw.tags[id] === true) out.tags[id] = true
   }
   return out
 }
 
-const isEmpty = e => !Object.keys(e.acts).length && !Object.keys(e.memories).length && !Object.keys(e.tags).length
+const isEmpty = e => !Object.keys(e.acts).length && !Object.keys(e.memories).length && !Object.keys(e.tags).length && !Object.keys(e.photos).length
 
 // * The whole extras object, cleaned. Anything that is not the expected shape is dropped.
 export function readExtras(raw) {
@@ -226,4 +232,25 @@ export function festivalBadgeStats(concerts, extras, { today }) {
     camper: all.filter(e => clean[e.id]?.tags.camped).length,
     mudFestival: all.filter(e => clean[e.id]?.tags.mud).length,
   }
+}
+
+export function setCover(raw, id, day) {
+  const extras = readExtras(raw)
+  return readExtras({ ...extras, [id]: { ...entryFor(extras, id), cover: day } })
+}
+
+export function setDayPhoto(raw, id, day, path) {
+  const extras = readExtras(raw)
+  const entry = entryFor(extras, id)
+  if (path) entry.photos[String(day)] = path
+  else delete entry.photos[String(day)]
+  return readExtras({ ...extras, [id]: entry })
+}
+
+// * Every day picture a settings object points at, so cleanup, offline copies and backups keep them.
+// * Pass the show ids to leave out editions that no longer exist.
+export function festivalPhotoPaths(settings, ids = null) {
+  return Object.entries(readExtras(settings?.[EXTRAS_KEY]))
+    .filter(([id]) => !ids || ids.has(id))
+    .flatMap(([, entry]) => Object.values(entry.photos))
 }

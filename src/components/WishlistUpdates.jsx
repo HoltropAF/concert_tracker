@@ -220,13 +220,17 @@ export default function WishlistUpdateDetails({ concert, onSave, onGotTickets })
 
 export function ConcertSearchSettings({ settings, onChange }) {
   const ctx=useContext(Context)
-  return <div style={{padding:'4px 2px 12px'}}>
-    <p style={muted}>Public listings; no account connection needed. Save Settings to apply. Status is from this session.</p>
-    <label style={{display:'flex',gap:10,alignItems:'center',minHeight:44,...muted}}><input type="checkbox" checked={settings.concertSearchSources?.venues !== false} onChange={e=>onChange({...settings.concertSearchSources,venues:e.target.checked})}/>Saved venue websites ({savedVenueSources(settings).length})</label>
-    <p style={muted}>AFAS Live uses its published agenda, shared across artist checks for 5 minutes. Other saved websites use a limited page check; unsupported sites may still need manual checking.</p>
-    {['ticketmaster','mojo'].map(source => <div key={source} style={{marginBottom:8}}>
-      <label style={{display:'flex',gap:10,alignItems:'center',minHeight:44,color:'#c4c2f0',fontSize:13}}><input type="checkbox" checked={settings.concertSearchSources?.[source] !== false} onChange={e=>onChange({...settings.concertSearchSources,[source]:e.target.checked})}/>{source==='mojo'?'MOJO · Dutch promoter agenda':'Ticketmaster · ticket listings'}</label>
-      <div style={muted}>{ctx?.sourceStatus[source] ? (ctx.sourceStatus[source].skipped ? 'Outside coverage' : ctx.sourceStatus[source].error ? 'Unavailable / partial' : 'Working')+' · '+new Date(ctx.sourceStatus[source].checkedAt).toLocaleString() : 'Not checked'}</div>
-    </div>)}
+  const state = source => ctx?.sourceStatus[source] ? (ctx.sourceStatus[source].skipped ? 'Outside coverage' : ctx.sourceStatus[source].error ? 'Unavailable / partial' : 'Working')+' · '+new Date(ctx.sourceStatus[source].checkedAt).toLocaleString() : null
+  const rows = [
+    ['venues', 'Saved venue websites', `${savedVenueSources(settings).length} saved`],
+    ['ticketmaster', 'Ticketmaster', state('ticketmaster') || 'ticket listings'],
+    ['mojo', 'MOJO', state('mojo') || 'Dutch promoter agenda'],
+  ]
+  return <div>
+    <p className="st-sources__about">Public listings, no account needed. AFAS Live uses its own agenda; other saved venue websites get a limited page check. Save to apply.</p>
+    {rows.map(([source, name, note]) => <label key={source} className="st-sources__row">
+      <span><b>{name}</b><small>{note}</small></span>
+      <input type="checkbox" checked={settings.concertSearchSources?.[source] !== false} onChange={e=>onChange({...settings.concertSearchSources,[source]:e.target.checked})}/>
+    </label>)}
   </div>
 }

@@ -14,7 +14,7 @@ export default function NightPlaylist({ performers, name, description, connected
     setState({ step: 'working' })
     try {
       const token = await getToken()
-      if (!token) throw new Error('Spotify signed you out. Connect again in You > Links.')
+      if (!token) throw new Error('Spotify signed you out. Connect again in Settings > Links.')
       if (saved) {
         const out = await updateNightPlaylist({ token, id: saved.id, uris })
         setState({ step: 'done', url: saved.url, updated: true, ...out })
@@ -34,7 +34,7 @@ export default function NightPlaylist({ performers, name, description, connected
   const main = { display: 'block', width: '100%', boxSizing: 'border-box', minHeight: 48, marginTop: 10, borderRadius: 10, border: 0, background: '#1DB954', color: '#08160d', fontFamily: MONO, fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'center', lineHeight: '48px', textDecoration: 'none' }
   return (
     <Dialog title="Spotify playlist" onClose={onClose}>
-      {!connected ? <p style={text}>Connect Spotify first in You &gt; Links. Then you can turn this night into a private playlist.</p>
+      {!connected ? <p style={text}>Connect Spotify first in Settings &gt; Links. Then you can turn this night into a private playlist.</p>
         : state.step === 'done' ? <>
           <p style={text}>{state.updated ? 'Updated the playlist: it now has' : 'Made a private playlist with'} {state.added} {state.added === 1 ? 'song' : 'songs'}.</p>
           {state.url && <a href={state.url} target="_blank" rel="noopener noreferrer" style={main}>Open in Spotify and play</a>}

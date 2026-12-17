@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ModalOverlay from './ModalOverlay'
+import NoteBurst from './NoteBurst'
 import YearArt from './YearArt'
 import { reviewFor, reviewYears, reviewSlides, slideContent, colourFor } from '../lib/yearReview'
 import { drawSlideImage, shareCanvas } from '../lib/shareImage'
+import { attendedShows } from '../lib/milestones'
+import { swipeDirection } from '../lib/swipe'
 import { canPlay } from '../lib/funPrefs'
 import { localDay } from '../lib/showDay'
 import { loadPhotoBlob, loadPhotoBitmap } from '../lib/photoLoad'
@@ -92,37 +95,147 @@ function Story({ review, onClose, onNotify }) {
   )
 }
 
-// * The Year tab in Stats: pick a year or All time, see the numbers, play the story.
-export default function YearReview({ concerts, settings = {}, onNotify = () => {} }) {
+const PIE = ['#a78bfa', '#f472b6', '#38bdf8', '#8b89ab']
+
+// * A ring with the three biggest slices and the rest together.
+function Pie({ label, counts }) {
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])
+  const parts = sorted.length > 4 ? [...sorted.slice(0, 3), ['Others', sorted.slice(3).reduce((n, x) => n + x[1], 0)]] : sorted
+  const total = parts.reduce((n, x) => n + x[1], 0)
+  const round = 2 * Math.PI * 38
+  let done = 0
+  return (
+    <div className="st-pie">
+      <svg width="92" height="92" viewBox="0 0 100 100" role="img" aria-label={`${label}: ${parts.map(([n, v]) => `${n} ${v}`).join(', ') || 'nothing yet'}`}>
+        {total === 0 && <circle cx="50" cy="50" r="38" fill="none" stroke="#2a2750" strokeWidth="16" />}
+        {parts.map(([name, value], i) => {
+          const size = (value / total) * round
+          const slice = <circle key={name} cx="50" cy="50" r="38" fill="none" stroke={PIE[i]} strokeWidth="16" strokeDasharray={`${Math.max(0, size - 1.5)} ${round - size + 1.5}`} strokeDashoffset={-done} transform="rotate(-90 50 50)" />
+          done += size
+          return slice
+        })}
+        <text x="50" y="53" textAnchor="middle" fill="#9491b8" style={{ font: "9px 'DM Mono', monospace" }}>{label}</text>
+      </svg>
+      <div className="st-pie__key" aria-hidden="true">{parts.map(([name], i) => <span key={name}><i style={{ background: PIE[i] }} />{name}</span>)}</div>
+    </div>
+  )
+}
+
+const NOTE_ONE = <><path d="M9 16V3q5 1 7 6" /><ellipse cx="6" cy="16.5" rx="3.4" ry="2.6" fill="currentColor" /></>
+const NOTE_TWO = <><path d="M7 17V5l10-3v12" /><ellipse cx="4.5" cy="17.5" rx="3" ry="2.3" fill="currentColor" /><ellipse cx="14.5" cy="14.5" rx="3" ry="2.3" fill="currentColor" /></>
+const NOTES = [['13%', 14, '#a78bfa', 0, NOTE_TWO], ['22%', 36, '#f472b6', 1.3, NOTE_ONE], ['74%', 6, '#f472b6', 2.2, NOTE_ONE], ['83%', 30, '#38bdf8', 0.7, NOTE_TWO]]
+
+// * The record that stands where the 0 of the year is; tapping it plays the story.
+function Record({ disabled, onClick, label }) {
+  return (
+    <button type="button" className="st-record" aria-label={label} disabled={disabled} onClick={onClick}>
+      <svg width="34" height="34" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+        <circle cx="80" cy="80" r="78" fill="#e2e0ff" />
+        <g className="st-record__turn">{[68, 58, 48].map(r => <circle key={r} cx="80" cy="80" r={r} fill="none" stroke="#0c0c14" strokeOpacity=".3" strokeWidth="3" strokeDasharray={`${r * 3} ${r * 1.2}`} />)}</g>
+        <circle cx="80" cy="80" r="36" fill="#f472b6" />
+        <path d="M70 62l30 18-30 18z" fill="#0c0c14" />
+      </svg>
+    </button>
+  )
+}
+
+// * The Year tab in Stats: swipe or pick a year, see what you heard and spent, play the story.
+export default function YearReview({ concerts, settings = {}, onNotify = () => {}, costOf = c => Number(c.ticketPrice) || 0 }) {
   const today = localDay()
   const years = useMemo(() => reviewYears(concerts, today), [concerts, today])
   const [period, setPeriod] = useState(years[0] || 'all')
   const [open, setOpen] = useState(false)
+  const [older, setOlder] = useState(false)
+  const [slide, setSlide] = useState('')
+  const start = useRef(null)
+  const [burst, setBurst] = useState(0)
+  const opening = useRef(0)
+  useEffect(() => () => clearTimeout(opening.current), [])
+  // * The notes get a moment to fly before the story covers them.
+  const play = () => {
+    setBurst(n => n + 1)
+    clearTimeout(opening.current)
+    opening.current = setTimeout(() => setOpen(true), canPlay('animations') ? 800 : 0)
+  }
   const review = useMemo(() => reviewFor(concerts, period, { today, ratingMax: settings.ratingSystem || 5, venueInfo: settings.venueInfo || {}, artistPhotos: settings.artistPhotos || {} }), [concerts, period, today, settings.ratingSystem, settings.venueInfo, settings.artistPhotos])
-  const facts = [
+  const shows = useMemo(() => attendedShows(concerts, today).filter(c => period === 'all' || c.date.startsWith(String(period))), [concerts, period, today])
+
+  if (years.length === 0) return <p className="st-year__empty">Log a show you attended and your year in review appears here.</p>
+
+  const pages = [...years, 'all']
+  const go = next => {
+    if (next === undefined || next === period) return
+    setSlide(pages.indexOf(next) > pages.indexOf(period) ? 'st-from-right' : 'st-from-left')
+    clearTimeout(opening.current)
+    setBurst(0)
+    setPeriod(next)
+  }
+  const down = e => { start.current = e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null }
+  const up = e => {
+    const dir = swipeDirection(start.current, { x: e.clientX, y: e.clientY, t: e.timeStamp }, window.innerWidth)
+    start.current = null
+    if (dir) go(pages[pages.indexOf(period) + dir])
+  }
+
+  const genres = {}, sizes = {}
+  for (const c of shows) {
+    for (const g of [].concat(c.genre || []).filter(Boolean)) genres[g] = (genres[g] || 0) + 1
+    const size = c.type === 'festival' ? 'Festival' : c.venueSize
+    if (size) sizes[size] = (sizes[size] || 0) + 1
+  }
+  const costs = shows.map(costOf).filter(n => n > 0)
+  const spent = Math.round(costs.reduce((n, v) => n + v, 0))
+  const money = [
+    [`€${spent}`, 'spent'],
+    [costs.length ? `€${Math.round(spent / costs.length)}` : '–', 'per show'],
+    [costs.length ? `€${Math.round(Math.max(...costs))}` : '–', 'priciest'],
+  ]
+  const counts = [
     [review.shows, review.shows === 1 ? 'show' : 'shows'], [review.festivals, review.festivals === 1 ? 'festival' : 'festivals'],
     [review.cityCount, review.cityCount === 1 ? 'city' : 'cities'], [review.countries.length, review.countries.length === 1 ? 'country' : 'countries'],
   ]
-  const chip = on => ({ flex: '0 0 auto', minHeight: 40, padding: '0 14px', borderRadius: 99, border: `1px solid ${on ? 'var(--accent)' : '#2e2e50'}`, background: on ? 'var(--accent)' : 'none', color: on ? '#0c0c14' : '#c4c2f0', fontWeight: on ? 700 : 400, cursor: 'pointer', fontSize: 13 })
+  const artist = review.topArtists[0], venue = review.topVenues[0], friend = review.topFriends[0], best = review.best
+  const highlights = [
+    artist && ['most seen', artist.name, `${artist.count}×`],
+    best && ['best night', best.artist, `${best.rating}★`],
+    venue && ['home venue', venue.name, `${venue.count}×`],
+    friend && ['most with', friend.name, `${friend.count}×`],
+  ].filter(Boolean)
+  const label = review.label
+  const zero = period === 'all' ? -1 : label.indexOf('0')
+  const record = <span className="st-record-wrap"><Record disabled={review.shows === 0} onClick={play} label={`Play your ${label} in shows`} /><NoteBurst run={burst} /></span>
+  const recent = years.slice(0, 3)
+  const chosenOlder = period !== 'all' && !recent.includes(period)
+  const pill = (value, text, on = period === value, extra = {}) => <button key={text} type="button" className="st-pill st-year__pill" aria-pressed={on} onClick={() => go(value)} {...extra}>{text}</button>
+
   return (
-    <div style={{ padding: '4px 0 40px' }}>
-      <div role="group" aria-label="Year" style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 6, scrollbarWidth: 'none' }}>
-        {years.map(y => <button key={y} type="button" aria-pressed={period === y} onClick={() => setPeriod(y)} style={chip(period === y)}>{y}</button>)}
-        {years.length > 0 && <button type="button" aria-pressed={period === 'all'} onClick={() => setPeriod('all')} style={chip(period === 'all')}>All time</button>}
+    <div className="st-year" data-no-swipe="" onPointerDown={down} onPointerUp={up} onPointerCancel={() => { start.current = null }}>
+      <div className="st-year__head">
+        {NOTES.map(([left, top, color, delay, shape], i) => <svg key={i} className="st-note" style={{ left, top, color, animationDelay: `-${delay}s` }} width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{shape}</svg>)}
+        <h2 className={zero < 0 ? 'st-year__long' : undefined}>
+          {zero < 0 ? label : <><span>{label.slice(0, zero)}</span><span className="st-year__sr">0</span>{record}<span>{label.slice(zero + 1)}</span></>}
+        </h2>
       </div>
-      {years.length === 0
-        ? <p style={{ color: '#9491b8', fontSize: 13 }}>Log a show you attended and your year in review appears here.</p>
-        : <>
-          <section style={{ margin: '12px 0', padding: '16px', borderRadius: 16, background: colourFor(0).bg, color: colourFor(0).fg }}>
-            <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 12, letterSpacing: '0.1em', textTransform: 'uppercase' }}>{review.period === 'all' ? 'Your whole story' : 'Your year in shows'}</div>
-            <div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 44, lineHeight: 1.1 }}>{review.label}</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, margin: '12px 0' }}>
-              {facts.map(([value, label]) => <div key={label} style={{ textAlign: 'center' }}><div style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 24 }}>{value}</div><div style={{ fontSize: 11, opacity: 0.9 }}>{label}</div></div>)}
-            </div>
-            <button type="button" onClick={() => setOpen(true)} disabled={review.shows === 0} style={{ minHeight: 48, width: '100%', borderRadius: 12, border: 0, background: colourFor(0).fg, color: colourFor(0).bg, fontWeight: 800, fontSize: 16, cursor: review.shows === 0 ? 'default' : 'pointer', opacity: review.shows === 0 ? 0.5 : 1 }}>Play your {review.period === 'all' ? 'story' : 'year'}</button>
-          </section>
-          {review.shows === 0 && <p style={{ color: '#9491b8', fontSize: 13 }}>No shows logged for {review.label} yet.</p>}
-        </>}
+      {period !== 'all' && <p className="st-year__hint">{review.shows === 0 ? `No shows logged for ${label} yet` : 'tap the record to play your year'}</p>}
+      <div className="st-year__pills" role="group" aria-label="Year">
+        {recent.map(y => pill(y, String(y)))}
+        {years.length > 3 && <button type="button" className="st-pill st-year__pill" aria-haspopup="dialog" aria-pressed={chosenOlder} onClick={() => setOlder(true)}>{chosenOlder ? period : 'older'} ▾</button>}
+        {pill('all', 'All time')}
+      </div>
+      <div key={String(period)} className={slide}>
+        <div className="st-tickets">{counts.map(([v, w]) => <div key={w}><b>{v}</b><small>{w}</small></div>)}</div>
+        <div className="st-pies"><Pie label="genres" counts={genres} /><Pie label="venues" counts={sizes} /></div>
+        <div className="st-tickets">{money.map(([v, w]) => <div key={w}><b>{v}</b><small>{w}</small></div>)}</div>
+        <dl className="st-facts">{highlights.map(([w, name, n]) => <div key={w}><dt>{w}</dt><dd>{name}</dd><span>{n}</span></div>)}</dl>
+      </div>
+      {older && (
+        <ModalOverlay label="Older years" onDismiss={() => setOlder(false)} style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(5,5,10,.55)' }}>
+          <div className="st-finish">
+            <div className="st-finish__head"><h2>Older years</h2><button type="button" aria-label="Close" onClick={() => setOlder(false)}>×</button></div>
+            {years.slice(3).map(y => <button key={y} type="button" className="st-go" aria-pressed={period === y} onClick={() => { setOlder(false); go(y) }}><span><b>{y}</b></span><i aria-hidden="true">›</i></button>)}
+          </div>
+        </ModalOverlay>
+      )}
       {open && <Story review={review} onClose={() => setOpen(false)} onNotify={onNotify} />}
     </div>
   )

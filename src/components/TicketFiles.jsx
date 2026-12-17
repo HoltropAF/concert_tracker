@@ -175,7 +175,7 @@ export function TicketFileSheet({ files, view, onChangeView }) {
   </ShowControlSheet>
 }
 
-export function OfflineTicketLibrary({ account, concerts }) {
+export function OfflineTicketLibrary({ account, concerts, onCount }) {
   const [records, setRecords] = useState(null)
   const [selected, setSelected] = useState(null)
   const [view, setView] = useState(null)
@@ -187,6 +187,7 @@ export function OfflineTicketLibrary({ account, concerts }) {
     }).catch(() => { if (active) setError(true) })
     return () => { active = false }
   }, [account])
+  useEffect(() => { if (records) onCount?.(records.length) }, [records, onCount])
   const record = records?.find(item => item.showId === selected)
   const remove = async item => {
     if (!window.confirm('Remove these ticket files from this device?')) return

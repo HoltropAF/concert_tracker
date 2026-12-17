@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.1.71 — 17 December 2026
+- A festival page is calmer: the year sits on the wristband with arrows, and General, Line-up, Stats and Memories are tabs. Line-up shows one day at a time, grouped by stage. Stats is three numbers, a bar per year and a few facts, with one row of your festival badges; tap one to see what it is for. Memories is a timeline: a sentence and a photo for each day, with the share card below. Pick which day photo shows on General. General shows the photo and the basics, including your tags. The add button is hidden there.
+- The wristband colours for festivals moved from Shows > Fest to Settings > Look.
+- Shows has a calmer top: the title on the left with search, memories and filter icons, a short count line, and underlined type tabs. The search bar, with Sort and Filters inside, opens from the icons; compact view has its own icon.
+- Shows: past shows have a smaller card with a square picture (or the artist's first letter) and a heading for each year. Tags are gone from the card; 💧 stays and online shows get 📺.
+- Upcoming and Want to go are two small buttons that open in the middle of the screen. Their two open/closed settings are gone.
+- "all the music" has a new top: two stage lights sweep behind the title, and one line shows your concerts, festivals and how many days until the next show. Tap it to open that show.
+- Shows and money are one plot: per year on All, per month in a year. Swipe it to move between years, and the bars move with you.
+- All-time favourites are on a timeline with their photos. The pen next to the title lets you pick them there.
+- New shortcuts above the bottom bar: add a show, log last night, your library, and finish your shows.
+- The number boxes, pie charts and the "Up next" card are gone from this page, and the years are centred.
+- Festival wristbands moved: tap Fest on Shows to see them. Stats has a purple banner to switch between Year and Badges.
+- Badges has a new front page: your level on a record with your pinned badges beside it, what is nearly yours, and a collage of the ones you are working on. All badges are one tap away.
+- Tap a record and notes fly out of it.
+- Settings: tickets with your shows, level and first year; calmer credits.
+- Settings > Shows is calmer: two lists, How shows work and Your categories. Groups with something to add are marked in colour.
+- The Ready to go checklist has a pen: remove items or add your own.
+- Settings > Look, Links and Data match Shows: How it looks and What it shows. Four chart limits that no longer did anything are gone.
+- The Year page is new: a spinning record in the year plays your year in review, swipe to change year, and see genres, venue sizes, costs and your highlights.
+- "older" opens a little pop-up with your earlier years.
+- "You" is now called Settings, with a gear in the bottom bar. The search box on it is gone.
+- Settings > Data is one short list: sync, photos, backups, spreadsheet, import and saved tickets, then a note on privacy. Delete all data is under Advanced.
+
 ## 1.1.70 — 17 December 2026
 - The compass button rises above the bottom bar again, at the same height and size as the one in myrecipes.
 - The tabs on You are easier to see.

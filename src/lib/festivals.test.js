@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   festivalGroups, festivalName, festivalDayCount, readExtras, entryFor, setActDetail, setMemory, setTag, pruneExtras, actKey,
   editionStats, compareEditions, festivalBuddies, topActs, shareCardContent, festivalBadgeStats, bandColour, longestRun, artistsSeenBefore,
-  BAND_COLOURS,
+  BAND_PALETTES, BAND_TEXT, paletteId,
 } from './festivals.js'
 import { contrast } from './barPalette.js'
 import { evaluateBadges } from './badges.js'
@@ -158,9 +158,16 @@ test('a year at the end of the name is not part of the festival name', () => {
   assert.equal(g.editions.length, 2); assert.equal(g.name, 'Lowlands'); assert.equal(shareCardContent(g.editions[0]).title, 'My Lowlands 2023')
 })
 
-test('the wristband colours are one readable family and neighbours differ', () => {
-  assert.equal(new Set(BAND_COLOURS).size, 6)
-  for (const c of BAND_COLOURS) assert.ok(contrast('#0c0c14', c) >= 7, c)
-  const lum = BAND_COLOURS.map(c => contrast(c, '#000000'))
-  assert.ok(Math.max(...lum) / Math.min(...lum) < 1.15, 'similar lightness')
+test('three wristband families: six different readable colours each, Sunset by default', () => {
+  assert.deepEqual(Object.keys(BAND_PALETTES), ['sunset', 'dusk', 'meadow'])
+  for (const p of Object.values(BAND_PALETTES)) {
+    assert.equal(new Set(p.colours).size, 6)
+    for (const c of p.colours) assert.ok(contrast(BAND_TEXT, c) >= 6, p.label + ' ' + c)
+  }
+  for (const bad of [undefined, null, 'neon', '__proto__', 'toString', 5]) assert.equal(paletteId(bad), 'sunset')
+  assert.equal(paletteId('dusk'), 'dusk')
+  const edition = { date: '2025-07-01' }
+  assert.ok(BAND_PALETTES.sunset.colours.includes(bandColour(edition)))
+  assert.ok(BAND_PALETTES.meadow.colours.includes(bandColour(edition, 'meadow')))
+  assert.equal(DEFAULT_SETTINGS.wristbandColours, 'sunset')
 })

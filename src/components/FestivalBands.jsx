@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
+import { BAND_PALETTES, BAND_TEXT, paletteId, FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
 import { drawFestivalCard, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { localDay } from '../lib/showDay'
 
@@ -23,7 +23,7 @@ export function Band({ name, year, colour, height = 58, small = false }) {
   const long = String(name).length > 16
   const size = small ? (long ? 11 : 12) : height > 70 ? (long ? 19 : 22) : (long ? 15 : 17)
   return (
-    <div data-keep-colour="" style={{ position: 'relative', minHeight: height, borderRadius: small ? 7 : 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', alignContent: 'center', gap: small ? '2px 8px' : '4px 10px', padding: small ? '5px 14px 5px 16px' : '10px 22px', boxSizing: 'border-box', width: '100%', backgroundColor: colour, backgroundImage: 'repeating-linear-gradient(90deg, rgba(0,0,0,0.09) 0 2px, transparent 2px 6px)', color: '#0c0c14', boxShadow: 'inset 6px 0 0 rgba(0,0,0,0.18), inset -6px 0 0 rgba(0,0,0,0.18)', textAlign: 'left' }}>
+    <div data-keep-colour="" style={{ position: 'relative', minHeight: height, borderRadius: small ? 7 : 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', alignContent: 'center', gap: small ? '2px 8px' : '4px 10px', padding: small ? '5px 14px 5px 16px' : '10px 22px', boxSizing: 'border-box', width: '100%', backgroundColor: colour, backgroundImage: 'repeating-linear-gradient(90deg, rgba(0,0,0,0.09) 0 2px, transparent 2px 6px)', color: BAND_TEXT, boxShadow: 'inset 6px 0 0 rgba(0,0,0,0.18), inset -6px 0 0 rgba(0,0,0,0.18)', textAlign: 'left' }}>
       <span style={{ flex: '1 1 7em', fontFamily: SYNE, fontWeight: 800, fontSize: `${size / 16}rem`, lineHeight: 1.2, minWidth: 0, overflowWrap: 'anywhere' }}>{name}</span>
       <span style={{ fontFamily: MONO, fontSize: `${(small ? 10 : 12) / 16}rem`, background: 'rgba(255,255,255,0.55)', borderRadius: 6, padding: '2px 7px', flex: 'none', marginLeft: 'auto' }}>{year}</span>
     </div>
@@ -231,7 +231,7 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onTag, onNotify 
         ))}
       </div>
       <div style={label}>Share card</div>
-      <div data-keep-colour="" style={{ borderRadius: 14, padding: 16, background: colour, color: '#0c0c14', marginBottom: 10 }}>
+      <div data-keep-colour="" style={{ borderRadius: 14, padding: 16, background: colour, color: BAND_TEXT, marginBottom: 10 }}>
         <Band name={content.name} year={content.year} colour="rgba(255,255,255,0.38)" height={46} />
         <div style={{ fontFamily: SYNE, fontWeight: 800, fontSize: 21, marginTop: 12 }}>{content.title}</div>
         {content.top.length > 0
@@ -241,6 +241,22 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onTag, onNotify 
       </div>
       <button type="button" style={{ ...ghost, width: '100%' }} disabled={busy} onClick={share}>{busy ? 'Making the image…' : 'Share card'}</button>
     </>
+  )
+}
+
+// * Three colour families for the wristbands; the choice is saved with your settings.
+function PalettePicker({ value, onPick }) {
+  return (
+    <div role="radiogroup" aria-label="Wristband colours" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+      <span style={{ ...label, margin: '0 4px 0 0' }}>Wristband colours</span>
+      {Object.entries(BAND_PALETTES).map(([id, p]) => (
+        <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onPick(id)}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40, padding: '0 10px', borderRadius: 99, cursor: 'pointer', background: value === id ? '#1a1a30' : 'none', border: `1px solid ${value === id ? 'var(--accent)' : '#1f1f35'}`, color: '#e2e0ff', fontFamily: MONO, fontSize: 11 }}>
+          <span data-keep-colour="" aria-hidden="true" style={{ display: 'flex', borderRadius: 99, overflow: 'hidden' }}>{p.colours.slice(0, 3).map(c => <i key={c} style={{ width: 9, height: 14, background: c }} />)}</span>
+          {p.label}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -259,6 +275,7 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
   const compare = useMemo(() => group ? compareEditions(group, extras, concerts, { today }) : [], [group, extras, concerts, today])
   const buddies = useMemo(() => group ? festivalBuddies(group) : [], [group])
   const save = next => onUpdateSetting(EXTRAS_KEY, next)
+  const palette = paletteId(settings?.wristbandColours)
 
   if (!group) {
     const days = groups.reduce((n, g) => n + g.editions.reduce((m, e) => m + festivalDayCount(e), 0), 0)
@@ -274,13 +291,14 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
       <div style={{ paddingBottom: 16 }}>
         <div style={{ fontSize: 13, lineHeight: 1.5, color: '#c4c2f0', margin: '4px 2px 10px' }}>Your festivals, one wristband each. Tap a band to open the festival: its days, stats and memories.</div>
         <div style={label}>{groups.length} {groups.length === 1 ? 'festival' : 'festivals'} · {days} {days === 1 ? 'day' : 'days'}</div>
+        <PalettePicker value={palette} onPick={id => onUpdateSetting('wristbandColours', id)} />
         {groups.map(g => {
           const e = g.latest
           const acts = g.editions.reduce((n, x) => n + (x.acts || []).filter(a => a?.name).length, 0)
           return (
             <button key={g.key} type="button" onClick={() => { setOpenKey(g.key); setEditionId(null); setTab('days') }} aria-label={`${g.name}, open festival`}
               style={{ ...card, display: 'block', width: '100%', padding: 0, textAlign: 'left', cursor: 'pointer', color: '#e2e0ff' }}>
-              <div style={{ margin: '12px 12px 10px' }}><Band name={g.name} year={new Date(`${e.date.slice(0, 10)}T00:00:00Z`).getUTCFullYear()} colour={bandColour(e)} /></div>
+              <div style={{ margin: '12px 12px 10px' }}><Band name={g.name} year={new Date(`${e.date.slice(0, 10)}T00:00:00Z`).getUTCFullYear()} colour={bandColour(e, palette)} /></div>
               <div style={{ display: 'flex', gap: 6, padding: '0 12px 12px', flexWrap: 'wrap' }}>
                 <span style={chip}>{g.editions.length} {g.editions.length === 1 ? 'edition' : 'editions'}</span>
                 <span style={chip}>{festivalDayCount(e)} {festivalDayCount(e) === 1 ? 'day' : 'days'}</span>
@@ -293,7 +311,7 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
     )
   }
 
-  const colour = bandColour(edition)
+  const colour = bandColour(edition, palette)
   const where = [edition.venue, edition.city].filter(Boolean).join(', ')
   const range = edition.endDate && edition.endDate > edition.date ? `${fmtDate(edition.date, { day: 'numeric', month: 'short' })} – ${fmtDate(edition.endDate, { day: 'numeric', month: 'short', year: 'numeric' })}` : fmtDate(edition.date, { day: 'numeric', month: 'short', year: 'numeric' })
   return (
@@ -311,7 +329,7 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
             {group.editions.map(e => (
               <button key={e.id} type="button" aria-pressed={e.id === edition.id} aria-label={`${group.name} ${e.date.slice(0, 4)}`} onClick={() => setEditionId(e.id)}
                 style={{ padding: 0, border: e.id === edition.id ? '2px solid #e2e0ff' : '2px solid transparent', borderRadius: 9, background: 'none', cursor: 'pointer', minHeight: 44, display: 'block' }}>
-                <Band name={group.name} year={e.date.slice(0, 4)} colour={bandColour(e)} height={36} small />
+                <Band name={group.name} year={e.date.slice(0, 4)} colour={bandColour(e, palette)} height={36} small />
               </button>
             ))}
           </div>

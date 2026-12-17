@@ -9,9 +9,15 @@ export const EXTRAS_KEY = 'festivalExtras'
 // * Tags a festival can carry: how it felt. Camped and Muddy also feed two badges.
 export const FESTIVAL_TAGS = [['camped', '⛺ Camped'], ['mud', '🌧️ Muddy'], ['rain', '☔ Rain'], ['heat', '🔥 Heatwave'], ['sunny', '☀️ Sunny'], ['cold', '🥶 Cold'], ['windy', '💨 Windy']]
 const TAG_IDS = FESTIVAL_TAGS.map(t => t[0])
-// * Faded-summer wristbands, one family: same lightness and softness, hues alternating warm and cool
-// * (clay, teal, ochre, lavender, sage, rose) so neighbours stay apart; dark text reads on every one.
-export const BAND_COLOURS = ['#d89a84', '#67bbbb', '#c6a56e', '#b29fd7', '#95b782', '#d795a9']
+// * Three wristband colour families to choose from (Festivals page); each is soft and belongs together,
+// * and dark text reads on every colour.
+export const BAND_PALETTES = {
+  sunset: { label: 'Sunset', colours: ['#dd9079', '#e2a878', '#d9bd85', '#d98f94', '#c99aa8', '#e0b193'] },
+  dusk: { label: 'Dusk', colours: ['#a99bd0', '#c29bbf', '#96a6cc', '#b9a3c9', '#d0a2ad', '#9db3c4'] },
+  meadow: { label: 'Meadow', colours: ['#8fb3a4', '#a9b98a', '#c9bd84', '#86aeb3', '#b3b59a', '#9cbf9b'] },
+}
+export const BAND_TEXT = '#15101a'
+export const paletteId = v => Object.hasOwn(BAND_PALETTES, v) ? v : 'sunset'
 
 const key = v => String(v == null ? '' : v).trim().toLowerCase()
 const list = v => Array.isArray(v) ? v : []
@@ -37,7 +43,7 @@ export function festivalDayCount(c) {
 const actDay = a => { const d = Number(a?.day); return Number.isInteger(d) && d >= 1 ? d : 1 }
 const namedActs = c => list(c?.acts).filter(a => a && typeof a.name === 'string' && a.name.trim())
 
-export const bandColour = c => BAND_COLOURS[(yearOf(c) || 0) % BAND_COLOURS.length]
+export const bandColour = (c, palette) => { const list = BAND_PALETTES[paletteId(palette)].colours; return list[(yearOf(c) || 0) % list.length] }
 
 export function longestRun(numbers) {
   const sorted = [...new Set(numbers.filter(Number.isInteger))].sort((a, b) => a - b)

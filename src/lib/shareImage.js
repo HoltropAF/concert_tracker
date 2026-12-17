@@ -131,8 +131,8 @@ export const shareCanvas = (canvas, filename, title = 'My year in shows') => sha
 export const shareCanvases = (canvases, baseName, title) => shareBlobs(canvases, canvases.map((_, i) => canvases.length > 1 ? `${baseName}-${i + 1}.png` : `${baseName}.png`), title)
 
 // * "My Lowlands 2023": a flat card with the wristband and the top five acts. Drawn here, no pictures from outside.
-export function drawFestivalCard(content, colour = '#f472b6') {
-  const w = 1080, h = 1350, pad = 80, ink = '#0c0c14'
+export function drawFestivalCard(content, colour = '#dd9079') {
+  const w = 1080, h = 1350, pad = 80, ink = '#15101a'
   const canvas = newCanvas(w, h), ctx = canvas.getContext('2d')
   ctx.fillStyle = colour; ctx.fillRect(0, 0, w, h)
   const font = size => `800 ${size}px 'Syne', 'DM Sans', system-ui, sans-serif`

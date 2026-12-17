@@ -241,17 +241,17 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onNotify }) {
   )
 }
 
-export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, badges = null, useBack = () => {}, onDetail = () => {} }) {
+export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, badges = null, useBack = () => {}, onDetail = () => {}, renderPhoto = () => null }) {
   const today = localDay()
   const groups = useMemo(() => festivalGroups(concerts, { today }), [concerts, today])
   const [openKey, setOpenKey] = useState(null)
   const [editionId, setEditionId] = useState(null)
-  const [tab, setTab] = useState('days')
+  const [tab, setTab] = useState('general')
   const group = groups.find(g => g.key === openKey) || null
   useBack(() => setOpenKey(null), !!group)
   const [tagsOpen, setTagsOpen] = useState(false)
   useBack(() => setTagsOpen(false), tagsOpen)
-  useBack(() => setTab('days'), !!group && tab !== 'days')
+  useBack(() => setTab('general'), !!group && tab !== 'general')
   // * The page hides the add button while a festival is open.
   const inside = !!group
   useEffect(() => { onDetail(inside); return () => onDetail(false) }, [inside, onDetail])
@@ -279,7 +279,7 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
           const e = g.latest
           const acts = g.editions.reduce((n, x) => n + (x.acts || []).filter(a => a?.name).length, 0)
           return (
-            <button key={g.key} type="button" onClick={() => { setOpenKey(g.key); setEditionId(null); setTab('days') }} aria-label={`${g.name}, open festival`}
+            <button key={g.key} type="button" onClick={() => { setOpenKey(g.key); setEditionId(null); setTab('general') }} aria-label={`${g.name}, open festival`}
               style={{ ...card, display: 'block', width: '100%', padding: 0, textAlign: 'left', cursor: 'pointer', color: '#e2e0ff' }}>
               <div style={{ margin: '12px 12px 10px' }}><Band name={g.name} year={new Date(`${e.date.slice(0, 10)}T00:00:00Z`).getUTCFullYear()} colour={bandColour(e, palette)} /></div>
               <div style={{ display: 'flex', gap: 6, padding: '0 12px 12px', flexWrap: 'wrap' }}>
@@ -295,26 +295,54 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
   }
 
   const colour = bandColour(edition, palette)
-  const where = edition.venue || edition.city || ''
-  const short = { day: 'numeric', month: 'short' }
-  const range = edition.endDate && edition.endDate > edition.date ? `${fmtDate(edition.date, short)} – ${fmtDate(edition.endDate, short)}` : fmtDate(edition.date, short)
+  const where = [edition.venue, edition.city].filter(Boolean).join(', ')
+  const long = { day: 'numeric', month: 'short', year: 'numeric' }
+  const range = edition.endDate && edition.endDate > edition.date ? `${fmtDate(edition.date, { day: 'numeric', month: 'short' })} – ${fmtDate(edition.endDate, long)}` : fmtDate(edition.date, long)
   const picked = FESTIVAL_TAGS.filter(([id]) => entry.tags[id])
+  const friends = (Array.isArray(edition.friends) ? edition.friends : String(edition.friends || '').split(';')).map(f => String(f).trim()).filter(Boolean)
+  const photo = renderPhoto(edition)
+  // * Editions run newest first, so the left arrow goes back in time.
+  const at = group.editions.findIndex(e => e.id === edition.id)
+  const step = by => setEditionId(group.editions[at + by].id)
+  const year = group.editions.length < 2 ? stats.year : (
+    <span className="st-fest__year">
+      <button type="button" aria-label="Earlier year" disabled={at >= group.editions.length - 1} onClick={() => step(1)}>‹</button>
+      <b>{stats.year}</b>
+      <button type="button" aria-label="Later year" disabled={at <= 0} onClick={() => step(-1)}>›</button>
+    </span>
+  )
   return (
     <div className="st-fest">
-      <button type="button" className="st-fest__back" onClick={() => { setTab('days'); setOpenKey(null) }}>‹ All festivals</button>
-      <Band name={group.name} year={stats.year} colour={colour} />
-      <p className="st-fest__meta">{[range, where].filter(Boolean).join(' · ')}</p>
-      {group.editions.length > 1 && (
-        <div className="st-fest__years">
-          {group.editions.map(e => (
-            <button key={e.id} type="button" data-keep-colour="" aria-pressed={e.id === edition.id} aria-label={`${group.name} ${e.date.slice(0, 4)}`} onClick={() => setEditionId(e.id)}
-              style={{ background: bandColour(e, palette), color: BAND_TEXT }}>{e.date.slice(0, 4)}</button>
-          ))}
-        </div>
-      )}
-      <button type="button" className="st-fest__tags" aria-haspopup="dialog" aria-label="How was it? Change the tags" onClick={() => setTagsOpen(true)}>
-        <span>{picked.length ? picked.map(([id, text], i) => <em key={id}>{i > 0 && '· '}<TagIcon id={id} />{text.toLowerCase()}</em>) : 'How was it?'}</span><i aria-hidden="true">✎</i>
-      </button>
+      <button type="button" className="st-fest__back" onClick={() => { setTab('general'); setOpenKey(null) }}>‹ All festivals</button>
+      <Band name={group.name} year={year} colour={colour} />
+      <div className="st-binder st-fest__tabs" role="tablist" aria-label="Festival">
+        {[['general', 'General'], ['days', 'Line-up'], ['stats', 'Stats'], ['memories', 'Memories']].map(([id, text]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{text}</button>
+        ))}
+      </div>
+      <div className="st-panel">
+        {tab === 'general' && <>
+          <button type="button" className="st-fest__photo" onClick={() => onOpen(edition)} aria-label={photo ? 'Open this edition' : 'Add a photo'}>
+            {photo || <span>Add a photo ›</span>}
+          </button>
+          <dl className="st-fest__facts">
+            <div><dt>when</dt><dd>{range}</dd></div>
+            {where && <div><dt>where</dt><dd>{where}</dd></div>}
+            {friends.length > 0 && <div><dt>with</dt><dd>{friends.join(', ')}</dd></div>}
+            <div><dt>how it was</dt><dd><button type="button" aria-haspopup="dialog" aria-label="How was it? Change the tags" onClick={() => setTagsOpen(true)}>
+              {picked.map(([id, text], i) => <em key={id}>{i > 0 && '· '}<TagIcon id={id} />{text.toLowerCase()}</em>)}{picked.length === 0 && 'add'}<i aria-hidden="true">✎</i>
+            </button></dd></div>
+            {Number(edition.rating) > 0 && <div><dt>rating</dt><dd className="st-fest__stars">{stars(Number(edition.rating))}</dd></div>}
+          </dl>
+        </>}
+        {tab === 'days' && <>
+          <DaysTab key={edition.id} edition={edition} stats={stats} entry={entry} onOpen={onOpen} onSaveAct={(k, patch) => save(setActDetail(extras, edition.id, k, patch))} />
+          <div className="st-fest__links"><button type="button" onClick={() => onOpen(edition)}>Edit line-up ›</button></div>
+        </>}
+        {tab === 'stats' && <StatsTab group={group} edition={edition} stats={stats} compare={compare} buddies={buddies} badges={badges} />}
+        {tab === 'memories' && <MemoriesTab edition={edition} stats={stats} entry={entry} colour={colour} onNotify={onNotify}
+          onMemory={(day, text) => save(setMemory(extras, edition.id, day, text))} />}
+      </div>
       {tagsOpen && (
         <ModalOverlay label="How was it?" onDismiss={() => setTagsOpen(false)} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '0 28px', background: 'rgba(0,0,0,0.55)' }}>
           <div className="st-pop" tabIndex={-1} data-initial-focus>
@@ -325,19 +353,6 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
           </div>
         </ModalOverlay>
       )}
-      {tab === 'days' ? <>
-        <DaysTab key={edition.id} edition={edition} stats={stats} entry={entry} onOpen={onOpen} onSaveAct={(k, patch) => save(setActDetail(extras, edition.id, k, patch))} />
-        <div className="st-fest__links">
-          <button type="button" onClick={() => setTab('stats')}>Stats ›</button>
-          <button type="button" onClick={() => setTab('memories')}>Memories ›</button>
-          <button type="button" onClick={() => onOpen(edition)}>Edit line-up ›</button>
-        </div>
-      </> : <>
-        <button type="button" className="st-fest__back" onClick={() => setTab('days')}>‹ Line-up</button>
-        {tab === 'stats' && <StatsTab group={group} edition={edition} stats={stats} compare={compare} buddies={buddies} badges={badges} />}
-        {tab === 'memories' && <MemoriesTab edition={edition} stats={stats} entry={entry} colour={colour} onNotify={onNotify}
-          onMemory={(day, text) => save(setMemory(extras, edition.id, day, text))} />}
-      </>}
     </div>
   )
 }

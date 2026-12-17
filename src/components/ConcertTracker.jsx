@@ -11731,7 +11731,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                   </div>
                 )}
                 {(filterStatus.length === 0 || filterStatus.includes('past')) && past.length > 0 && (bandsView
-                  ? <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={updateSetting} onOpen={handleOpenConcert} onNotify={notify} onAdd={() => setAddFlowStep('type')} badges={badges} useBack={useBackButton} onDetail={setFestOpen} />
+                  ? <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={updateSetting} onOpen={handleOpenConcert} onNotify={notify} onAdd={() => setAddFlowStep('type')} badges={badges} useBack={useBackButton} onDetail={setFestOpen}
+                      renderPhoto={c => c.photo ? <PhotoImg eager path={c.photo} pos={c.photoPos} variant="list" style={{ position: 'absolute', inset: 0 }} /> : null} />
                   : <div className="stagger-list">{renderConcertList(past, settings.showListPhotos !== false, false, true)}</div>
                 )}
               </div>

@@ -1261,7 +1261,7 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
 // * should require opening it, not a stray gesture.
 // * `compact` is forced on for any not-yet-happened show: there is no photo,
 // * rating or setlist to show yet, so the full card would be mostly empty.
-function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showVenue = true, showGenreTags = true, onDelete = null }) {
+function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showVenue = true, showGenreTags = true, onDelete = null, thumb = false }) {
   const saleTime = concert.ticketSaleAt ? new Date(concert.ticketSaleAt).getTime() : NaN;
   const saleStarted = saleTime <= Date.now();
   const past = isPast(concert.date) && !concert.wishlist;
@@ -1307,6 +1307,13 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
     swipeStart.current = null;
   };
 
+  // * Shows: past cards carry a square picture, or the artist's first letter without one.
+  const side = thumb && past && showPhoto;
+  const picture = side && (concert.photo
+    ? <PhotoImg eager path={concert.photo} pos={concert.photoPos} variant="list" style={{ position: 'absolute', inset: 0 }} />
+    : <span aria-hidden="true" className="st-thumb__letter">{(concert.artist || '?').trim().charAt(0).toUpperCase()}</span>);
+  const sideStyle = { display: 'flex', alignItems: 'stretch', padding: 0, overflow: 'hidden', border: 0, borderLeft: 0, background: 'rgba(167,139,250,0.11)' };
+
   if (effectiveCompact) {
     const card = (
       <button onClick={() => swipeX === 0 && onOpen(concert)} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} style={{
@@ -1317,18 +1324,21 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
         display: "flex", alignItems: "center", gap: 10,
         transform: `translateX(${swipeX}px)`, transition: swipeStart.current ? "none" : "transform 0.25s ease",
         position: "relative",
+        ...(side ? { ...sideStyle, alignItems: 'center', height: 40 } : null),
       }}>
+        {side && <span className="st-thumb st-thumb--small">{picture}</span>}
         <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 13, fontWeight: 700, color: "#e2e0ff", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {concert.artist}
           <WishlistUpdateBadge concert={concert} />
+          {side && <small className="st-thumb__line">{[formatDate(concert.date), showVenue ? (online ? formatOnlineLocation(concert) : concert.venue) : null].filter(Boolean).join(' · ')}</small>}
         </span>
-        <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
+        {!side && <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
           {concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date) : ''}
-        </span>
+        </span>}
         {concert.rating ? (
-          <span style={{ display: "flex", alignItems: "center", gap: 3, flexShrink: 0 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 3, flexShrink: 0, marginRight: side ? 10 : 0 }}>
             {(concert.tags || []).includes('Cried') && <span title="Cried here" style={{ fontSize: 10 }}>💧</span>}
-            <span style={{ color: concert.favorite ? "#facc15" : "#a78bfa", fontSize: 11 }}>{"★".repeat(Math.min(concert.rating, 10))}</span>
+            <span style={{ color: concert.favorite ? "#facc15" : "#a78bfa", fontSize: 11 }}>{side ? '★' + concert.rating : "★".repeat(Math.min(concert.rating, 10))}</span>
           </span>
         ) : concert.wishlist ? (
           <span style={{ fontSize: 10, color: "#34d399", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>optional</span>
@@ -1353,7 +1363,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
     );
   }
 
-  const hasPhotoDivider = !!concert.photo;
+  const hasPhotoDivider = !!concert.photo && !side;
   return (
     <button
       onClick={() => onOpen(concert)}
@@ -1362,9 +1372,12 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
         border: `1px solid ${past ? "#1f1f35" : concert.wishlist ? "#1e3a2a" : "#33397a"}`,
         borderLeft: `3px solid ${accentColor}`,
         borderRadius: 12, padding: "8px 10px", cursor: "pointer",
-        transition: "all 0.15s ease", marginBottom: 8, position: "relative"
+        transition: "all 0.15s ease", marginBottom: 8, position: "relative",
+        ...(side ? sideStyle : null),
       }}
     >
+      {side && <span className="st-thumb">{picture}</span>}
+      <div className={side ? 'st-side' : undefined}>
       <WishlistUpdateBadge concert={concert} />
       {hasPhotoDivider && (
         <>
@@ -1377,7 +1390,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
             {isFestival && <Badge color="#1a1a30">FEST</Badge>}
             <span style={{
               fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 700,
-              color: "#e2e0ff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"
+              color: "#e2e0ff", whiteSpace: side ? "normal" : "nowrap", overflow: "hidden", textOverflow: "ellipsis"
             }}>{concert.artist}</span>
             {concert.seenAs && !isFestival && (() => {
               const cfg = {
@@ -1404,7 +1417,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
             </div>
           )}
         </div>
-        <div style={{ textAlign: "right", flexShrink: 0 }}>
+        <div className="st-card__end" style={{ textAlign: "right", flexShrink: 0 }}>
           {concert.rating && (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
               {(concert.tags || []).includes('Cried') && <span title="Cried here" style={{ fontSize: 11 }}>💧</span>}
@@ -1435,6 +1448,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
           {concert.subgenre && <Badge color="#13131f">{concert.subgenre}</Badge>}
         </div>
       )}
+      </div>
     </button>
   );
 }
@@ -10143,7 +10157,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
         <h3 className="st-quiet__head">What it shows</h3>
         <Collapsible title="Shows list" icon="card" defaultOpen={false} {...sec('p-cards')}
-          subtitle={{ label: `${[local.showVenueOnCards !== false, local.showGenreTagsOnCards !== false, !!local.groupByYear].filter(Boolean).length} of 3`, color: 'var(--text-muted)' }}>
+          subtitle={{ label: `${[local.showVenueOnCards !== false, local.showGenreTagsOnCards !== false, local.groupByYear !== false].filter(Boolean).length} of 3`, color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
             <SettingsRow label="Show venue" sub="Display venue name on cards">
               <SettingsToggle checked={local.showVenueOnCards !== false} onChange={checked => { lUpdate("showVenueOnCards", checked); }} />
@@ -10152,7 +10166,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               <SettingsToggle checked={local.showGenreTagsOnCards !== false} onChange={checked => { lUpdate("showGenreTagsOnCards", checked); }} />
             </SettingsRow>
             <SettingsRow label="Group by year" sub="Year headers in the list">
-              <SettingsToggle checked={!!local.groupByYear} onChange={checked => { lUpdate("groupByYear", checked); }} />
+              <SettingsToggle checked={local.groupByYear !== false} onChange={checked => { lUpdate("groupByYear", checked); }} />
             </SettingsRow>
           </div>
         </Collapsible>
@@ -11269,12 +11283,26 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     if (inLibrary) goLibrary(next); else setStatsTab(next)
   }
   const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'Settings' : isSummaryHeader ? 'all the music' : 'Stats'
-  const renderConcertList = (list, showPhoto, deletable = false) => {
-    if (!settings.groupByYear) {
+  const renderConcertList = (list, showPhoto, deletable = false, history = false) => {
+    if (history && settings.groupByYear !== false && (sortOrder === 'newest' || sortOrder === 'oldest')) {
+      const years = [...new Set(list.map(c => (c.date || '').slice(0, 4)))]
+      return years.map(year => {
+        const items = list.filter(c => (c.date || '').slice(0, 4) === year)
+        return (
+          <div key={year}>
+            <h3 className="st-year-head">{year || 'Unknown'}<span>{items.length} {items.length === 1 ? 'show' : 'shows'}</span></h3>
+            {items.map(c => <ConcertCard key={c.id} concert={c} thumb onOpen={handleOpenConcert} compact={compact} showPhoto={showPhoto}
+              showVenue={settings.showVenueOnCards !== false} showGenreTags={settings.showGenreTagsOnCards !== false} />)}
+          </div>
+        )
+      })
+    }
+    if (history || !settings.groupByYear) {
       return list.map(c => (
         <ConcertCard
           key={c.id}
           concert={c}
+          thumb={history}
           onOpen={handleOpenConcert}
           compact={compact}
           showPhoto={showPhoto}
@@ -11653,7 +11681,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                 )}
                 {(filterStatus.length === 0 || filterStatus.includes('past')) && past.length > 0 && (bandsView
                   ? <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={updateSetting} onOpen={handleOpenConcert} onNotify={notify} onAdd={() => setAddFlowStep('type')} badges={badges} useBack={useBackButton} />
-                  : <div className="stagger-list">{renderConcertList(past, settings.showListPhotos !== false)}</div>
+                  : <div className="stagger-list">{renderConcertList(past, settings.showListPhotos !== false, false, true)}</div>
                 )}
               </div>
             )}

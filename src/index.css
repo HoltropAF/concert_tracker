@@ -486,3 +486,17 @@ div.st-nav-item { cursor: default; }
 .st-data__danger summary { margin-top: 4px; list-style: none; cursor: pointer; font: 12px 'DM Sans', sans-serif; color: #f87171; text-decoration: underline; }
 .st-data__danger details > div { background: transparent !important; border: 0 !important; margin-top: 8px; text-align: left; }
 .st-data__danger details > div > div { background: transparent !important; padding: 0 !important; }
+
+/* Shows: a square picture on each past card, and a heading per year. */
+.st-thumb { position: relative; flex: none; width: 96px; min-height: 96px; align-self: stretch; display: grid; place-items: center; overflow: hidden; background: rgba(167, 139, 250, .2); }
+.st-thumb--small { width: 40px; min-height: 40px; }
+.st-thumb__letter { font: 800 28px 'Syne', sans-serif; color: #e2e0ff; }
+.st-thumb--small .st-thumb__letter { font-size: 14px; }
+.st-thumb__line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 10px 'DM Mono', monospace; color: var(--text-muted); }
+.st-year-head { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 4px 6px; font: 700 14px 'Syne', sans-serif; color: #e2e0ff; }
+.st-year-head span { font: 400 10px 'DM Mono', monospace; color: var(--text-muted); }
+.st-side { position: relative; flex: 1; min-width: 0; padding: 9px 10px; }
+.st-side .st-card__end { position: absolute; top: 9px; right: 10px; }
+.st-side .st-card__end > div:first-child span:last-child { font-size: 10px !important; }
+.st-side .st-card__end > div:last-child:not(:first-child) { position: absolute; top: 16px; right: 0; margin: 0 !important; }
+.st-side > div > div:first-child > div:first-child { padding-right: 74px; }

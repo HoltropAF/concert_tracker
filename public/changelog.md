@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.65 — 17 December 2026
+- A new bottom bar: a tinted bar with a line on top, the words Shows, Library, Stats and You under the icons, and a compass in the raised middle button (it still adds a show).
+- The bar follows your colours: its tint, line, active tab and compass change with the accent and the colour theme, in dark and light mode, and stay readable in every combination.
+- Long festival names are no longer cut off on the wristbands: the name wraps (and the year moves below it) in the list, on the festival page and on the share picture.
+- The festival page lists the acts like a setlist, one line each; tap an act for its note, rating and time and stage. "Who went with you" is now a row of name chips; tap one for the years.
+- "Festivals" in the Stats segments no longer breaks onto two lines on small phones.
+- The wristbands come in three soft colour families, Sunset (the default), Dusk and Meadow: choose one on Stats > Festivals. The choice is saved with your settings.
+- The setlist of a show is now a timeline of the night: the support act opens, then the show, a moment in the venue, back on stage and the encore, instead of plain Support and Headliner headings. Everything on a song works as before.
+- Share has a new choice, Setlist sheet: the whole night as the paper on stage, fitted on one picture (two for a very long night).
+- Share now also works from the Setlist and Financial tabs of a show.
+- Where you were: on a past show, drop a map pin on a venue drawing (end stage, or the centre stage of BTS in Paris), drag or nudge it into place and note your block and row. The next show of the same tour or venue starts with the same drawing, you can add drawings from a layout code, and the setlist sheet can include the picture.
+- In light mode, pictures inside pop-ups are no longer shown in reversed colours.
+- Make a Spotify playlist of a night: on the Setlist tab, check what goes in (and which songs are not linked), then create a private playlist in the order of the night.
+- Song of the night: tap the star on one song and add a short note; it also gets a star on the setlist sheet.
+- Moments you wrote down between songs, or where you cried, get their own mark on the timeline; surprise songs and live debuts get a small badge; doors and show time appear when you logged them.
+
 ## 1.1.64 — 16 December 2026
 - Badges moved to Stats: the Stats segments are now Summary, Year, Bands and Badges, and You no longer has a Badges tab. The Settings search and the medal in the strip open the new place.
 - The show page no longer draws an "Admit one" ticket picture.

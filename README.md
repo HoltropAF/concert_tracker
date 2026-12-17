@@ -27,12 +27,14 @@
 
 - **Log every show**: concerts, festivals and livestreams, past or still to come
 - **Keep the setlist**: import it and see which songs you've heard live the most
+- **Relive the night**: the setlist as a timeline with your moments and a song of the night, a shareable setlist sheet, and a private Spotify playlist in the same order
+- **Mark where you were**: a pin on a venue drawing, with your block and row
 - **Remember the night**: rating, photo, ticket and merch costs, notes
 - **Know your people**: who you went with, and how your tastes overlap
 - **See the patterns**: shows per year, genres, venues on a map, money spent
 - **Import a list**: ask an AI to turn your concert list into our format, paste it, check the preview and save, or restore a backup, right from Add a show
 - **Look back**: a Year in review story for any year, or all time, that you can share as a picture
-- **Festival wristbands**: one band per festival in Stats > Festivals, with a festival page for its editions, days, stats, buddies and a share card
+- **Festival wristbands**: one band per festival in Stats > Festivals, with a festival page for its editions, days, stats, buddies and a share card, in three colour families
 - **Collect badges**: 108 badges from your own shows, with levels, a showcase and a few secret ones
 - **Enjoy the small things**: confetti for milestones, undo, seasonal touches and haptics, each with a switch, and all of it still when Reduce Motion is on
 - **Take it with you**: installs on your phone like an app and works offline
@@ -43,7 +45,7 @@ All you need is a browser and an email address.
 
 1. Open **[settracker-theta.vercel.app](https://settracker-theta.vercel.app/)**
 2. Enter your email, tap **Email me a link**, and tap the link in your inbox
-3. Tap the round music-note button in the middle of the bottom bar to add your first show
+3. Tap the round compass button in the middle of the bottom bar to add your first show
 
 Just looking? Tap **Try the demo** on the first screen instead; no account needed. To keep the app on your phone, choose **Add to Home screen** from your browser's menu.
 

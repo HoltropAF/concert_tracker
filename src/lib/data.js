@@ -152,6 +152,10 @@ export const DEFAULT_SETTINGS = {
   badgeShowcase: [],
   // Festival extras per show id: stage/time/note per act, a sentence per day, camped/mud tags.
   festivalExtras: {},
+  // Wristband colour family on the Festivals page: sunset, dusk or meadow.
+  wristbandColours: 'sunset',
+  // Venue drawings added by pasting a layout code (Where you were).
+  stageLayouts: [],
   topArtistsRows: 6,
   topFriendsRows: 8,
   topVenuesRows: 5,

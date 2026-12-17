@@ -1,3 +1,6 @@
+import { fitLines } from './textWrap.js'
+import { SHEET } from './setlistSheet.js'
+import { PIN, VIEW, drawList } from './stageLayout.js'
 // * Draws shareable images with the plain canvas API (no extra library) and hands them to
 // * the phone's share sheet, or downloads them. Nothing is uploaded anywhere.
 
@@ -130,26 +133,121 @@ export const shareCanvas = (canvas, filename, title = 'My year in shows') => sha
 export const shareCanvases = (canvases, baseName, title) => shareBlobs(canvases, canvases.map((_, i) => canvases.length > 1 ? `${baseName}-${i + 1}.png` : `${baseName}.png`), title)
 
 // * "My Lowlands 2023": a flat card with the wristband and the top five acts. Drawn here, no pictures from outside.
-export function drawFestivalCard(content, colour = '#f472b6') {
-  const w = 1080, h = 1350, pad = 80, ink = '#0c0c14'
+export function drawFestivalCard(content, colour = '#dd9079') {
+  const w = 1080, h = 1350, pad = 80, ink = '#15101a'
   const canvas = newCanvas(w, h), ctx = canvas.getContext('2d')
   ctx.fillStyle = colour; ctx.fillRect(0, 0, w, h)
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(pad, pad, w - pad * 2, 190)
+  const font = size => `800 ${size}px 'Syne', 'DM Sans', system-ui, sans-serif`
+  const measure = (s, size) => { ctx.font = font(size); return ctx.measureText(s).width }
+  // The band: the whole name, on as many lines as it needs, with the year on its own line under it.
+  const name = fitLines(content.name, w - pad * 2 - 120, [84, 72, 62, 52], 2, measure)
+  const step = name.size * 1.15, band = Math.max(190, name.lines.length * step + 130)
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(pad, pad, w - pad * 2, band)
   ctx.fillStyle = 'rgba(0,0,0,0.12)'
-  for (let x = pad + 14; x < w - pad - 14; x += 24) ctx.fillRect(x, pad, 8, 190)
-  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(pad, pad, 22, 190); ctx.fillRect(w - pad - 22, pad, 22, 190)
+  for (let x = pad + 14; x < w - pad - 14; x += 24) ctx.fillRect(x, pad, 8, band)
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(pad, pad, 22, band); ctx.fillRect(w - pad - 22, pad, 22, band)
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = ink
-  ctx.font = "800 84px 'Syne', 'DM Sans', system-ui, sans-serif"
-  ctx.fillText(fit(ctx, content.name, w - pad * 2 - 380), pad + 60, pad + 98)
-  ctx.textAlign = 'right'; ctx.font = "600 56px 'DM Mono', ui-monospace, monospace"
-  ctx.fillText(String(content.year), w - pad - 60, pad + 98)
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
-  ctx.font = "800 100px 'Syne', 'DM Sans', system-ui, sans-serif"
-  ctx.fillText(fit(ctx, content.title, w - pad * 2), pad, 560)
+  ctx.font = font(name.size)
+  const top = pad + (band - name.lines.length * step - 60) / 2
+  name.lines.forEach((line, i) => ctx.fillText(line, pad + 60, top + step * (i + 0.5)))
+  ctx.font = "600 48px 'DM Mono', ui-monospace, monospace"
+  ctx.fillText(String(content.year), pad + 60, top + name.lines.length * step + 36)
+  ctx.textBaseline = 'alphabetic'
+  const title = fitLines(content.title, w - pad * 2, [100, 86, 74, 62], 2, measure)
+  ctx.font = font(title.size)
+  let y = pad + band + 150
+  for (const line of title.lines) { ctx.fillText(line, pad, y); y += title.size * 1.15 }
+  const listTop = y + 40
   ctx.font = "700 54px 'DM Sans', system-ui, sans-serif"
-  content.top.forEach((name, i) => ctx.fillText(fit(ctx, `${i + 1}. ${name}`, w - pad * 2), pad, 700 + i * 96))
+  content.top.forEach((act, i) => ctx.fillText(fit(ctx, `${i + 1}. ${act}`, w - pad * 2), pad, listTop + i * 90))
   ctx.font = "500 38px 'DM Mono', ui-monospace, monospace"; ctx.globalAlpha = 0.8
   ctx.fillText(fit(ctx, content.footer, w - pad * 2), pad, h - 90)
   ctx.globalAlpha = 1
+  return canvas
+}
+
+// * The setlist sheet: a white page taped up, the whole night in capitals. `plan` comes from
+// * planSheet (lib/setlistSheet); one canvas per page.
+const sheetFont = (size, weight = 800) => `${weight} ${size}px 'Syne', 'DM Sans', system-ui, sans-serif`
+export function sheetMeasure() {
+  const ctx = newCanvas(1, 1).getContext('2d')
+  return (s, size) => { ctx.font = sheetFont(size); return ctx.measureText(s).width }
+}
+export function drawSetlistSheet(plan, index, meta) {
+  const { width: w, height: h, pad, top } = SHEET
+  const canvas = newCanvas(w, h), ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#efeadc'; ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = 'rgba(160,150,115,0.45)'; ctx.fillRect(w * 0.35, 0, w * 0.3, 64)
+  ctx.fillStyle = '#17150f'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+  const title = fitLines(meta.artist.toUpperCase(), w - pad * 2, [110, 92, 76, 62], 2, (s, size) => { ctx.font = sheetFont(size); return ctx.measureText(s).width })
+  ctx.font = sheetFont(title.size)
+  let y = 150
+  for (const line of title.lines.slice(0, 2)) { ctx.fillText(fit(ctx, line, w - pad * 2), w / 2, y); y += title.size * 1.05 }
+  ctx.font = "500 30px 'DM Mono', ui-monospace, monospace"
+  for (const line of [meta.tour, meta.where, meta.stars].filter(Boolean)) { ctx.fillText(fit(ctx, line.toUpperCase(), w - pad * 2), w / 2, y); y += 44 }
+  const { size, lineHeight, width } = plan
+  ctx.textAlign = 'left'
+  const noteSize = Math.round(size * 0.62)
+  plan.pages[index].forEach((column, c) => {
+    const x = pad + c * (width + 40)
+    for (const item of column) {
+      let line = top + item.y + size
+      if (item.type === 'song') {
+        ctx.fillStyle = '#8a8578'; ctx.font = `500 ${noteSize}px 'DM Mono', ui-monospace, monospace`
+        ctx.fillText(String(item.n), x, line)
+        ctx.fillStyle = '#17150f'; ctx.font = sheetFont(size)
+        for (const text of item.lines) { ctx.fillText(text, x + size * 2, line); line += lineHeight }
+        ctx.fillStyle = '#6b665a'; ctx.font = `400 ${noteSize}px 'DM Sans', system-ui, sans-serif`
+        for (const text of item.noteLines) { ctx.fillText(fit(ctx, text, width - size * 2), x + size * 2, line - lineHeight + Math.round(size * 0.85)); line += Math.round(size * 0.8) }
+      } else {
+        line += Math.round(size * 0.5)
+        ctx.fillStyle = '#17150f'; ctx.fillRect(x, line - size - 8, width, item.type === 'act' ? 6 : 3)
+        ctx.font = sheetFont(item.type === 'act' ? size : Math.round(size * 0.82))
+        ctx.fillStyle = item.type === 'act' ? '#a03060' : '#17150f'
+        for (const text of item.lines) { ctx.fillText(text, x, line + 4); line += lineHeight }
+      }
+    }
+  })
+  ctx.fillStyle = '#8a8578'; ctx.textAlign = 'center'; ctx.font = "400 28px 'DM Mono', ui-monospace, monospace"
+  ctx.fillText(plan.pages.length > 1 ? `settracker · ${index + 1} of ${plan.pages.length}` : 'settracker', w / 2, h - 60)
+  return canvas
+}
+
+// * "Where I was": the venue drawing with the pin, as its own picture next to the setlist sheet.
+export function drawSpotImage(layout, palette, spot, meta) {
+  const w = 1080, h = 1350
+  const canvas = newCanvas(w, h), ctx = canvas.getContext('2d')
+  ctx.fillStyle = palette.background; ctx.fillRect(0, 0, w, h)
+  const scale = (w - 80) / VIEW.w
+  ctx.save(); ctx.translate(40, 300); ctx.scale(scale, scale)
+  for (const s of drawList(layout, palette)) {
+    ctx.save()
+    if (s.clip) ctx.clip(new Path2D(s.clip.d), 'evenodd')
+    if (s.text !== undefined) { ctx.fillStyle = s.fill; ctx.textAlign = 'center'; ctx.font = '800 16px system-ui, sans-serif'; ctx.fillText(s.text, s.x, s.y) }
+    else {
+      const path = new Path2D(s.d)
+      if (s.fill) { ctx.fillStyle = s.fill; ctx.fill(path) }
+      if (s.stroke) { ctx.strokeStyle = s.stroke; ctx.lineWidth = s.width; ctx.stroke(path) }
+    }
+    ctx.restore()
+  }
+  if (spot.x != null) {
+    ctx.save(); ctx.translate(spot.x, spot.y)
+    const pin = new Path2D(PIN.path)
+    ctx.fillStyle = palette.pin; ctx.fill(pin); ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = palette.pinEdge; ctx.stroke(pin)
+    ctx.beginPath(); ctx.arc(PIN.hole.cx, PIN.hole.cy, PIN.hole.r, 0, Math.PI * 2); ctx.fillStyle = palette.pinEdge; ctx.fill()
+    ctx.restore()
+  }
+  ctx.restore()
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = palette.stage
+  const measure = (s, size) => { ctx.font = sheetFont(size); return ctx.measureText(s).width }
+  const title = fitLines(meta.artist, w - 120, [80, 66, 54], 2, measure)
+  ctx.font = sheetFont(title.size)
+  title.lines.slice(0, 2).forEach((line, i) => ctx.fillText(fit(ctx, line, w - 120), w / 2, 120 + i * title.size * 1.1))
+  ctx.fillStyle = palette.words; ctx.font = "500 32px 'DM Mono', ui-monospace, monospace"
+  ctx.fillText(fit(ctx, meta.where, w - 120), w / 2, 270)
+  ctx.fillText(fit(ctx, meta.spot || 'Where I was', w - 120), w / 2, h - 110)
+  ctx.font = "400 28px 'DM Mono', ui-monospace, monospace"
+  ctx.fillText('settracker', w / 2, h - 50)
   return canvas
 }

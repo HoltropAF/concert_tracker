@@ -2,7 +2,10 @@
 
 ## 1.1.71 — 17 December 2026
 - "all the music" has a new top: two stage lights sweep behind the title, and one line shows your concerts, festivals and how many days until the next show. Tap it to open that show.
-- The big "Up next" card is gone, and the years are centred.
+- Shows and money are one plot: per year on All, per month in a year. Swipe it to move between years, and the bars move with you.
+- All-time favourites are on a timeline with their photos. The pen next to the title lets you pick them there.
+- New shortcuts above the bottom bar: add a show, log last night, your library, and finish your shows.
+- The number boxes, pie charts and the "Up next" card are gone from this page, and the years are centred.
 - "older" opens a little pop-up with your earlier years.
 
 ## 1.1.70 — 17 December 2026

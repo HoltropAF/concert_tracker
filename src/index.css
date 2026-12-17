@@ -196,7 +196,7 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
 /* A rounded search field with its sort and filter pills inside. */
 .st-search-row { border: 1px solid #2a2750; border-radius: 99px; background: #13131f; padding: 0 8px 0 4px !important; margin: 8px 0 14px !important; min-height: 42px; gap: 6px !important; }
 .st-search-row input { border: 0 !important; background: transparent !important; min-height: 40px; padding: 0 10px !important; }
-.st-search-row.st-inset { margin: 8px 16px 14px !important; }
+.st-search-row.st-inset { margin: 8px 16px 14px !important; }
 .st-search-row:focus-within { border-color: var(--accent); }
 
 /* Empty pages: faint ruled paper and a compass that floats gently. */
@@ -215,7 +215,7 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
 :root[data-motion="reduced"] .st-from-right, :root[data-motion="reduced"] .st-from-left { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .st-from-right, .st-from-left { animation: none !important; } }
 .st-pill:not([aria-pressed="true"]) { color: #9491b8 !important; }
-
+
 /* "all the music": stage lights behind the title, each sweeping at its own pace. */
 .st-stage { position: relative; }
 .st-stage > :not(.st-lights) { position: relative; }
@@ -233,49 +233,91 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
 .st-stage-line b { color: var(--accent); }
 .st-stage-line button { background: none; border: 0; padding: 10px 0; margin: -10px 0; font: inherit; color: inherit; cursor: pointer; }
 
-/* The compass turns while it is held down. */
-.st-compass svg { pointer-events: none; }
-@keyframes st-spin { to { transform: rotate(360deg); } }
-.st-compass[data-held] svg { animation: st-spin 0.7s linear infinite; }
-:root[data-motion="reduced"] .st-compass[data-held] svg { animation: none; }
-@media (prefers-reduced-motion: reduce) { .st-compass[data-held] svg { animation: none; } }
-
-/* You: a left title, a slim version strip, binder tabs joined to their panel, and the credits
-   resting at the foot of the panel. On short screens or large text the page simply scrolls. */
-.st-you-title { grid-column: 1 / -1 !important; text-align: left; padding: 0 14px 14px; border-bottom: 1px solid #2a2750; }
-.st-you { flex: 1 0 auto; display: flex; flex-direction: column; width: min(100%, 430px); margin: 0 auto; box-sizing: border-box; padding: 6px 14px 0; }
-.st-binder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin-top: 4px; border-bottom: 1px solid #7d68c8; }
-.st-binder button { position: relative; min-height: 30px; padding: 2px; border: 1px solid transparent; border-bottom: 0; border-radius: 7px 7px 0 0; background: #55459e; color: #ffffff; font: 11px 'DM Sans', sans-serif; cursor: pointer; overflow-wrap: anywhere; }
-.st-binder button:nth-child(n+3) { background: #6252ad; }
-.st-binder button::after { content: ''; position: absolute; inset: -12px 0 0; }
-.st-binder button[aria-selected="true"] { z-index: 1; margin-bottom: -1px; border-color: #7d68c8; background: #15131f; color: var(--accent); font-weight: 700; }
-.st-panel { flex: 1 0 auto; display: flex; flex-direction: column; border: 1px solid #7d68c8; border-top: 0; border-radius: 0 0 9px 9px; background: #15131f; padding: 14px 16px 10px; }
-.st-account { display: grid; grid-template-columns: 34px minmax(0, 1fr) 44px; align-items: center; gap: 10px; margin-bottom: 8px; }
-.st-account__avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #0c0c14; font: 700 12px 'DM Mono', monospace; }
-.st-account__who b { display: block; font: 700 14px 'Syne', sans-serif; color: #e2e0ff; overflow-wrap: anywhere; }
-.st-account__who small { display: block; font-size: 11px; color: #9491b8; overflow-wrap: anywhere; }
-.st-account__more { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: #c4c2f0; font-size: 22px; line-height: 1; cursor: pointer; }
-.st-account__more[aria-expanded="true"] { background: rgba(167, 139, 250, 0.18); }
-.st-account__body { margin: 0 0 10px; padding: 4px 0 4px 44px; border-bottom: 1px solid #2a2750; }
-.st-account__action { display: block; min-height: 40px; border: 0; background: none; padding: 0; color: var(--accent); font-size: 12.5px; cursor: pointer; text-align: left; }
-.st-links { display: grid; justify-items: start; margin: 14px 0 4px; }
-.st-links h2 { margin: 0 0 6px; font: 700 16px 'Syne', sans-serif; color: #e2e0ff; }
-.st-links a { position: relative; min-height: 22px; padding: 2px 0; margin-inline-start: 13px; color: var(--accent); text-decoration: none; font: 12px/1.3 'DM Sans', sans-serif; }
-.st-links a::after { content: ''; position: absolute; inset: -3px 0; }
-.st-credits { margin-top: auto; padding: 16px 0 6px; }
-
-/* Bottom bar, with the same measurements as myrecipes: 60px high, a 58px compass rising 22px
-   above it (54, 52 and 19 on screens of 360px and narrower). */
-.st-nav { position: relative; flex-shrink: 0; display: flex; padding-bottom: env(safe-area-inset-bottom, 0px); }
-.st-nav-item { flex: 1 1 0; min-width: 0; min-height: 44px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 10px 0 8px; margin: 0; background: none; border: 0; cursor: pointer; font-family: 'DM Mono', monospace; font-size: 0.6875rem; }
-div.st-nav-item { cursor: default; }
-.st-nav-item > svg { width: 20px; height: 20px; flex: none; margin-bottom: 3px; }
-.st-nav-word { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: normal; }
-.st-nav .st-compass { width: 58px; height: 58px; flex: none; margin-top: -33px; }
-.st-nav .st-compass svg { width: 44px; height: 44px; }
-@media (max-width: 360px) {
-  .st-nav-item { padding: 8px 0 6px; font-size: 0.625rem; }
-  .st-nav-item > svg { width: 17px; height: 17px; }
-  .st-nav .st-compass { width: 52px; height: 52px; margin-top: -28px; }
-  .st-nav .st-compass svg { width: 40px; height: 40px; }
-}
+/* The compass turns while it is held down. */
+.st-compass svg { pointer-events: none; }
+@keyframes st-spin { to { transform: rotate(360deg); } }
+.st-compass[data-held] svg { animation: st-spin 0.7s linear infinite; }
+:root[data-motion="reduced"] .st-compass[data-held] svg { animation: none; }
+@media (prefers-reduced-motion: reduce) { .st-compass[data-held] svg { animation: none; } }
+
+/* You: a left title, a slim version strip, binder tabs joined to their panel, and the credits
+   resting at the foot of the panel. On short screens or large text the page simply scrolls. */
+.st-you-title { grid-column: 1 / -1 !important; text-align: left; padding: 0 14px 14px; border-bottom: 1px solid #2a2750; }
+.st-you { flex: 1 0 auto; display: flex; flex-direction: column; width: min(100%, 430px); margin: 0 auto; box-sizing: border-box; padding: 6px 14px 0; }
+.st-binder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin-top: 4px; border-bottom: 1px solid #7d68c8; }
+.st-binder button { position: relative; min-height: 30px; padding: 2px; border: 1px solid transparent; border-bottom: 0; border-radius: 7px 7px 0 0; background: #55459e; color: #ffffff; font: 11px 'DM Sans', sans-serif; cursor: pointer; overflow-wrap: anywhere; }
+.st-binder button:nth-child(n+3) { background: #6252ad; }
+.st-binder button::after { content: ''; position: absolute; inset: -12px 0 0; }
+.st-binder button[aria-selected="true"] { z-index: 1; margin-bottom: -1px; border-color: #7d68c8; background: #15131f; color: var(--accent); font-weight: 700; }
+.st-panel { flex: 1 0 auto; display: flex; flex-direction: column; border: 1px solid #7d68c8; border-top: 0; border-radius: 0 0 9px 9px; background: #15131f; padding: 14px 16px 10px; }
+.st-account { display: grid; grid-template-columns: 34px minmax(0, 1fr) 44px; align-items: center; gap: 10px; margin-bottom: 8px; }
+.st-account__avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #0c0c14; font: 700 12px 'DM Mono', monospace; }
+.st-account__who b { display: block; font: 700 14px 'Syne', sans-serif; color: #e2e0ff; overflow-wrap: anywhere; }
+.st-account__who small { display: block; font-size: 11px; color: #9491b8; overflow-wrap: anywhere; }
+.st-account__more { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: #c4c2f0; font-size: 22px; line-height: 1; cursor: pointer; }
+.st-account__more[aria-expanded="true"] { background: rgba(167, 139, 250, 0.18); }
+.st-account__body { margin: 0 0 10px; padding: 4px 0 4px 44px; border-bottom: 1px solid #2a2750; }
+.st-account__action { display: block; min-height: 40px; border: 0; background: none; padding: 0; color: var(--accent); font-size: 12.5px; cursor: pointer; text-align: left; }
+.st-links { display: grid; justify-items: start; margin: 14px 0 4px; }
+.st-links h2 { margin: 0 0 6px; font: 700 16px 'Syne', sans-serif; color: #e2e0ff; }
+.st-links a { position: relative; min-height: 22px; padding: 2px 0; margin-inline-start: 13px; color: var(--accent); text-decoration: none; font: 12px/1.3 'DM Sans', sans-serif; }
+.st-links a::after { content: ''; position: absolute; inset: -3px 0; }
+.st-credits { margin-top: auto; padding: 16px 0 6px; }
+
+/* Bottom bar, with the same measurements as myrecipes: 60px high, a 58px compass rising 22px
+   above it (54, 52 and 19 on screens of 360px and narrower). */
+.st-nav { position: relative; flex-shrink: 0; display: flex; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.st-nav-item { flex: 1 1 0; min-width: 0; min-height: 44px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 10px 0 8px; margin: 0; background: none; border: 0; cursor: pointer; font-family: 'DM Mono', monospace; font-size: 0.6875rem; }
+div.st-nav-item { cursor: default; }
+.st-nav-item > svg { width: 20px; height: 20px; flex: none; margin-bottom: 3px; }
+.st-nav-word { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: normal; }
+.st-nav .st-compass { width: 58px; height: 58px; flex: none; margin-top: -33px; }
+.st-nav .st-compass svg { width: 44px; height: 44px; }
+@media (max-width: 360px) {
+  .st-nav-item { padding: 8px 0 6px; font-size: 0.625rem; }
+  .st-nav-item > svg { width: 17px; height: 17px; }
+  .st-nav .st-compass { width: 52px; height: 52px; margin-top: -28px; }
+  .st-nav .st-compass svg { width: 40px; height: 40px; }
+}
+
+/* "all the music", below the year buttons: the plot or favourites, then the shortcuts. */
+
+.st-board { flex: none; margin-top: 6px; min-height: 236px; touch-action: pan-y; user-select: none; }
+.st-plot__head { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; font: 10px 'DM Sans', sans-serif; color: var(--text-muted); }
+.st-plot__head b { margin-right: auto; font: 400 11px 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.06em; }
+.st-plot__head i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+.st-plot { position: relative; height: 196px; margin-top: 14px; }
+.st-plot__col { position: absolute; top: 0; height: 100%; translate: -50% 0; transition: left 0.5s cubic-bezier(.3,.8,.3,1), width 0.5s, opacity 0.4s; }
+.st-plot__col > * { position: absolute; left: 0; width: 100%; text-align: center; font-style: normal; transition: height 0.5s cubic-bezier(.3,.8,.3,1), top 0.5s cubic-bezier(.3,.8,.3,1), color 0.3s; }
+.st-plot__col em { left: -40%; width: 180%; font: 9px 'DM Mono', monospace; color: var(--text-muted); white-space: nowrap; }
+.st-plot__col i { border-radius: 3px; }
+.st-plot__col span { top: 81px; font: 10px 'DM Mono', monospace; }
+.st-faves__head { display: flex; align-items: center; justify-content: center; gap: 2px; font: 11px 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.st-faves__head button { width: 36px; height: 30px; margin: -8px -10px -8px 0; border: 0; background: none; color: var(--accent); font-size: 15px; cursor: pointer; }
+.st-go:disabled { opacity: 0.4; cursor: default; }
+.st-go__star { font-size: 18px !important; }
+.st-faves { position: relative; list-style: none; margin: 12px 0 0; padding: 0; }
+.st-faves::before { content: ''; position: absolute; left: 107px; top: 22px; bottom: 22px; width: 2px; background: #6d5fb0; }
+.st-faves button { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 3px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.st-faves small { flex: none; width: 76px; text-align: right; font: 10.5px 'DM Mono', monospace; color: var(--text-muted); }
+.st-faves i { flex: none; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.st-faves i:empty { width: 12px; height: 12px; margin: 0 11px; }
+.st-faves b { min-width: 0; font: 700 14px 'DM Sans', sans-serif; color: #e2e0ff; overflow-wrap: anywhere; }
+.st-faves__empty { padding: 24px 0; text-align: center; font: 12px 'DM Mono', monospace; color: var(--text-muted); }
+.st-board__dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 4px 0 8px; }
+.st-board__dots i { width: 6px; height: 6px; border-radius: 9px; background: #4a4470; transition: width 0.3s; }
+.st-board__dots i.on { width: 16px; background: var(--accent); }
+.st-goes { flex: none; margin-top: auto; padding-bottom: 24px; }
+.st-go { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 4px 2px; border: 0; border-bottom: 1px solid #2a2750; background: none; color: #e2e0ff; text-align: left; cursor: pointer; }
+.st-go svg { flex: none; }
+.st-go span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.st-go b { display: block; font: 700 13px 'DM Sans', sans-serif; }
+.st-go small { display: block; font: 9.5px 'DM Mono', monospace; color: var(--text-muted); }
+.st-go em { font: 700 10px 'DM Mono', monospace; font-style: normal; padding: 1px 6px; border-radius: 99px; background: #f472b6; color: #0c0c14; }
+.st-go i { font-style: normal; font-size: 15px; color: var(--accent); }
+.st-finish { width: min(340px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow-y: auto; box-sizing: border-box; padding: 14px 16px; border: 1.5px solid #a78bfa; border-radius: 18px; background: #15131f; }
+.st-finish__head { display: flex; align-items: center; justify-content: space-between; }
+.st-finish__head h2 { margin: 0; font: 800 16px 'Syne', sans-serif; color: #e2e0ff; }
+.st-finish__head button { width: 44px; height: 44px; border: 0; background: none; color: #c4c2f0; font-size: 22px; cursor: pointer; }
+:root[data-motion="reduced"] .st-plot__col, :root[data-motion="reduced"] .st-plot__col > * { transition: none; }
+@media (prefers-reduced-motion: reduce) { .st-plot__col, .st-plot__col > *, .st-board__dots i { transition: none; } }

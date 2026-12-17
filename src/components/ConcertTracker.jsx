@@ -9894,16 +9894,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
         return (
           <>
-            {/* A small dot says whether something needs attention; the group's own row says where. */}
-            <h3 className="st-quiet__head">
-              Your categories
-              {(totals.unsaved > 0 || totals.dupes > 0) && (
-                <span title="Used in your shows but missing from your lists, or possibly double">
-                  <i data-keep-colour="" aria-hidden="true" />
-                  {[totals.unsaved > 0 && `${totals.unsaved} to add`, totals.dupes > 0 && `${totals.dupes} double`].filter(Boolean).join(' · ')}
-                </span>
-              )}
-            </h3>
+            <h3 className="st-quiet__head">Your categories</h3>
 
             {GROUPS.map(g => {
               const gUnsaved = g.lists.reduce((n, l) => n + analysis[l.key].unsaved.length, 0);

@@ -7,6 +7,8 @@
 - New shortcuts above the bottom bar: add a show, log last night, your library, and finish your shows.
 - The number boxes, pie charts and the "Up next" card are gone from this page, and the years are centred.
 - Festival wristbands moved: tap Fest on Shows to see them. Stats has a purple banner to switch between Year and Badges.
+- Badges has a new front page: your level on a record with your pinned badges beside it, what is nearly yours, and a collage of the ones you are working on. All badges are one tap away.
+- Tap a record and notes fly out of it.
 - The Year page is new: a spinning record in the year plays your year in review, swipe to change year, and see genres, venue sizes, costs and your highlights.
 - "older" opens a little pop-up with your earlier years.
 

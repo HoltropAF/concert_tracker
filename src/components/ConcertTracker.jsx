@@ -3858,7 +3858,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
         </div>
       )}
       {statsTab === "review" && <YearReview concerts={concerts} settings={settings} onNotify={onNotify} costOf={c => ticketTotal(c) + (c.merch || []).reduce((sum, m) => sum + (parseFloat(m.price) || 0), 0)} />}
-      {statsTab === "badges" && badges && <BadgesView badges={badges} embedded showcase={settings.badgeShowcase} onPin={ids => onUpdateSetting('badgeShowcase', ids)} onNotify={onNotify} />}
+      {statsTab === "badges" && badges && <BadgesView badges={badges} embedded useBack={useBackButton} showcase={settings.badgeShowcase} onPin={ids => onUpdateSetting('badgeShowcase', ids)} onNotify={onNotify} />}
       {statsTab === "friends" && <FriendsView concerts={concerts} onOpen={onOpen} settings={settings} onUpdateSetting={onUpdateSetting} onSaveConcertQuiet={onSaveConcertQuiet} onNotify={onNotify} onBackToSummary={() => setStatsTab("summary")} initialSelectedFriend={initialSelectedFriend} onInitialFriendConsumed={onInitialFriendConsumed} onRememberFriend={onRememberFriend} />}
       </>}
     </div>

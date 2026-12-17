@@ -359,3 +359,41 @@ div.st-nav-item { cursor: default; }
 .st-facts span { font: 10px 'DM Mono', monospace; color: var(--accent); }
 :root[data-motion="reduced"] .st-note, :root[data-motion="reduced"] .st-record__turn { animation: none; }
 @media (prefers-reduced-motion: reduce) { .st-note, .st-record__turn { animation: none; } }
+
+/* Badges: the level record with your pins, what is nearly yours, and a collage above the bar. */
+.st-trophies { display: flex; flex-direction: column; min-height: calc(100dvh - 120px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px)); text-align: center; }
+.st-trophies__about { margin: 8px 0 4px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.st-trophies__about b { font: 700 19px 'Kalam', cursive; color: #e2e0ff; }
+.st-trophies__top { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.st-trophies__level { flex: 1; min-width: 0; font: 11px 'DM Mono', monospace; color: var(--text-muted); }
+.st-trophies__level svg { display: block; width: min(200px, 100%); margin: 0 auto 6px; }
+.st-trophies__pins { width: 86px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.st-pin { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.st-pin small, .st-collage small { display: block; max-width: 100%; font: 700 11px 'Kalam', cursive; color: #e2e0ff; line-height: 1.25; overflow-wrap: anywhere; }
+.st-pin--empty span { display: grid; place-items: center; width: 50px; height: 50px; margin-bottom: 14px; border: 2px dashed #4a4470; border-radius: 50%; color: var(--text-muted); font-size: 20px; }
+.st-trophies__edit { min-height: 30px; border: 0; background: none; font: 10px 'DM Mono', monospace; color: var(--accent); cursor: pointer; }
+.st-sticker { position: relative; display: grid; place-items: center; flex: none; }
+.st-sticker svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.st-sticker > span { position: relative; line-height: 1; }
+.st-sticker__faded { opacity: 0.5; filter: grayscale(1) !important; }
+.st-near { list-style: none; margin: 4px 0; padding: 0; }
+.st-near button { display: grid; grid-template-columns: 24px minmax(0, 7.5rem) minmax(30px, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 3px 0; border: 0; border-bottom: 1px solid #2a2750; background: none; text-align: left; cursor: pointer; }
+.st-near b { font: 700 12px 'DM Sans', sans-serif; color: #e2e0ff; overflow-wrap: anywhere; }
+.st-near i { height: 5px; border-radius: 99px; overflow: hidden; background: #2e2a4d; }
+.st-near u { display: block; height: 100%; background: var(--accent); }
+.st-near small { font: 9px 'DM Mono', monospace; color: var(--text-muted); white-space: nowrap; }
+.st-trophies__foot { margin-top: auto; padding-bottom: 28px; }
+.st-trophies__all { min-height: 40px; border: 0; background: none; font: 700 16px 'Kalam', cursive; color: var(--accent); cursor: pointer; }
+.st-collage { display: flex; justify-content: center; flex-wrap: wrap; }
+.st-collage button { display: flex; flex-direction: column; align-items: center; width: 16.6%; min-width: 58px; padding: 0; border: 0; background: none; cursor: pointer; rotate: -8deg; }
+.st-collage button:nth-child(2n) { rotate: 7deg; translate: 0 14px; }
+.st-collage button:nth-child(3n) { rotate: -3deg; translate: 0 4px; }
+/* Notes flying out of a tapped record. */
+.st-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 2; }
+.st-burst span { position: absolute; font: 700 28px 'DM Sans', sans-serif; opacity: 0; animation: st-burst 1s ease-out forwards; }
+@keyframes st-burst { 15% { opacity: 1; } 100% { translate: var(--x) var(--y); rotate: 20deg; opacity: 0; } }
+.st-record-wrap { position: relative; display: inline-block; }
+.st-trophies__spin { position: relative; display: block; width: min(200px, 100%); margin: 0 auto 6px; padding: 0; border: 0; background: none; cursor: pointer; }
+.st-trophies__spin svg { margin: 0; width: 100%; }
+:root[data-motion="reduced"] .st-burst { display: none; }
+@media (prefers-reduced-motion: reduce) { .st-burst { display: none; } }

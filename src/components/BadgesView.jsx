@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ModalOverlay from './ModalOverlay'
+import NoteBurst from './NoteBurst'
 import { DIALOG_SCRIM, DIALOG_CARD } from './Dialog'
 import { BADGE_GROUPS, closestToUnlocking, filterBadges, cleanShowcase, tierNamesFor } from '../lib/badges'
 import { drawBadgeImage, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
@@ -25,6 +26,20 @@ const bar = (fraction, label) => (
     <div style={{ height: '100%', width: `${Math.round(fraction * 100)}%`, background: 'var(--accent)', borderRadius: 99 }} />
   </div>
 )
+
+// * A round badge sticker: the rim shows the tier, or how far along you are.
+function Sticker({ badge, size, progress = null }) {
+  const round = 2 * Math.PI * 28
+  return (
+    <span className="st-sticker" style={{ width: size, height: size }} aria-hidden="true">
+      <svg viewBox="0 0 62 62">
+        <circle cx="31" cy="31" r="28" fill="#15131f" stroke={progress === null ? ringOf(badge) : '#2e2a4d'} strokeWidth="5" />
+        {progress > 0 && <circle cx="31" cy="31" r="28" fill="none" stroke="#38bdf8" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${round * Math.min(1, progress)} ${round}`} transform="rotate(-90 31 31)" />}
+      </svg>
+      <span data-keep-colour="" className={progress !== null && !badge.earned ? 'st-sticker__faded' : undefined} style={{ fontSize: size * 0.4 }}>{badge.icon}</span>
+    </span>
+  )
+}
 
 function Tile({ badge, pop, onOpen }) {
   const hidden = badge.secret && !badge.earned
@@ -78,13 +93,17 @@ function Detail({ badge, pinned, canPin, onPin, onShare, onClose }) {
 
 // * The full Badges page: level, showcase, what is closest to unlocking, then every badge
 // * by category with search and filters. Locked secret badges only ever show "???".
-export default function BadgesView({ badges, onBack, embedded = false, showcase = [], onPin = () => {}, onNotify = () => {} }) {
+export default function BadgesView({ badges, embedded = false, showcase = [], onPin = () => {}, onNotify = () => {}, useBack = () => {} }) {
   const heading = useRef(null)
   const [fresh] = useState(() => new Set(freshBadgeKeys))
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('all')
   const [group, setGroup] = useState('all')
   const [sheet, setSheet] = useState(null)
+  const [all, setAll] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const [burst, setBurst] = useState(0)
+  useBack(() => setAll(false), all)
   useEffect(() => { freshBadgeKeys.clear(); if (!embedded) heading.current?.focus({ preventScroll: true }) }, [embedded])
   const justUnlocked = badge => [...fresh].some(k => k.startsWith(`${badge.id}:`))
   const pinned = useMemo(() => cleanShowcase(showcase, badges.list), [showcase, badges.list])
@@ -99,48 +118,91 @@ export default function BadgesView({ badges, onBack, embedded = false, showcase 
     else if (result === 'failed') onNotify('Could not create image', 'error')
   }
   const lv = badges.level
-  return (
-    <div style={{ padding: '4px 0 40px' }}>
-      {!embedded && <button type="button" onClick={onBack} style={{ minHeight: 44, background: 'none', border: 0, padding: '0 8px 0 0', color: 'var(--accent)', fontSize: 13, cursor: 'pointer' }}><span aria-hidden="true">←</span> Back</button>}
-      <h2 ref={heading} tabIndex={-1} style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>Badges</h2>
+  const round = 2 * Math.PI * 88
+  const pins = pinned.map(byId).filter(Boolean)
+  const working = badges.list.filter(x => x.next != null && !(x.secret && !x.earned) && !close.some(y => y.id === x.id))
+    .sort((x, y) => (y.value / y.next) - (x.value / x.next) || x.name.localeCompare(y.name)).slice(0, 6)
+  const earned = badges.list.filter(x => x.earned)
+  const detail = sheet && (() => { const x = byId(sheet.id) || sheet; return <Detail badge={x} pinned={pinned.includes(x.id)} canPin={pinned.length < 3} onPin={() => togglePin(x)} onShare={() => share(x)} onClose={() => setSheet(null)} /> })()
 
-      <section aria-label="Your level" style={card}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
-          <strong style={{ fontFamily: "'Syne', sans-serif", fontSize: 18, color: '#e2e0ff' }}>Level {lv.level} · {lv.title}</strong>
-          <span style={{ ...muted, fontFamily: "'DM Mono', monospace" }}>{badges.earned}/{badges.total}</span>
-        </div>
-        <div style={{ margin: '8px 0 4px' }}>{bar(lv.fraction, 'Progress to the next level')}</div>
-        <div style={muted}>{lv.into} of {lv.needed} XP to level {lv.level + 1}. Badges come from your shows, so they come back after a restore.</div>
-      </section>
+  if (!all) return (
+    <div className="st-trophies">
+      <h2 ref={heading} tabIndex={-1} className="st-year__sr">Badges</h2>
+      <p className="st-trophies__about"><b>Little trophies for your nights out.</b><br />They unlock as you go and add up to your level.</p>
 
-      <section aria-label="Showcase" style={card}>
-        <h3 style={h3}>Showcase</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-          {[0, 1, 2].map(i => {
-            const b = byId(pinned[i])
-            return b
-              ? <button key={i} type="button" onClick={() => setSheet(b)} style={{ minHeight: 96, padding: 8, borderRadius: 12, border: `1px solid ${ringOf(b)}`, background: '#232038', color: '#e2e0ff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, fontSize: 12 }}><Medal badge={b} size={44} /><span style={{ overflowWrap: 'anywhere' }}>{b.name}</span></button>
-              : <div key={i} style={{ minHeight: 96, borderRadius: 12, border: '1px dashed #3a3a52', display: 'grid', placeItems: 'center', padding: 8, textAlign: 'center', ...muted }}>Pin a badge you love</div>
-          })}
+      <div className="st-trophies__top">
+        <div className="st-trophies__level">
+          <button type="button" className="st-trophies__spin" aria-label="Play a little music" onClick={() => setBurst(n => n + 1)}>
+            <svg viewBox="0 0 200 200" role="img" aria-label={`Level ${lv.level}, ${lv.title}: ${lv.into} of ${lv.needed} XP to level ${lv.level + 1}`}>
+              <circle cx="100" cy="100" r="96" fill="#1f1c33" />
+              <circle cx="100" cy="100" r="88" fill="none" stroke="#f472b6" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${Math.max(1, round * lv.fraction)} ${round}`} transform="rotate(-90 100 100)" />
+              <circle cx="100" cy="100" r="76" fill="#e2e0ff" />
+              {[64, 52].map(r => <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="#0c0c14" strokeOpacity=".25" strokeWidth="1.5" />)}
+              <circle cx="100" cy="100" r="40" fill="#a78bfa" />
+              <text x="100" y="95" textAnchor="middle" fill="#0c0c14" style={{ font: "800 13px 'DM Sans', sans-serif" }}>LEVEL</text>
+              <text x="100" y="121" textAnchor="middle" fill="#0c0c14" style={{ font: "800 28px 'DM Sans', sans-serif" }}>{lv.level}</text>
+            </svg>
+            <NoteBurst run={burst} />
+          </button>
+          <div>{lv.title} · {badges.earned} of {badges.total}</div>
         </div>
-        <div style={{ ...muted, marginTop: 6 }}>Open an earned badge and choose Pin to showcase (up to 3).</div>
-      </section>
+        <div className="st-trophies__pins">
+          {[0, 1, 2].map(i => pins[i]
+            ? <button key={pins[i].id} type="button" className="st-pin" onClick={() => setSheet(pins[i])}><Sticker badge={pins[i]} size={50} /><small>{pins[i].name}</small></button>
+            : <button key={i} type="button" className="st-pin st-pin--empty" aria-label="Pin a badge" onClick={() => setPicking(true)}><span>+</span></button>)}
+          <button type="button" className="st-trophies__edit" aria-haspopup="dialog" onClick={() => setPicking(true)}>✎ pins</button>
+        </div>
+      </div>
 
       {close.length > 0 && (
-        <section aria-label="Closest to unlocking" style={card}>
-          <h3 style={h3}>Closest to unlocking</h3>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 }}>
-            {close.map(b => (
-              <li key={b.id}>
-                <button type="button" onClick={() => setSheet(b)} style={{ width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left', color: '#c4c2f0', display: 'grid', gridTemplateColumns: '44px minmax(0,1fr)', gap: 10, alignItems: 'center' }}>
-                  <Medal badge={b} size={44} />
-                  <span><span style={{ display: 'block', fontSize: 13, color: '#e2e0ff', fontWeight: 600 }}>{b.name}</span>{bar(b.progress, `${b.name} progress`)}<span style={muted}>{b.value} of {b.next}{b.unit ? ` ${b.unit}` : ''}</span></span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ul className="st-near" aria-label="Closest to unlocking">
+          {close.map(x => (
+            <li key={x.id}>
+              <button type="button" onClick={() => setSheet(x)}>
+                <span data-keep-colour="" aria-hidden="true">{x.icon}</span>
+                <b>{x.name}</b>
+                <i aria-hidden="true"><u style={{ width: `${Math.round((x.value / x.next) * 100)}%` }} /></i>
+                <small>{x.value} of {x.next}{x.unit ? ` ${x.unit}` : ''}</small>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
+
+      <div className="st-trophies__foot">
+        <button type="button" className="st-trophies__all" onClick={() => setAll(true)}>all {badges.total} badges ›</button>
+        <div className="st-collage">
+          {working.map(x => (
+            <button key={x.id} type="button" onClick={() => setSheet(x)} aria-label={`${x.name}: ${x.value} of ${x.next}`}>
+              <Sticker badge={x} size={58} progress={x.value / x.next} />
+              <small>{x.name}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {picking && (
+        <ModalOverlay label="Pin badges" onDismiss={() => setPicking(false)} style={DIALOG_SCRIM}>
+          <div className="st-finish">
+            <div className="st-finish__head"><h2>Pinned · {pinned.length} of 3</h2><button type="button" aria-label="Close" onClick={() => setPicking(false)}>×</button></div>
+            {earned.length === 0 && <p className="st-faves__empty">Earn a badge first, then pin it here.</p>}
+            {earned.map(x => (
+              <button key={x.id} type="button" className="st-go" aria-pressed={pinned.includes(x.id)} disabled={!pinned.includes(x.id) && pinned.length >= 3} onClick={() => togglePin(x)}>
+                <span data-keep-colour="" aria-hidden="true" style={{ flex: 'none' }}>{x.icon}</span>
+                <span><b>{x.name}</b></span>
+                <i className="st-go__star" aria-hidden="true">{pinned.includes(x.id) ? '★' : '☆'}</i>
+              </button>
+            ))}
+          </div>
+        </ModalOverlay>
+      )}
+      {detail}
+    </div>
+  )
+
+  return (
+    <div style={{ padding: '4px 0 40px' }}>
+      <button type="button" onClick={() => setAll(false)} style={{ minHeight: 44, background: 'none', border: 0, padding: '0 8px 0 0', color: 'var(--accent)', fontSize: 13, cursor: 'pointer' }}>‹ Back</button>
 
       <div role="search" style={{ marginBottom: 8 }}>
         <input type="search" aria-label="Search badges" placeholder="Search badges…" value={query} onChange={e => setQuery(e.target.value)} style={{ width: '100%', boxSizing: 'border-box', minHeight: 44, background: '#13131f', border: '1px solid #2e2e50', borderRadius: 10, color: '#c4c2f0', padding: '8px 12px', fontSize: 16 }} />
@@ -167,7 +229,7 @@ export default function BadgesView({ badges, onBack, embedded = false, showcase 
           </section>
         )
       })}
-      {sheet && (() => { const b = byId(sheet.id) || sheet; return <Detail badge={b} pinned={pinned.includes(b.id)} canPin={pinned.length < 3} onPin={() => togglePin(b)} onShare={() => share(b)} onClose={() => setSheet(null)} /> })()}
+      {detail}
     </div>
   )
 }

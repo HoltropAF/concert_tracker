@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ModalOverlay from './ModalOverlay'
+import NoteBurst from './NoteBurst'
 import YearArt from './YearArt'
 import { reviewFor, reviewYears, reviewSlides, slideContent, colourFor } from '../lib/yearReview'
 import { drawSlideImage, shareCanvas } from '../lib/shareImage'
@@ -147,6 +148,15 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
   const [older, setOlder] = useState(false)
   const [slide, setSlide] = useState('')
   const start = useRef(null)
+  const [burst, setBurst] = useState(0)
+  const opening = useRef(0)
+  useEffect(() => () => clearTimeout(opening.current), [])
+  // * The notes get a moment to fly before the story covers them.
+  const play = () => {
+    setBurst(n => n + 1)
+    clearTimeout(opening.current)
+    opening.current = setTimeout(() => setOpen(true), canPlay('animations') ? 800 : 0)
+  }
   const review = useMemo(() => reviewFor(concerts, period, { today, ratingMax: settings.ratingSystem || 5, venueInfo: settings.venueInfo || {}, artistPhotos: settings.artistPhotos || {} }), [concerts, period, today, settings.ratingSystem, settings.venueInfo, settings.artistPhotos])
   const shows = useMemo(() => attendedShows(concerts, today).filter(c => period === 'all' || c.date.startsWith(String(period))), [concerts, period, today])
 
@@ -156,6 +166,8 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
   const go = next => {
     if (next === undefined || next === period) return
     setSlide(pages.indexOf(next) > pages.indexOf(period) ? 'st-from-right' : 'st-from-left')
+    clearTimeout(opening.current)
+    setBurst(0)
     setPeriod(next)
   }
   const down = e => { start.current = e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null }
@@ -191,7 +203,7 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
   ].filter(Boolean)
   const label = review.label
   const zero = period === 'all' ? -1 : label.indexOf('0')
-  const record = <Record disabled={review.shows === 0} onClick={() => setOpen(true)} label={`Play your ${label} in shows`} />
+  const record = <span className="st-record-wrap"><Record disabled={review.shows === 0} onClick={play} label={`Play your ${label} in shows`} /><NoteBurst run={burst} /></span>
   const recent = years.slice(0, 3)
   const chosenOlder = period !== 'all' && !recent.includes(period)
   const pill = (value, text, on = period === value, extra = {}) => <button key={text} type="button" className="st-pill st-year__pill" aria-pressed={on} onClick={() => go(value)} {...extra}>{text}</button>

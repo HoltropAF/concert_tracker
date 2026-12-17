@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import ModalOverlay from './ModalOverlay.jsx'
-import { BAND_PALETTES, BAND_TEXT, paletteId, FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
+import { BAND_PALETTES, BAND_TEXT, paletteId, FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, setDayPhoto, setCover, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
 import { drawFestivalCard, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { localDay } from '../lib/showDay'
 
@@ -168,7 +168,16 @@ function StatsTab({ edition, stats, compare, buddies, badges, onBadge }) {
   )
 }
 
-function MemoriesTab({ edition, stats, entry, colour, onMemory, onNotify }) {
+function MemoriesTab({ edition, stats, entry, colour, onMemory, onNotify, onPhoto, onCover, shown, renderPath, uploadDayPhoto }) {
+  const [sharing, setSharing] = useState(false)
+  const [adding, setAdding] = useState(null)
+  const addPhoto = async (day, file) => {
+    if (!file) return
+    setAdding(day)
+    try { onPhoto(day, await uploadDayPhoto(edition.id, day, file)) }
+    catch (error) { onNotify(error?.message === 'Not connected' ? 'Sign in to add photos' : error?.message || 'Could not add the photo', 'error') }
+    finally { setAdding(null) }
+  }
   const content = shareCardContent(edition)
   const [busy, setBusy] = useState(false)
   const share = async () => {
@@ -181,17 +190,28 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onNotify }) {
   }
   return (
     <>
-      <div style={label}>Best moment of each day</div>
-      <div style={card}>
-        {stats.perDay.map(d => (
-          <label key={`${edition.id}-${d.day}`} style={{ display: 'block', padding: '10px 14px', borderBottom: '1px solid #1a1a24', fontFamily: MONO, fontSize: 10, color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
-            {(stats.days > 1 ? fmtDate(dayDate(edition, d.day), { weekday: 'long' }) : 'The day').toUpperCase()}
-            <input defaultValue={d.memory} maxLength={200} placeholder="One sentence…" onBlur={e => { if (e.target.value.trim() !== d.memory) onMemory(d.day, e.target.value) }}
-              style={{ ...input, marginTop: 4 }} />
-          </label>
-        ))}
+      <div className="st-fest__line">
+        {stats.perDay.map(d => {
+          const path = entry.photos[String(d.day)]
+          const name = stats.days > 1 ? fmtDate(dayDate(edition, d.day), { weekday: 'long' }) : 'The day'
+          return (
+            <div key={`${edition.id}-${d.day}`}>
+              <h3>{name}</h3>
+              <input aria-label={`${name}, one sentence`} defaultValue={d.memory} maxLength={200} placeholder="One sentence…" onBlur={e => { if (e.target.value.trim() !== d.memory) onMemory(d.day, e.target.value) }} />
+              {path && <div className="st-fest__shot">{renderPath(path)}</div>}
+              <div className="st-fest__shotlinks">
+                <label>{adding === d.day ? 'Adding…' : path ? 'Change photo' : '+ photo'}
+                  <input type="file" accept="image/*" aria-label={`Photo for ${name}`} disabled={adding !== null} onChange={e => { addPhoto(d.day, e.target.files?.[0]); e.target.value = '' }} />
+                </label>
+                {path && <button type="button" aria-pressed={shown === path} onClick={() => onCover(d.day)}>{shown === path ? '✓ On General' : 'Use on General'}</button>}
+                {path && <button type="button" onClick={() => onPhoto(d.day, '')}>Remove</button>}
+              </div>
+            </div>
+          )
+        })}
       </div>
-      <div style={label}>Share card</div>
+      <div className="st-fest__links"><button type="button" aria-expanded={sharing} onClick={() => setSharing(v => !v)}>Share card {sharing ? '⌄' : '›'}</button></div>
+      {sharing && <>
       <div data-keep-colour="" style={{ borderRadius: 14, padding: 16, background: colour, color: BAND_TEXT, marginBottom: 10 }}>
         <Band name={content.name} year={content.year} colour="rgba(255,255,255,0.38)" height={46} />
         <div style={{ fontFamily: SYNE, fontWeight: 800, fontSize: 21, marginTop: 12 }}>{content.title}</div>
@@ -201,11 +221,12 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onNotify }) {
         <div style={{ fontFamily: MONO, fontSize: 10, marginTop: 10, opacity: 0.75 }}>{content.footer}</div>
       </div>
       <button type="button" style={{ ...ghost, width: '100%' }} disabled={busy} onClick={share}>{busy ? 'Making the image…' : 'Share card'}</button>
+      </>}
     </>
   )
 }
 
-export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, badges = null, useBack = () => {}, onDetail = () => {}, onBadges = () => {}, renderPhoto = () => null }) {
+export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, badges = null, useBack = () => {}, onDetail = () => {}, onBadges = () => {}, renderPath = () => null, uploadDayPhoto, renderPhoto = () => null }) {
   const today = localDay()
   const groups = useMemo(() => festivalGroups(concerts, { today }), [concerts, today])
   const [openKey, setOpenKey] = useState(null)
@@ -267,7 +288,8 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
   const range = edition.endDate && edition.endDate > edition.date ? `${fmtDate(edition.date, { day: 'numeric', month: 'short' })} – ${fmtDate(edition.endDate, long)}` : fmtDate(edition.date, long)
   const picked = FESTIVAL_TAGS.filter(([id]) => entry.tags[id])
   const friends = (Array.isArray(edition.friends) ? edition.friends : String(edition.friends || '').split(';')).map(f => String(f).trim()).filter(Boolean)
-  const photo = renderPhoto(edition)
+  const dayPath = entry.photos[entry.cover] || (renderPhoto(edition) ? null : Object.values(entry.photos)[0]) || null
+  const photo = dayPath ? renderPath(dayPath) : renderPhoto(edition)
   // * Editions run newest first, so the left arrow goes back in time.
   const at = group.editions.findIndex(e => e.id === edition.id)
   const step = by => setEditionId(group.editions[at + by].id)
@@ -308,7 +330,9 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
         </>}
         {tab === 'stats' && <StatsTab edition={edition} stats={stats} compare={compare} buddies={buddies} badges={badges} onBadge={setBadgeId} />}
         {tab === 'memories' && <MemoriesTab edition={edition} stats={stats} entry={entry} colour={colour} onNotify={onNotify}
-          onMemory={(day, text) => save(setMemory(extras, edition.id, day, text))} />}
+          onMemory={(day, text) => save(setMemory(extras, edition.id, day, text))} renderPath={renderPath} uploadDayPhoto={uploadDayPhoto}
+          shown={dayPath} onCover={day => save(setCover(settings?.[EXTRAS_KEY], edition.id, day))}
+          onPhoto={(day, path) => save(setDayPhoto(settings?.[EXTRAS_KEY], edition.id, day, path))} />}
       </div>
       {badge && (
         <ModalOverlay label={badge.name} onDismiss={() => setBadgeId(null)} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '0 28px', background: 'rgba(0,0,0,0.55)' }}>

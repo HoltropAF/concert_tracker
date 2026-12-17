@@ -589,3 +589,15 @@ div.st-nav-item { cursor: default; }
 .st-fest__badge > b { display: block; font: 700 12px 'DM Sans', sans-serif; color: #a78bfa; text-transform: capitalize; }
 .st-fest__badge p { margin: 6px 0; font: 300 12px/1.5 'DM Sans', sans-serif; color: #b4b1dc; }
 .st-fest__badge .st-outline { margin-top: 8px; }
+
+/* Memories: the days down a line, each with a sentence and a photo. */
+.st-fest__line { margin-left: 4px; padding-left: 16px; border-left: 2px solid rgba(167, 139, 250, .5); }
+.st-fest__line > div { position: relative; margin-bottom: 12px; }
+.st-fest__line > div::before { content: ''; position: absolute; left: -22px; top: 4px; width: 10px; height: 10px; border-radius: 99px; background: #a78bfa; }
+.st-fest__line h3 { margin: 0; font: 700 13px 'Syne', sans-serif; color: #e2e0ff; }
+.st-fest__line > div > input { width: 100%; min-height: 28px; padding: 0; border: 0; background: none; color: #b4b1dc; font: 300 13px 'DM Sans', sans-serif; }
+.st-fest__shot { position: relative; height: 96px; margin-top: 4px; border-radius: 10px; overflow: hidden; }
+.st-fest__shotlinks { display: flex; gap: 16px; align-items: center; }
+.st-fest__shotlinks label, .st-fest__shotlinks button { position: relative; padding: 0; min-height: 28px; display: inline-flex; align-items: center; border: 0; background: none; color: #a78bfa; font: 600 11px 'DM Sans', sans-serif; cursor: pointer; }
+.st-fest__shotlinks input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.st-fest__shotlinks button[aria-pressed="true"] { color: #e2e0ff; }

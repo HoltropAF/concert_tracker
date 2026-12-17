@@ -1,5 +1,5 @@
 import ModalOverlay from './ModalOverlay.jsx';
-import {BAND_PALETTES, paletteId} from '../lib/festivals'
+import {BAND_PALETTES, paletteId, festivalPhotoPaths} from '../lib/festivals'
 import {countdownFor} from '../lib/countdown'
 import {apiFetch} from '../lib/api'
 import {pressable} from '../lib/pressable'
@@ -8970,6 +8970,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       const used = new Set([
         ...concerts.map(c => c.photo).filter(Boolean),
         ...Object.values(settings.artistPhotos || {}).filter(Boolean),
+        ...festivalPhotoPaths(settings, new Set(concerts.map(c => c.id))),
       ]);
       const orphans = files.filter(f => !used.has(f.path));
 
@@ -11732,7 +11733,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                 )}
                 {(filterStatus.length === 0 || filterStatus.includes('past')) && past.length > 0 && (bandsView
                   ? <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={updateSetting} onOpen={handleOpenConcert} onNotify={notify} onAdd={() => setAddFlowStep('type')} badges={badges} useBack={useBackButton} onDetail={setFestOpen} onBadges={() => { setView('stats'); setStatsTab('badges') }}
-                      renderPhoto={c => c.photo ? <PhotoImg eager path={c.photo} pos={c.photoPos} variant="list" style={{ position: 'absolute', inset: 0 }} /> : null} />
+                      renderPhoto={c => c.photo ? <PhotoImg eager path={c.photo} pos={c.photoPos} variant="list" style={{ position: 'absolute', inset: 0 }} /> : null}
+                      renderPath={path => <PhotoImg eager path={path} style={{ position: 'absolute', inset: 0 }} />}
+                      uploadDayPhoto={(id, day, file) => uploadConcertPhoto(`${id}-day${day}`, file)} />
                   : <div className="stagger-list">{renderConcertList(past, settings.showListPhotos !== false, false, true)}</div>
                 )}
               </div>

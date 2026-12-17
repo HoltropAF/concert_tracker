@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.1.71 — 17 December 2026
-- A festival page is calmer: the year sits on the wristband with arrows, and General, Line-up, Stats and Memories are tabs. Line-up shows one day at a time, grouped by stage. Stats is three numbers, a bar per year and a few facts, with one row of your festival badges; tap one to see what it is for. General shows the photo and the basics, including your tags. The add button is hidden there.
+- A festival page is calmer: the year sits on the wristband with arrows, and General, Line-up, Stats and Memories are tabs. Line-up shows one day at a time, grouped by stage. Stats is three numbers, a bar per year and a few facts, with one row of your festival badges; tap one to see what it is for. Memories is a timeline: a sentence and a photo for each day, with the share card below. Pick which day photo shows on General. General shows the photo and the basics, including your tags. The add button is hidden there.
 - The wristband colours for festivals moved from Shows > Fest to Settings > Look.
 - Shows has a calmer top: the title on the left with search, memories and filter icons, a short count line, and underlined type tabs. The search bar, with Sort and Filters inside, opens from the icons; compact view has its own icon.
 - Shows: past shows have a smaller card with a square picture (or the artist's first letter) and a heading for each year. Tags are gone from the card; 💧 stays and online shows get 📺.

@@ -15,11 +15,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/shows.jpg" alt="The Shows tab: your count and next show on one line, thin filter pills, the floating + button and the bottom bar with the compass Home" width="140">
+  <img src="docs/readme/shows.jpg" alt="The Shows tab: your count and next show, type tabs, past shows by year with square pictures, the + button and the bottom bar with the compass Home" width="140">
   <img src="docs/readme/show-detail.jpg" alt="BTS, ARIRANG World Tour at Stade de France, 18 July 2026: the picture turned into the centre-stage drawing, with a map pin in the standing area" width="140">
   <img src="docs/readme/artist.jpg" alt="The Stray Kids artist page: times seen, your rating, country, debut year and fandom, what tickets and merch cost, a banner on top and a photo of the group" width="140">
   <img src="docs/readme/venues.jpg" alt="Library with the Venues segment: a map of everywhere you have been" width="140">
-  <img src="docs/readme/badges.jpg" alt="Stats, Badges: level and XP, a showcase and the badges closest to unlocking" width="140">
+  <img src="docs/readme/badges.jpg" alt="Stats, Badges: your level on a record, what is nearly yours and the badges you are working on" width="140">
 </p>
 
 ## What it does
@@ -33,7 +33,7 @@
 - **See the patterns**: shows per year, genres, venues on a map, money spent
 - **Import a list**: ask an AI to turn your concert list into our format, paste it, check the preview and save, or restore a backup, right from Add a show
 - **Look back**: a Year in review story for any year, or all time, that you can share as a picture
-- **Festival wristbands**: one band per festival under Shows > Fest, with a festival page for its editions, days, stats, buddies and a share card, in three colour families
+- **Festival wristbands**: one band per festival under Shows > Fest, with a page per year for the line-up by stage, stats and a photo and sentence for each day, in three colour families
 - **Collect badges**: 108 badges from your own shows, with levels, a showcase and a few secret ones
 - **Enjoy the small things**: confetti for milestones, undo, seasonal touches and haptics, each with a switch, and all of it still when Reduce Motion is on
 - **Take it with you**: installs on your phone like an app and works offline

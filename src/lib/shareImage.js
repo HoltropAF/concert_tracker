@@ -1,6 +1,6 @@
 import { fitLines } from './textWrap.js'
 import { SHEET } from './setlistSheet.js'
-import { VIEW, drawList } from './stageLayout.js'
+import { PIN, VIEW, drawList } from './stageLayout.js'
 // * Draws shareable images with the plain canvas API (no extra library) and hands them to
 // * the phone's share sheet, or downloads them. Nothing is uploaded anywhere.
 
@@ -223,7 +223,7 @@ export function drawSpotImage(layout, palette, spot, meta) {
   for (const s of drawList(layout, palette)) {
     ctx.save()
     if (s.clip) ctx.clip(new Path2D(s.clip.d), 'evenodd')
-    if (s.text !== undefined) { ctx.fillStyle = s.fill; ctx.textAlign = 'center'; ctx.font = sheetFont(16); ctx.fillText(s.text, s.x, s.y) }
+    if (s.text !== undefined) { ctx.fillStyle = s.fill; ctx.textAlign = 'center'; ctx.font = '800 16px system-ui, sans-serif'; ctx.fillText(s.text, s.x, s.y) }
     else {
       const path = new Path2D(s.d)
       if (s.fill) { ctx.fillStyle = s.fill; ctx.fill(path) }
@@ -231,7 +231,13 @@ export function drawSpotImage(layout, palette, spot, meta) {
     }
     ctx.restore()
   }
-  if (spot.x != null) { ctx.beginPath(); ctx.arc(spot.x, spot.y, 18, 0, Math.PI * 2); ctx.fillStyle = palette.pin; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = palette.pinEdge; ctx.stroke() }
+  if (spot.x != null) {
+    ctx.save(); ctx.translate(spot.x, spot.y)
+    const pin = new Path2D(PIN.path)
+    ctx.fillStyle = palette.pin; ctx.fill(pin); ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeStyle = palette.pinEdge; ctx.stroke(pin)
+    ctx.beginPath(); ctx.arc(PIN.hole.cx, PIN.hole.cy, PIN.hole.r, 0, Math.PI * 2); ctx.fillStyle = palette.pinEdge; ctx.fill()
+    ctx.restore()
+  }
   ctx.restore()
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = palette.stage
   const measure = (s, size) => { ctx.font = sheetFont(size); return ctx.measureText(s).width }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BUILT_IN, validateLayout, parseLayoutCode, readLayouts, layoutById, spotOf, spotText, suggestLayout, stagePalette, drawList } from './stageLayout.js'
+import { BUILT_IN, validateLayout, parseLayoutCode, readLayouts, layoutById, spotOf, spotText, suggestLayout, stagePalette, drawList, placePin } from './stageLayout.js'
 import { DEFAULT_SETTINGS } from './data.js'
 import { validateBackup } from './completeBackup.js'
 
@@ -42,6 +42,12 @@ test('the pin on a show is read safely', () => {
   assert.equal(spotOf({ spot: { block: 'A' } }).x, null)
 })
 
+test('the pin is kept in drawing units, so a point read off the 910 x 715 drawing carries over', () => {
+  assert.deepEqual(spotOf({ spot: { layout: 'centre', x: 482, y: 280 } }), { layout: 'centre', x: 482, y: 280, block: '', row: '' })
+  const floor = BUILT_IN.centre.standing[0], stage = BUILT_IN.centre.stage.find(s => s.type === 'rect')
+  assert.ok(482 > floor.x && 482 < floor.x + floor.w && 280 > floor.y && 280 < stage.y)
+})
+
 test('the layout is reused from the same tour, else the same venue', () => {
   const c = (id, artist, tour, venue, layout, date = '2025-01-01') => ({ id, artist, tour, venue, date, spot: layout ? { layout, x: 1, y: 1 } : undefined })
   const all = [c('1', 'BTS', 'Arirang', 'Stade', 'centre'), c('2', 'X', 'Other', 'Ziggo', 'club')]
@@ -65,4 +71,10 @@ test('added layouts and pins are in the complete backup and Delete all resets th
   assert.deepEqual(DEFAULT_SETTINGS.stageLayouts, [])
   const out = validateBackup({ format: 'settracker-complete', version: 1, concerts: [{ id: 'a', artist: 'A', date: '2025-01-01', spot: { x: 1, y: 2 } }], settings: { stageLayouts: [{ id: 'club', layout: mine }] }, photos: [] })
   assert.deepEqual(out.concerts[0].spot, { x: 1, y: 2 }); assert.equal(out.settings.stageLayouts[0].id, 'club')
+})
+
+test('placing the pin keeps its whole head inside the drawing', () => {
+  assert.deepEqual(placePin(482, 280), { x: 482, y: 280 })
+  assert.deepEqual(placePin(-50, 0), { x: 24, y: 64 })
+  assert.deepEqual(placePin(2000, 2000), { x: 886, y: 712 })
 })

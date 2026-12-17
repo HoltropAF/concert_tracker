@@ -45,7 +45,7 @@ function Editor({ concert, concerts, settings, onSave, onUpdateSetting, onClose 
         </select>
       </label>
       <StageMap layout={layout} settings={settings} spot={pin} onPick={setPin} onRemove={() => setPin(null)} />
-      <p style={{ fontSize: 11.5, color: 'var(--text-muted)', fontFamily: MONO, lineHeight: 1.5, margin: '6px 0' }}>Tap the drawing to drop your pin. Arrow keys move it.</p>
+      <p style={{ fontSize: 11.5, color: 'var(--text-muted)', fontFamily: MONO, lineHeight: 1.5, margin: '6px 0' }}>Tap the drawing to drop your pin, then drag it or nudge it with the arrows.</p>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <label style={{ flex: '1 1 110px', fontSize: 10, fontFamily: MONO, color: 'var(--text-muted)' }}>Block (optional)<input value={block} maxLength={30} onChange={e => setBlock(e.target.value)} style={field} /></label>
         <label style={{ flex: '1 1 90px', fontSize: 10, fontFamily: MONO, color: 'var(--text-muted)' }}>Row (optional)<input value={row} maxLength={30} onChange={e => setRow(e.target.value)} style={field} /></label>

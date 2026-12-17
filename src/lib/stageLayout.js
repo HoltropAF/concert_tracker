@@ -19,7 +19,7 @@ export const BUILT_IN = {
     ],
   },
   centre: {
-    v: 1, name: 'Centre stage', tiers: TIERS,
+    v: 1, name: 'BTS Paris (centre)', tiers: TIERS,
     standing: [{ x: 192, y: 190, w: 526, h: 334, r: 44 }],
     stage: [
       { type: 'text', x: 245, y: 363, text: 'STANDING' }, { type: 'text', x: 668, y: 363, text: 'STANDING' },
@@ -110,6 +110,11 @@ export function suggestLayout(concerts, concert) {
   const venue = key(concert?.venue) && used.find(c => key(c.venue) === key(concert.venue))
   return spotOf(tour || venue || null)?.layout || 'end'
 }
+
+// * The map pin, drawn with its tip at 0,0 (the stored point). Placing it keeps the whole head
+// * inside the drawing.
+export const PIN = { path: 'M0 0C-6 -14 -21 -24 -21 -40A21 21 0 1 1 21 -40C21 -24 6 -14 0 0Z', hole: { cx: 0, cy: -40, r: 8 } }
+export const placePin = (x, y) => ({ x: Math.round(Math.max(24, Math.min(VIEW.w - 24, x))), y: Math.round(Math.max(64, Math.min(VIEW.h - 3, y))) })
 
 // ---- colours and shapes ----
 function hsl(h, s, l) {

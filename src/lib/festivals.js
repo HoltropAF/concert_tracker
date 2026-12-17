@@ -7,7 +7,7 @@ import { attendedShows } from './milestones.js'
 
 export const EXTRAS_KEY = 'festivalExtras'
 // * Tags a festival can carry: how it felt. Camped and Muddy also feed two badges.
-export const FESTIVAL_TAGS = [['camped', '⛺ Camped'], ['mud', '🌧️ Muddy'], ['rain', '☔ Rain'], ['heat', '🔥 Heatwave'], ['sunny', '☀️ Sunny'], ['cold', '🥶 Cold'], ['windy', '💨 Windy']]
+export const FESTIVAL_TAGS = [['camped', 'Camped'], ['mud', 'Muddy'], ['rain', 'Rain'], ['heat', 'Heatwave'], ['sunny', 'Sunny'], ['cold', 'Cold'], ['windy', 'Windy']]
 const TAG_IDS = FESTIVAL_TAGS.map(t => t[0])
 // * Three wristband colour families to choose from (Festivals page); each is soft and belongs together,
 // * and dark text reads on every colour.

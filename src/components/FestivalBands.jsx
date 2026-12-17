@@ -18,6 +18,18 @@ const fmtDate = (iso, opts) => { const d = new Date(`${String(iso).slice(0, 10)}
 const dayDate = (edition, day) => { const d = new Date(`${edition.date.slice(0, 10)}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + day - 1); return d.toISOString().slice(0, 10) }
 const stars = n => n > 0 ? '★'.repeat(Math.min(5, Math.round(n))) : ''
 
+// * Plain one-colour drawings for the festival tags, like the bottom bar icons.
+const TAG_PATHS = {
+  camped: 'M3 20 12 5l9 15H3Zm6 0 3-6 3 6',
+  mud: 'M4 17c2-2 4 2 8 0s6 2 8 0M7 20.5h10M9 6c1.5 2 1.5 3.5 0 4.5C7.5 9.5 7.5 8 9 6Zm6 2c1.5 2 1.5 3.5 0 4.5-1.5-1-1.5-2.5 0-4.5Z',
+  rain: 'M7 14a4 4 0 0 1 0-8 5 5 0 0 1 9.5 1.5A3.3 3.3 0 0 1 16 14H7Zm1 3-1 3m5.5-3-1 3m5.5-3-1 3',
+  heat: 'M12 4a2 2 0 0 0-2 2v8a4 4 0 1 0 4 0V6a2 2 0 0 0-2-2Zm0 6v7m5-10h3m-3 4h3',
+  sunny: 'M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0m4-9v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4',
+  cold: 'M12 3v18M4.2 7.5l15.6 9m0-9-15.6 9M9.5 4.5l2.5 2 2.5-2m-5 15 2.5-2 2.5 2',
+  windy: 'M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7',
+}
+const TagIcon = ({ id }) => <svg className="st-tagicon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={TAG_PATHS[id]} /></svg>
+
 // * The wristband. The name is never cut off: long names are a step smaller and wrap, the band grows
 // * with them, and on a narrow screen or with large text the year moves under the name.
 export function Band({ name, year, colour, height = 58, small = false }) {
@@ -301,14 +313,14 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
         </div>
       )}
       <button type="button" className="st-fest__tags" aria-haspopup="dialog" aria-label="How was it? Change the tags" onClick={() => setTagsOpen(true)}>
-        <span>{picked.length ? picked.map(([, text]) => text).join(' · ') : 'How was it?'}</span><i aria-hidden="true">✎</i>
+        <span>{picked.length ? picked.map(([id, text], i) => <em key={id}>{i > 0 && '· '}<TagIcon id={id} />{text.toLowerCase()}</em>) : 'How was it?'}</span><i aria-hidden="true">✎</i>
       </button>
       {tagsOpen && (
         <ModalOverlay label="How was it?" onDismiss={() => setTagsOpen(false)} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '0 28px', background: 'rgba(0,0,0,0.55)' }}>
           <div className="st-pop" tabIndex={-1} data-initial-focus>
             <div className="st-pop__head"><h2>How was it?</h2><button type="button" aria-label="Close" onClick={() => setTagsOpen(false)}>×</button></div>
             <div className="st-fest__pick">
-              {FESTIVAL_TAGS.map(([id, text]) => <button key={id} type="button" aria-pressed={!!entry.tags[id]} onClick={() => save(setTag(extras, edition.id, id, !entry.tags[id]))}>{text}</button>)}
+              {FESTIVAL_TAGS.map(([id, text]) => <button key={id} type="button" aria-pressed={!!entry.tags[id]} onClick={() => save(setTag(extras, edition.id, id, !entry.tags[id]))}><TagIcon id={id} />{text}</button>)}
             </div>
           </div>
         </ModalOverlay>

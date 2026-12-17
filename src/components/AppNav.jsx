@@ -29,8 +29,10 @@ const COMPASS = (
 
 // Holding the compass is a little secret (see onHold). The press is kept outside the component,
 // because the bar is rebuilt while the app re-renders.
-const HOLD_MS = 600
-const press = { timer: 0, done: false, stop: null }
+// Holding for a second starts the compass spinning; after two it picks a show.
+const SPIN_MS = 1000
+const HOLD_MS = 2000
+const press = { timer: 0, spin: 0, done: false, stop: null }
 function startPress(event, onHold, spin) {
   press.stop?.()
   press.done = false
@@ -38,6 +40,7 @@ function startPress(event, onHold, spin) {
   const button = event.currentTarget, x = event.clientX, y = event.clientY
   const stop = () => {
     clearTimeout(press.timer)
+    clearTimeout(press.spin)
     button.removeAttribute('data-held')
     for (const type of ['pointerup', 'pointercancel']) window.removeEventListener(type, stop)
     window.removeEventListener('pointermove', moved)
@@ -46,7 +49,7 @@ function startPress(event, onHold, spin) {
   const moved = e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 12) stop() }
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, stop)
   window.addEventListener('pointermove', moved)
-  if (spin) button.setAttribute('data-held', '')
+  if (spin) press.spin = setTimeout(() => button.setAttribute('data-held', ''), SPIN_MS)
   press.stop = stop
   press.timer = setTimeout(() => { press.done = true; stop(); onHold() }, HOLD_MS)
 }
@@ -118,6 +121,26 @@ export function QuietLine({ count, next, onNext, children }) {
         {soon && <> · <button type="button" onClick={onNext} style={{ background: 'none', border: 0, padding: '10px 0', margin: '-10px 0', font: 'inherit', color: c.glow ? '#facc15' : '#c4c2f0', fontWeight: c.glow ? 700 : 400, cursor: 'pointer', textAlign: 'left' }}>{c.glow ? 'Tonight' : `next ${c.text}`}: {next.artist}</button></>}
       </div>
       {children}
+    </div>
+  )
+}
+
+// * The top of "all the music": two stage lights that sweep behind the title, a drawn
+// * line, and one line with the totals and how long until the next show.
+export function StageLights() {
+  return <div className="st-lights" aria-hidden="true"><i /><i /></div>
+}
+
+export function StageLine({ concerts, festivals, next, onNext }) {
+  const c = next ? countdownFor(next) : null
+  const soon = c && c.kind !== 'past'
+  return (
+    <div className="st-stage-line">
+      <svg viewBox="0 0 200 8" preserveAspectRatio="none" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M3 4q50-3 98 0t96-1" /></svg>
+      <p>
+        <b>{concerts}</b> {concerts === 1 ? 'concert' : 'concerts'} · <b>{festivals}</b> {festivals === 1 ? 'festival' : 'festivals'}
+        {soon && <> · <button type="button" onClick={onNext} aria-label={`Next show: ${next.artist}, ${c.text}`}>{c.kind === 'tonight' ? <b>tonight</b> : c.kind === 'tomorrow' ? <>next <b>tomorrow</b></> : <>next in <b>{c.days} days</b></>} ›</button></>}
+      </p>
     </div>
   )
 }

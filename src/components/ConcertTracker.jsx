@@ -83,7 +83,7 @@ import { playful, UNDO_LINES, EGG_LINES } from '../lib/funCopy'
 import { useMilestones } from '../hooks/useMilestones'
 import { useBadges } from '../hooks/useBadges'
 import BadgesView from './BadgesView'
-import { BottomBar, SegmentBar, YouTabs, QuietLine, SEASON_INFO } from './AppNav'
+import { BottomBar, SegmentBar, YouTabs, QuietLine, StageLights, StageLine, SEASON_INFO } from './AppNav'
 import Mascot from './Mascot'
 import { swipeBlocked, swipeDirection, stepIn } from '../lib/swipe'
 import { pickPastShow } from '../lib/surprise'
@@ -392,7 +392,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.70'
+const APP_VERSION = '1.1.71'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -3408,6 +3408,29 @@ function Collapsible({ title, icon, defaultOpen = true, children, open: controll
 // ! Financial figures here read c.ticketPrice directly rather than ticketTotal(c),
 // ! so shows entered with only itemized `tickets` are counted as free. See the
 // ! note on ticketTotal in the HELPERS block.
+// * The years before last year, as little ticket buttons in a pop-up.
+function OlderYears({ years, concerts, value, onPick, onClose }) {
+  return (
+    <ModalOverlay label="Older years" style={DIALOG_SCRIM} onDismiss={onClose}>
+      <div style={{ width: 'min(280px, calc(100% - 32px))', maxHeight: 'calc(100% - 48px)', overflowY: 'auto', boxSizing: 'border-box', padding: 18, border: '1.5px solid #a78bfa', borderRadius: 18, background: '#15131f', textAlign: 'center' }}>
+        <svg width="40" height="26" viewBox="0 0 40 26" fill="rgba(167,139,250,.25)" stroke="#a78bfa" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M2 3h36v6a4 4 0 0 0 0 8v6H2v-6a4 4 0 0 0 0-8z" /><path fill="none" d="M14 11v1M26 11v1M15 17q5 3 10 0" /></svg>
+        <div style={{ font: "800 16px 'Syne', sans-serif", color: '#e2e0ff', margin: '6px 0 12px' }}>Older years</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          {years.map(y => {
+            const count = concerts.filter(c => !isWish(c) && c.date?.slice(0, 4) === y).length
+            return (
+              <button key={y} type="button" aria-pressed={value === y} onClick={() => onPick(y)} style={{ padding: '9px 0', border: `1px solid ${value === y ? '#a78bfa' : '#2a2750'}`, borderRadius: 12, background: 'rgba(167,139,250,.1)', cursor: 'pointer' }}>
+                <div style={{ font: "700 15px 'DM Mono', monospace", color: '#e2e0ff' }}>{y}</div>
+                <div style={{ font: "10px 'DM Mono', monospace", color: '#9491b8' }}>{count} {count === 1 ? 'show' : 'shows'}</div>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </ModalOverlay>
+  )
+}
+
 function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSetting = () => {}, onSaveConcert = () => {}, onSaveConcertQuiet = () => {}, statsTab, setStatsTab, chartGroup, setChartGroup, onOpen = () => {}, onNotify = () => {}, initialSelectedFriend = null, onInitialFriendConsumed = () => {}, onRememberFriend = () => {}, hideTabs = false, fillHeight = false, badges = null, onAddShow = () => {} }) {
   const [chartType, setChartType] = useState('all');
   const typeMatch = c => chartType === 'all' || c.type === (chartType === 'festivals' ? 'festival' : 'concert');
@@ -3602,6 +3625,8 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
 
   const summaryYear = settings.summaryYear || 'all';
   const [summaryFavOnly, setSummaryFavOnly] = useRememberedState('StatsView.summaryFavOnly',false);
+  const [olderOpen, setOlderOpen] = useState(false);
+  useBackButton(() => setOlderOpen(false), olderOpen);
   const [editingFaveOrder, setEditingFaveOrder] = useState(false);
   const showsChartRef = useRef(null);
   const [showsChartDims, setShowsChartDims] = useState({ w: 300, h: 200 });
@@ -3741,7 +3766,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
       })()}
       {!selectedSong && !selectedVenue && <>
       {/* Tab switcher */}
-      <div style={{ display: "flex", borderBottom: "1px solid #0d1a14", marginBottom: 0, alignItems: "stretch" }}>
+      <div style={{ display: "flex", borderBottom: hideTabs && statsTab === "summary" ? 0 : "1px solid #0d1a14", marginBottom: 0, alignItems: "stretch" }}>
         {!hideTabs && [{ id: "summary", label: "Summary" }, { id: "charts", label: "Charts" }, { id: "friends", label: "Friends" }].map(t => (
           <button key={t.id} onClick={() => setStatsTab(t.id)} style={{
             flex: 1, background: "none", border: "none", cursor: "pointer",
@@ -3766,7 +3791,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
             const olderYears = allDataYears.filter(y => !recentYears.includes(y)).reverse();
             const pills = [{ id: 'all', label: 'All' }, ...recentYears.map(y => ({ id: y, label: y }))];
             return (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 10, alignItems: "center" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 4, marginBottom: 10, alignItems: "center" }}>
                 {pills.map(({ id, label }) => {
                   const active = summaryYear === id && !summaryFavOnly;
                   return (
@@ -3780,23 +3805,21 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
                     }}>{label}</button>
                   );
                 })}
-                {olderYears.length > 0 && (
-                  <select
-                    value={olderYears.includes(summaryYear) && !summaryFavOnly ? summaryYear : ''}
-                    onChange={e => { if (!e.target.value) return; if (summaryFavOnly) setSummaryFavOnly(false); onUpdateSetting('summaryYear', e.target.value); }}
-                    style={{
-                      background: olderYears.includes(summaryYear) && !summaryFavOnly ? "#a78bfa" : "#0c0c14",
-                      border: `1px solid ${olderYears.includes(summaryYear) && !summaryFavOnly ? "#a78bfa" : "#1f1f35"}`,
-                      borderRadius: 99, cursor: "pointer", padding: "3px 8px",
+                {olderYears.length > 0 && (() => {
+                  const chosen = olderYears.includes(summaryYear) && !summaryFavOnly;
+                  return (
+                    <button type="button" aria-haspopup="dialog" aria-pressed={chosen} onClick={() => setOlderOpen(true)} style={{
+                      background: chosen ? "#a78bfa" : "none",
+                      border: `1px solid ${chosen ? "#a78bfa" : "#1f1f35"}`,
+                      borderRadius: 99, cursor: "pointer", padding: "3px 8px", flexShrink: 0,
                       fontSize: 11, fontFamily: "'DM Mono', monospace",
-                      color: olderYears.includes(summaryYear) && !summaryFavOnly ? "#0c0c14" : "#4a4870",
-                      WebkitAppearance: "none", appearance: "none",
-                    }}
-                  >
-                    <option value="">older</option>
-                    {olderYears.map(y => <option key={y} value={y}>{y}</option>)}
-                  </select>
-                )}
+                      color: chosen ? "#0c0c14" : "#4a4870",
+                      fontWeight: chosen ? 700 : 400,
+                    }}>{chosen ? summaryYear : 'older'} ▾</button>
+                  );
+                })()}
+                {olderOpen && <OlderYears years={olderYears} concerts={concerts} value={summaryYear} onClose={() => setOlderOpen(false)}
+                  onPick={y => { setOlderOpen(false); if (summaryFavOnly) setSummaryFavOnly(false); onUpdateSetting('summaryYear', y); }} />}
                 <button type="button" aria-pressed={summaryFavOnly} aria-label="All-time favorites" title="All-time favorites" onClick={() => { setSummaryFavOnly(f => { if (!f) onUpdateSetting('summaryYear', 'all'); return !f; }); }} style={{
                   background: summaryFavOnly ? "#facc15" : "none",
                   border: `1px solid ${summaryFavOnly ? "#facc15" : "#1f1f35"}`,
@@ -4116,52 +4139,6 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
               </div>
             );
           })()}
-
-
-          {/* Countdown — three for All, one for this year, hidden for other years */}
-          {!(settings.hiddenSummaryBlocks||[]).includes("upnext") && !summaryFavOnly && (summaryYear === 'all' || summaryYear === String(new Date().getFullYear())) && (() => {
-            const upcoming = concerts
-              .filter(c => !isWish(c) && !isPast(c.date) && c.date && c.date !== '9999-12-31')
-              .sort((a,b) => a.date.localeCompare(b.date))
-              .slice(0, summaryYear === 'all' ? 3 : 1);
-            if (upcoming.length === 0) return null;
-            const todayMs = new Date().setHours(0,0,0,0);
-            return (
-              <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "10px 12px" }}>
-                <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>Up next</div>
-                {upcoming.map((c, i) => {
-                  const days = Math.ceil((new Date(c.date).setHours(0,0,0,0) - todayMs) / 86400000);
-                  return (
-                    <button key={c.id} onClick={() => onOpen(c)} style={{
-                      display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left",
-                      background: "none", border: "none", cursor: "pointer",
-                      paddingBottom: i < upcoming.length - 1 ? 6 : 0,
-                      marginBottom: i < upcoming.length - 1 ? 6 : 0,
-                      borderBottom: i < upcoming.length - 1 ? "1px solid #1a1a2e" : "none"
-                    }}>
-                      <div style={{
-                        background: days <= 7 ? "#2a1a3a" : "#17172a",
-                        border: `1px solid ${days <= 7 ? "#a78bfa" : "#2e2e4a"}`,
-                        borderRadius: 6, padding: "3px 6px", textAlign: "center", flexShrink: 0, minWidth: 36
-                      }}>
-                        <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 12, fontWeight: 800, color: days <= 7 ? "#a78bfa" : "#c4c2f0", lineHeight: 1 }}>{days}</div>
-                        <div style={{ fontSize: 7, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase" }}>days</div>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 11, fontWeight: 600, color: "#e2e0ff", fontFamily: "'DM Sans', sans-serif", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.artist}</div>
-                        <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif" }}>{isOnline(c) ? formatOnlineLocation(c) : `${c.venue} · ${c.city}`}</div>
-                        {days <= 1 && <div style={{ marginTop: 3 }}><CountdownChip concert={c} align="left" /></div>}
-                      </div>
-                      <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
-                        {new Date(c.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            );
-          })()}
-
 
         </div>
       )}
@@ -11849,13 +11826,13 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
       {/* Header */}
       {!((view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
-      <div style={{ flexShrink: 0, padding: '36px 16px 0' }}>
+      <div className={isSummaryHeader ? 'st-stage' : undefined} style={{ flexShrink: 0, padding: isSummaryHeader ? '58px 16px 10px' : '36px 16px 0' }}>
+        {isSummaryHeader && <StageLights />}
         <div style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
           <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
           {isSummaryHeader && (
-            <div style={{ gridColumn: '1 / -1', fontSize: '0.6875rem', color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>
-            {allPast.filter(c => c.type !== 'festival').length} concerts · {allPast.filter(c => c.type === 'festival').length} festivals · {combinedShows.filter(c => !isWish(c) && !isPastDate(c.date)).length} upcoming
-            </div>
+            <StageLine concerts={allPast.filter(c => c.type !== 'festival').length} festivals={allPast.filter(c => c.type === 'festival').length}
+              next={(settings.hiddenSummaryBlocks || []).includes('upnext') ? null : nextShow} onNext={() => nextShow && handleOpenConcert(nextShow)} />
           )}
         </div>
         {inLibrary && <SegmentBar label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setSlide(''); goLibrary(id) }} />}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.71 — 17 December 2026
+- "all the music" has a new top: two stage lights sweep behind the title, and one line shows your concerts, festivals and how many days until the next show. Tap it to open that show.
+- The big "Up next" card is gone, and the years are centred.
+- "older" opens a little pop-up with your earlier years.
+
 ## 1.1.70 — 17 December 2026
 - The compass button rises above the bottom bar again, at the same height and size as the one in myrecipes.
 - The tabs on You are easier to see.

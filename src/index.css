@@ -216,6 +216,23 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .st-from-right, .st-from-left { animation: none !important; } }
 .st-pill:not([aria-pressed="true"]) { color: #9491b8 !important; }
 
+/* "all the music": stage lights behind the title, each sweeping at its own pace. */
+.st-stage { position: relative; }
+.st-stage > :not(.st-lights) { position: relative; }
+.st-lights { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.st-lights i { position: absolute; top: -30px; width: 80px; height: 170px; transform-origin: 50% 0; clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); }
+.st-lights i:first-child { left: 14px; background: linear-gradient(rgba(244, 114, 182, 0.4), rgba(244, 114, 182, 0)); rotate: -26deg; animation: st-sweep-left 7s ease-in-out infinite alternate; }
+.st-lights i:last-child { right: 14px; background: linear-gradient(rgba(56, 189, 248, 0.4), rgba(56, 189, 248, 0)); rotate: 26deg; animation: st-sweep-right 9.5s -4s ease-in-out infinite alternate; }
+@keyframes st-sweep-left { from { rotate: -38deg; } to { rotate: -10deg; } }
+@keyframes st-sweep-right { from { rotate: 34deg; } to { rotate: 14deg; } }
+:root[data-motion="reduced"] .st-lights i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .st-lights i { animation: none; } }
+.st-stage-line { grid-column: 1 / -1; justify-self: center; max-width: 100%; margin-top: 2px; font: 0.6875rem 'DM Mono', monospace; color: var(--text-muted); }
+.st-stage-line svg { display: block; width: 100%; height: 8px; color: #e2e0ff; }
+.st-stage-line p { margin: 2px 14px 0; overflow-wrap: anywhere; }
+.st-stage-line b { color: var(--accent); }
+.st-stage-line button { background: none; border: 0; padding: 10px 0; margin: -10px 0; font: inherit; color: inherit; cursor: pointer; }
+
 /* The compass turns while it is held down. */
 .st-compass svg { pointer-events: none; }
 @keyframes st-spin { to { transform: rotate(360deg); } }

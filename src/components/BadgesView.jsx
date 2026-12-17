@@ -156,6 +156,11 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
         </div>
       </div>
 
+      <div className="st-xp">
+        <div role="progressbar" aria-label="Progress to the next level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(lv.fraction * 100)}><i style={{ width: `${Math.round(lv.fraction * 100)}%` }} /></div>
+        <p><b>{lv.into} of {lv.needed} XP</b> to level {lv.level + 1}. Badges come from your shows, so they come back after a restore.</p>
+      </div>
+
       {close.length > 0 && (
         <ul className="st-near" aria-label="Closest to unlocking">
           {close.map(x => (

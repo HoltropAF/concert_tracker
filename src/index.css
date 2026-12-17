@@ -400,3 +400,9 @@ div.st-nav-item { cursor: default; }
 .st-trophies__spin svg { margin: 0; width: 100%; }
 :root[data-motion="reduced"] .st-burst { display: none; }
 @media (prefers-reduced-motion: reduce) { .st-burst { display: none; } }
+/* How far along the next level is. */
+.st-xp { margin: 4px 10px 6px; text-align: left; }
+.st-xp > div { height: 7px; border-radius: 99px; overflow: hidden; background: #2e2a4d; }
+.st-xp i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.st-xp p { margin: 4px 0 0; font: 11px/1.4 'DM Sans', sans-serif; color: var(--text-muted); }
+.st-xp b { color: #e2e0ff; }

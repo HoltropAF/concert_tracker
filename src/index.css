@@ -224,3 +224,18 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
 .st-compass[data-held] svg { animation: st-spin 0.7s linear infinite; }
 :root[data-motion="reduced"] .st-compass[data-held] svg { animation: none; }
 @media (prefers-reduced-motion: reduce) { .st-compass[data-held] svg { animation: none; } }
+
+/* You, first page: the account card and quick links. */
+.st-account { border: 1px solid #2a2750; border-radius: 12px; background: #181826; margin-bottom: 10px; }
+.st-account summary { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 9px; min-height: 52px; padding: 6px 12px; list-style: none; cursor: pointer; }
+.st-account summary::-webkit-details-marker { display: none; }
+.st-account__avatar { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #0c0c14; font: 700 12px 'DM Mono', monospace; }
+.st-account__who b { display: block; font: 700 14px 'Syne', sans-serif; color: #e2e0ff; overflow-wrap: anywhere; }
+.st-account__who small { display: block; font-size: 11px; color: #9491b8; overflow-wrap: anywhere; }
+.st-account__status { font-size: 11px; color: #9491b8; white-space: nowrap; }
+.st-account[open] .st-account__status span { display: inline-block; transform: rotate(90deg); }
+.st-account__body { padding: 0 12px 8px; }
+.st-account__action { display: block; min-height: 40px; margin-inline-start: 34px; border: 0; background: none; color: var(--accent); font-size: 12.5px; cursor: pointer; text-align: left; }
+.st-links { display: grid; justify-items: start; margin: 16px 0 4px; }
+.st-links h2 { margin: 0 0 6px; font: 700 16px 'Syne', sans-serif; color: #e2e0ff; }
+.st-links a { min-height: 34px; display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 12px; color: var(--accent); text-decoration: none; font-size: 12.5px; }

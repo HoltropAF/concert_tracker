@@ -86,28 +86,23 @@ function BirthdayEditor({ value: b, onSave, onClose }) {
   )
 }
 
-// * A small compass with a face above the credits. Tap it and the needle wiggles; nothing moves
-// * with Reduce Motion, and screen readers skip it.
-const COMPASS_CSS = `
-@keyframes st-needle{0%,100%{transform:rotate(0)}25%{transform:rotate(16deg)}50%{transform:rotate(-11deg)}75%{transform:rotate(5deg)}}
-.st-needle{transform-box:view-box;transform-origin:32px 32px}
-.st-needle[data-on]{animation:st-needle .9s ease-in-out}
-:root[data-motion="reduced"] .st-needle[data-on]{animation:none}
-@media (prefers-reduced-motion:reduce){.st-needle[data-on]{animation:none}}
+// * The ticket buddy above the credits: a happy stub that wiggles when tapped. It keeps still with
+// * Reduce Motion, and screen readers skip it.
+const TICKET_CSS = `
+@keyframes st-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}50%{transform:rotate(7deg)}75%{transform:rotate(-4deg)}}
+.st-ticket[data-on]{animation:st-wiggle .6s ease-in-out}
+:root[data-motion="reduced"] .st-ticket[data-on]{animation:none}
+@media (prefers-reduced-motion:reduce){.st-ticket[data-on]{animation:none}}
 `
-export function CompassFriend() {
+export function TicketFriend() {
   const [on, setOn] = useState(false)
   return (
-    <span aria-hidden="true" onClick={() => { setOn(true); buzz('tap') }} style={{ display: 'inline-block', color: 'var(--accent)', cursor: 'pointer', marginBottom: 4 }}>
-      <style>{COMPASS_CSS}</style>
-      <svg width="52" height="52" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-        <circle cx="32" cy="32" r="29" strokeDasharray="38 7" />
-        <g className="st-needle" data-on={on ? '' : undefined} onAnimationEnd={() => setOn(false)}>
-          <path d="M32 6l5 14h-10zM32 58l-5-14h10zM6 32l14-5v10zM58 32l-14 5V27z" fill="currentColor" stroke="none" />
-        </g>
-        <circle cx="32" cy="32" r="14" />
-        <circle cx="27" cy="30" r="2" fill="currentColor" stroke="none" /><circle cx="37" cy="30" r="2" fill="currentColor" stroke="none" />
-        <path d="M27 36q5 4 10 0" />
+    <span aria-hidden="true" onClick={() => { setOn(true); buzz('tap') }} style={{ display: 'inline-block', cursor: 'pointer', padding: 4 }}>
+      <style>{TICKET_CSS}</style>
+      <svg className="st-ticket" data-on={on ? '' : undefined} onAnimationEnd={() => setOn(false)} width="56" height="42" viewBox="0 14 80 52" focusable="false">
+        <path fill="var(--accent)" d="M6 20h68v13a7 7 0 0 0 0 14v13H6V47a7 7 0 0 0 0-14z" />
+        <g fill="#15101a"><circle cx="26" cy="36" r="2.8" /><circle cx="42" cy="36" r="2.8" /></g>
+        <g fill="none" stroke="#15101a" strokeWidth="2.6" strokeLinecap="round"><path d="M29 42q5 5 10 0" /><path d="M56 24v5M56 34v5M56 44v5M56 54v3" /></g>
       </svg>
     </span>
   )

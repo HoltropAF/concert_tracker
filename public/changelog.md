@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.69 — 17 December 2026
+- The first page of You is tidier: an account card (tap it for your birthday, name and sign out), the settings search, then quick links.
+- A happy little ticket sits above the credits in place of the compass.
+
 ## 1.1.68 — 17 December 2026
 - A new look: soft stripes behind the main pages, thin filter pills, rounded search fields and a slimmer bottom bar with Home named under the compass.
 - Swipe left or right to move between Artists, Songs, Venues and Friends, or between Year, Festivals and Badges. Maps and sideways lists keep their own swipes.

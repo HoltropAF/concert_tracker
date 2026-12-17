@@ -389,7 +389,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.66'
+const APP_VERSION = '1.1.67'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -2208,7 +2208,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
       companions.length === 0 && { label: "With", value: concert.solo ? "Solo" : "Not recorded", nav: null },
     ].filter(Boolean);
     return (
-      <div onScroll={e => setHeaderElevated(e.currentTarget.scrollTop > 4)} style={{ position: "fixed", inset: 0, background: "#0c0c14", overflowY: "auto", zIndex: 100 }}>
+      <div onScroll={e => setHeaderElevated(e.currentTarget.scrollTop > 4)} style={{ height: "100%", background: "#0c0c14", overflowY: "auto" }}>
         {/* Header */}
         {/* ! This panel is position:fixed inset:0, and the app runs standalone with a
             ! translucent status bar — without the safe-area inset the Share/Edit
@@ -6020,8 +6020,8 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
           />
         ) : (
           <div style={{ height: 190, position: "relative", background: bannerPhotoPath ? undefined : "linear-gradient(160deg, #3a2a5c, #7a4a9e)", overflow: "hidden" }}>
-            {bannerPhotoPath && <PhotoImg path={bannerPhotoPath} pos={bannerPos} style={{ width: "100%", height: 230, position: "absolute", top: -20, left: 0, transform: `translateY(${Math.min(bannerScrollY * 0.35, 40)}px)`, willChange: "transform" }} />}
-            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.8) 100%)" }} />
+            {bannerPhotoPath && <PhotoImg path={bannerPhotoPath} pos={bannerPos} style={{ width: "100%", height: "100%", position: "absolute", top: 0, left: 0, transform: `translateY(${Math.min(bannerScrollY * 0.35, 40)}px)`, willChange: "transform" }} />}
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0) 40%, rgba(0,0,0,0.75) 100%)" }} />
             {/* ! The app shell's header is hidden while a detail view is open, so these
                 ! controls are the topmost thing on screen — they need the safe-area
                 ! inset the shell header (36px top padding) would otherwise provide,
@@ -11815,8 +11815,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
   if (displaySelected) return (
     <div data-theme-shell="" style={appShell}>
-      <div id="content-scroll" style={{ flex: 1, overflowY: 'auto' }}>
-        <div className={selectedExiting ? "slide-out-detail" : "slide-in-detail"} key={displaySelected.id}>
+      <div id="content-scroll" style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+        <div style={{ height: '100%' }} className={selectedExiting ? "slide-out-detail" : "slide-in-detail"} key={displaySelected.id}>
         <ConcertDetail concert={displaySelected} concerts={concerts} onClose={() => setSelected(null)} onSave={handleSave} settings={settings} onUpdateSetting={onUpdateSetting} onUpdateSettings={onUpdateSettings} friends={allFriends} onDelete={deleteWithUndo} onNotify={notify} photosEnabled={!!userEmail} ticketAccount={ticketAccount} performerScope={performerScope} onOpenOther={c => setSelected(c)} onNavigate={({ view: v, artist: a, venue: ve, friendNames }) => { if (v === 'venues' && ve) setVenueReturnConcert(selected); if (v === 'artists' && a) setArtistReturnConcert(selected); setSelected(null); if (v === 'friends') { setPendingFriendSelect(friendNames?.length === 1 ? {name:friendNames[0]} : {names:friendNames||[]}); setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'venues' && ve) setPendingVenueSelect(ve); if (v === 'artists' && a) setPendingArtistSelect(a); } }} allArtists={[...new Set([
           ...concerts.map(c => c.artist),
           ...concerts.flatMap(c => (c.support || []).map(s => getSupportName(s))),

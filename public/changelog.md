@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.67 — 17 December 2026
+- The bottom bar stays visible on a show's page.
+- Artist banners: dragging the picture up or down now really moves it, and the shade over it only covers the lower part.
+
 ## 1.1.66 — 17 December 2026
 - The compass in the middle of the bottom bar is now Home: it opens "all the music", your numbers at a glance. A round + at the top of Shows and Home adds a show. The Stats tab holds Year, Festivals and Badges.
 - The picture at the top of a past show turns over: tap it to see the venue drawing with your pin, block and row, and tap again for the picture. It replaces the separate "Where you were" blocks.

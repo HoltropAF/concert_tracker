@@ -16,9 +16,8 @@
 
 <p align="center">
   <img src="docs/readme/shows.jpg" alt="The Shows tab: the round + button, the next show and badge progress, upcoming shows on top and the bottom bar with the compass in the middle" width="140">
-  <img src="docs/readme/show-detail.jpg" alt="A past show with its picture turned into the venue drawing and map pin, rating, price, friends, tags and notes" width="140">
-  <img src="docs/readme/upcoming.jpg" alt="An upcoming show with the plan for the evening and who is coming along" width="140">
-  <img src="docs/readme/stats.jpg" alt="Home, all the music: shows per year, genres, venue sizes and what is up next" width="140">
+  <img src="docs/readme/show-detail.jpg" alt="BTS, ARIRANG World Tour at Stade de France, 18 July 2026: the picture turned into the centre-stage drawing, with a map pin in the standing area" width="140">
+  <img src="docs/readme/artist.jpg" alt="The Stray Kids artist page: times seen, your rating, country, debut year and fandom, what tickets and merch cost, a banner on top and a photo of the group" width="140">
   <img src="docs/readme/venues.jpg" alt="Library with the Venues segment: a map of everywhere you have been" width="140">
   <img src="docs/readme/badges.jpg" alt="Stats, Badges: level and XP, a showcase and the badges closest to unlocking" width="140">
 </p>

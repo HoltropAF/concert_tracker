@@ -11502,7 +11502,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       <div className={isSummaryHeader ? 'st-stage' : undefined} style={{ flexShrink: 0, padding: isSummaryHeader ? '58px 16px 10px' : inStatsHub ? 0 : '36px 16px 0' }}>
         {inStatsHub && !(badgesFull && statsTab === 'badges') && <StatsBanner value={statsTab} items={[{ id: 'review', label: 'Year' }, { id: 'badges', label: 'Badges' }]} onChange={id => { setSlide(''); setStatsTab(id) }} />}
         {isSummaryHeader && <StageLights />}
-        <div className={inStatsHub ? 'st-year__sr' : undefined} style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
+        <div className={inStatsHub ? 'st-year__sr' : undefined} style={{ marginBottom: view === 'settings' ? 2 : 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
           <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
           {isSummaryHeader && (
             <StageLine concerts={allPast.filter(c => c.type !== 'festival').length} festivals={allPast.filter(c => c.type === 'festival').length}

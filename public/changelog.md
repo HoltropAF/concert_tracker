@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.68 — 17 December 2026
+- A new look: soft stripes behind the main pages, thin filter pills, rounded search fields and a slimmer bottom bar with Home named under the compass.
+- Swipe left or right to move between Artists, Songs, Venues and Friends, or between Year, Festivals and Badges. Maps and sideways lists keep their own swipes.
+- Shows has one quiet line with your count and your next show, in place of the strip. Badges are in Stats; Seasons are in You > Look.
+- Empty pages have a little compass friend and faint ruled paper.
+- You is laid out as folder tabs on one panel, with plain groups and the settings search at the bottom.
+
 ## 1.1.67 — 17 December 2026
 - The bottom bar stays visible on a show's page.
 - Venue drawings: two for Ziggo Dome (suggested there) and two arena stages (a runway into a U pit, and an S-shaped stage with S1 to S6). The BTS Paris drawing is offered for BTS shows only.

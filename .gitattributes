@@ -1,0 +1,6 @@
+# Images and fonts are bytes: never convert their line endings or text encoding.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff2 binary

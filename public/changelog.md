@@ -1,7 +1,8 @@
 # Changelog
 
 ## 1.1.71 — 17 December 2026
-- Shows: past shows now have a square picture on their card (or the artist's first letter), in both the normal and compact view, with a heading for each year.
+- Shows: past shows have a smaller card with a square picture (or the artist's first letter) and a heading for each year. Tags are gone from the card; 💧 stays and online shows get 📺.
+- Upcoming and Want to go are two small buttons that open in the middle of the screen. Their two open/closed settings are gone.
 - "all the music" has a new top: two stage lights sweep behind the title, and one line shows your concerts, festivals and how many days until the next show. Tap it to open that show.
 - Shows and money are one plot: per year on All, per month in a year. Swipe it to move between years, and the bars move with you.
 - All-time favourites are on a timeline with their photos. The pen next to the title lets you pick them there.

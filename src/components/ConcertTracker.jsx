@@ -1,4 +1,5 @@
 import ModalOverlay from './ModalOverlay.jsx';
+import {countdownFor} from '../lib/countdown'
 import {apiFetch} from '../lib/api'
 import {pressable} from '../lib/pressable'
 import ShowSchedule from './ShowSchedule'
@@ -1265,7 +1266,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
   const saleTime = concert.ticketSaleAt ? new Date(concert.ticketSaleAt).getTime() : NaN;
   const saleStarted = saleTime <= Date.now();
   const past = isPast(concert.date) && !concert.wishlist;
-  const effectiveCompact = compact || (!past && !concert.photo);
+  const effectiveCompact = compact || (!past && (thumb || !concert.photo));
   const isFestival = concert.type === "festival";
   const online = isOnline(concert);
   const accentColor = online ? ONLINE_COLOR : isFestival ? "#f472b6" : past ? "#a78bfa" : concert.wishlist ? "#34d399" : "#818cf8";
@@ -1308,11 +1309,11 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
   };
 
   // * Shows: past cards carry a square picture, or the artist's first letter without one.
-  const side = thumb && past && showPhoto;
+  const side = thumb && showPhoto;
   const picture = side && (concert.photo
     ? <PhotoImg eager path={concert.photo} pos={concert.photoPos} variant="list" style={{ position: 'absolute', inset: 0 }} />
     : <span aria-hidden="true" className="st-thumb__letter">{(concert.artist || '?').trim().charAt(0).toUpperCase()}</span>);
-  const sideStyle = { display: 'flex', alignItems: 'stretch', padding: 0, overflow: 'hidden', border: 0, borderLeft: 0, background: 'rgba(167,139,250,0.11)' };
+  const sideStyle = { display: 'flex', alignItems: 'stretch', padding: 0, overflow: 'hidden', border: 0, borderLeft: 0, background: onDelete ? `linear-gradient(${accentColor}24, ${accentColor}24), #15131f` : `${accentColor}24` };
 
   if (effectiveCompact) {
     const card = (
@@ -1330,7 +1331,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
         <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 13, fontWeight: 700, color: "#e2e0ff", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {concert.artist}
           <WishlistUpdateBadge concert={concert} />
-          {side && <small className="st-thumb__line">{[formatDate(concert.date).replace(/ \d{4}$/, ''), showVenue ? (online ? formatOnlineLocation(concert) : concert.venue) : null].filter(Boolean).join(' · ')}</small>}
+          {side && <small className="st-thumb__line">{[concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date).replace(past ? / \d{4}$/ : /$^/, '') : null, showVenue ? (online ? formatOnlineLocation(concert) : concert.venue) : null].filter(Boolean).join(' · ')}</small>}
         </span>
         {!side && <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
           {concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date) : ''}
@@ -1341,12 +1342,12 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
             <span style={{ color: concert.favorite ? "#facc15" : "#a78bfa", fontSize: 11 }}>{side ? '★' + concert.rating : "★".repeat(Math.min(concert.rating, 10))}</span>
           </span>
         ) : concert.wishlist ? (
-          <span style={{ fontSize: 10, color: "#34d399", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>optional</span>
+          <span style={{ fontSize: 10, color: "#34d399", fontFamily: "'DM Mono', monospace", flexShrink: 0, marginRight: side ? 8 : 0 }}>optional</span>
         ) : !past ? (
-          <span style={{ fontSize: 10, color: "#818cf8", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>upcoming</span>
+          <span style={{ fontSize: 10, color: "#818cf8", fontFamily: "'DM Mono', monospace", flexShrink: 0, marginRight: side ? 10 : 0 }}>{side && countdownFor(concert).days > 1 ? `in ${countdownFor(concert).days} days` : side ? countdownFor(concert).kind : 'upcoming'}</span>
         ) : null}
         {concert.wishlist && Number.isFinite(saleTime) && (
-          <span title={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} aria-label={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} style={{ fontSize: 11, flexShrink: 0 }}>
+          <span title={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} aria-label={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} style={{ fontSize: 11, flexShrink: 0, marginRight: side ? 10 : 0 }}>
             {saleStarted ? '🎫' : '🔔'}
           </span>
         )}
@@ -1364,36 +1365,21 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
   }
 
   if (side) {
-    // * One tag line: what does not fit is counted as +N, so every card keeps its shape.
-    const tags = showGenreTags ? [
-      isFestival && 'Fest', concert.seenAs && !isFestival && concert.seenAs !== 'Headliner' && concert.seenAs,
-      ...(concert.tags || []).filter(t => t === 'Cried'),
-      [concert.setlist, ...Object.values(concert.supportSetlists || {})].some(set => getSongList(set).some(song => song?.unreleasedAtShow)) && 'Unreleased',
-      concert.favorite && '★ fave', ...(concert.tags || []).filter(t => t !== 'Cried'),
-      ...getGenres(concert), concert.subgenre,
-    ].filter(Boolean) : [];
-    // Rough pill widths in px; the line holds about 250, less on a narrow phone.
-    let room = 228, shown = 0;
-    const pill = tag => String(tag).length * 5.6 + 20;
-    while (shown < tags.length && room >= pill(tags[shown])) { room -= pill(tags[shown]); shown++; }
     const where = showVenue ? (online ? formatOnlineLocation(concert) : [concert.venue, concert.room].filter(Boolean).join(' · ')) : '';
     const withWho = getFriends(concert).length ? 'with ' + getFriends(concert).join(', ') : concert.solo ? 'solo' : '';
     return (
-      <button type="button" className="st-card" onClick={() => onOpen(concert)}>
+      <button type="button" className="st-card" style={{ background: `${accentColor}24` }} onClick={() => onOpen(concert)}>
         <span className="st-thumb">{picture}</span>
         <span className="st-card__info">
           <span className="st-card__top">
             <b>{concert.artist}</b>
             {(concert.tags || []).includes('Cried') && <span title="Cried here">💧</span>}
+            {online && <span title="Online">📺</span>}
             {concert.rating ? <em data-fave={concert.favorite || undefined}>{'★'.repeat(Math.min(concert.rating, 10))}</em> : null}
           </span>
           {concert.tour && !isFestival && <span className="st-card__tour">{concert.tour}</span>}
           <span className="st-card__date">{[formatDate(concert.date), where].filter(Boolean).join(' · ')}</span>
           <span className="st-card__who">{[!online && concert.city, withWho].filter(Boolean).join(' · ')}</span>
-          {tags.length > 0 && <span className="st-card__tags">
-            {tags.slice(0, shown).map(t => <i key={t}>{t}</i>)}
-            {tags.length > shown && <i>+{tags.length - shown}</i>}
-          </span>}
         </span>
       </button>
     );
@@ -10177,12 +10163,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
             <SettingsRow label="Show past concerts" sub="On by default when opening app">
               <SettingsToggle checked={local.defaultShowPast === 'open'} onChange={checked => { const v = checked ? 'open' : 'closed'; lUpdate("defaultShowPast", v); }} />
             </SettingsRow>
-            <SettingsRow label="Show wishlist" sub="Include want-to-go entries">
-              <SettingsToggle checked={local.defaultShowWishlist === 'open'} onChange={checked => { const v = checked ? 'open' : 'closed'; lUpdate("defaultShowWishlist", v); }} />
-            </SettingsRow>
-            <SettingsRow label="Show upcoming" sub="On by default when opening app">
-              <SettingsToggle checked={local.defaultShowUpcoming !== 'closed'} onChange={checked => { const v = checked ? 'open' : 'closed'; lUpdate("defaultShowUpcoming", v); }} />
-            </SettingsRow>
             <PreferenceBlock label="Default view" sub="What shows first on open" value={local.defaultTab} options={defaultViewOptions} onChange={v => { lUpdate("defaultTab", v); }} isLast compact />
           </div>
         </Collapsible>
@@ -10960,8 +10940,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const [filterCountry, setFilterCountry] = useState('all')
   const [filterHasPhoto, setFilterHasPhoto] = useState(false)
   const [sortOrder, setSortOrder] = useState(settings.defaultSort || 'newest')
-  const [showWishlist, setShowWishlist] = useState(settings.defaultShowWishlist === 'open')
-  const [showUpcoming, setShowUpcoming] = useState(settings.defaultShowUpcoming !== 'closed')
+  const [showWishlist, setShowWishlist] = useState(true)
+  const [showUpcoming, setShowUpcoming] = useState(true)
+  const [peek, setPeek] = useState(null) // null | 'upcoming' | 'want'
+  useBackButton(() => setPeek(null), peek !== null)
   // * Opens the quick-choice menu before the form; the form reuses the same
   // * chooser in place when a user changes their selection.
   const [addFlowStep, setAddFlowStep] = useState(null) // null | 'type' (quick choices)
@@ -11687,7 +11669,28 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
             )}
             {combinedShows.length > 0 && (
               <div style={{ marginTop: 2 }}>
-                {(filterStatus.length === 0 || filterStatus.includes('want')) && wishlist.length > 0 && (
+                {!search && filterStatus.length === 0 && (upcoming.length > 0 || wishlist.length > 0) && (
+                  <div className="st-peek">
+                    {upcoming.length > 0 && <button type="button" aria-haspopup="dialog" onClick={() => setPeek('upcoming')}>Upcoming · {upcoming.length} ›</button>}
+                    {wishlist.length > 0 && <button type="button" aria-haspopup="dialog" onClick={() => setPeek('want')}>Want to go · {wishlist.length} ›</button>}
+                  </div>
+                )}
+                {peek && (() => {
+                  const items = peek === 'upcoming' ? upcoming : wishlist
+                  const title = peek === 'upcoming' ? 'Upcoming' : 'Want to go'
+                  return (
+                    <ModalOverlay label={title} onDismiss={() => setPeek(null)} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', padding: '0 28px', background: 'rgba(0,0,0,0.55)' }}>
+                      <div className="st-pop" tabIndex={-1} data-initial-focus>
+                        <div className="st-pop__head"><h2>{title}</h2><button type="button" aria-label="Close" onClick={() => setPeek(null)}>×</button></div>
+                        {peek === 'want' && <WishlistCheckAll concerts={concerts} />}
+                        {items.map(c => <ConcertCard key={c.id} concert={c} thumb compact showPhoto={settings.showListPhotos !== false} showVenue={settings.showVenueOnCards !== false}
+                          onOpen={concert => { setPeek(null); handleOpenConcert(concert) }} onDelete={peek === 'want' ? (concert => deleteWithUndo(concert.id)) : null} />)}
+                        {items.length === 0 && <p>Nothing here any more.</p>}
+                      </div>
+                    </ModalOverlay>
+                  )
+                })()}
+                {(search || filterStatus.length > 0) && (filterStatus.length === 0 || filterStatus.includes('want')) && wishlist.length > 0 && (
                   <div style={{ marginBottom: 6 }}>
                     <button onClick={() => setShowWishlist(w => !w)} style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: showWishlist ? '4px 4px 10px' : '4px 4px 2px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -11699,7 +11702,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                     {showWishlist && <><WishlistCheckAll concerts={concerts} />{renderConcertList(wishlist, false, true)}</>}
                   </div>
                 )}
-                {(filterStatus.length === 0 || filterStatus.includes('upcoming')) && upcoming.length > 0 && (
+                {(search || filterStatus.length > 0) && (filterStatus.length === 0 || filterStatus.includes('upcoming')) && upcoming.length > 0 && (
                   <div style={{ marginBottom: 6 }}>
                     <button onClick={() => setShowUpcoming(u => !u)} style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: showUpcoming ? '4px 4px 10px' : '4px 4px 2px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

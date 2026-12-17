@@ -436,3 +436,4 @@ div.st-nav-item { cursor: default; }
 .st-quiet .st-fold__head[aria-expanded="true"]::after { rotate: 90deg; }
 .st-quiet .st-fold__head > span:first-child { flex: 1; }
 .st-quiet .st-fold__title { font: 400 13px 'DM Sans', sans-serif !important; }
+.st-quiet__head ~ .st-quiet__head { margin-top: 26px; }

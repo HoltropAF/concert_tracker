@@ -17,7 +17,7 @@
 <p align="center">
   <img src="docs/readme/shows.jpg" alt="The Shows tab: the round + button, the next show and badge progress, upcoming shows on top and the bottom bar with the compass in the middle" width="140">
   <img src="docs/readme/show-detail.jpg" alt="A past show with its picture turned into the venue drawing and map pin, rating, price, friends, tags and notes" width="140">
-  <img src="docs/readme/artist.jpg" alt="The Stray Kids artist page: times seen, your rating, country, debut year and fandom, and what tickets and merch cost" width="140">
+  <img src="docs/readme/artist.jpg" alt="The Stray Kids artist page: times seen, your rating, country, debut year and fandom, what tickets and merch cost, and a photo of the group" width="140">
   <img src="docs/readme/venues.jpg" alt="Library with the Venues segment: a map of everywhere you have been" width="140">
   <img src="docs/readme/badges.jpg" alt="Stats, Badges: level and XP, a showcase and the badges closest to unlocking" width="140">
 </p>

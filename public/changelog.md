@@ -12,7 +12,7 @@
 - You: tickets with your shows, level and first year; a smaller settings search at the top; calmer credits.
 - You > Shows is calmer: two lists, How shows work and Your categories. Groups with something to add are marked in colour.
 - The Ready to go checklist has a pen: remove items or add your own.
-- You > Look matches Shows: How it looks and What it shows. Four chart limits that no longer did anything are gone.
+- You > Look, Links and Data match Shows: How it looks and What it shows. Four chart limits that no longer did anything are gone.
 - The Year page is new: a spinning record in the year plays your year in review, swipe to change year, and see genres, venue sizes, costs and your highlights.
 - "older" opens a little pop-up with your earlier years.
 

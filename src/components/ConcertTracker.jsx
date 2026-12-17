@@ -10191,7 +10191,8 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </Collapsible>
       </div>}
 
-      {activeSettingsPage === 'connections' && <>
+      {activeSettingsPage === 'connections' && <div className="st-quiet">
+        <h3 className="st-quiet__head">Connected services</h3>
         <SettingsSection title="Spotify" icon="plug" collapsible defaultOpen={false} subtitle={{label:settings.spotifyAccessToken ? "Connected" : local.spotifyClientId ? "Ready to connect" : "Set up Spotify",color:settings.spotifyAccessToken ? "#4ade80" : "#9491b8"}}>
           <div style={{ padding: "14px 16px" }}>
             {(() => {
@@ -10273,9 +10274,11 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           subtitle={{ label: `${enabledConcertSources} of 3 enabled`, color: '#9491b8' }}>
           <ConcertSearchSettings settings={local} onChange={value => lUpdate("concertSearchSources", value)} />
         </SettingsSection>
-      </>}
+      </div>}
 
-      {activeSettingsPage === 'offline' && <>
+      {activeSettingsPage === 'offline' && <div className="st-quiet">
+        <h3 className="st-quiet__head">On this device</h3>
+        <div className="st-quiet__plain">
         <SettingsSection title="Sync & saved tickets" icon="data">
           {librarySync && <p style={{color:'#9491b8',fontSize:12}}>
             {librarySync.pending ? `${librarySync.pending} waiting to sync` : !librarySync.online ? 'Offline' : !librarySync.connected ? 'Reconnecting' : librarySync.error ? 'Library refresh unavailable' : librarySync.syncing ? 'Checking for changes…' : 'Library up to date'}
@@ -10284,7 +10287,9 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           </p>}
           <OfflineTicketLibrary account={userEmail || 'guest'} concerts={concerts} />
         </SettingsSection>
+        </div>
 
+        <h3 className="st-quiet__head">Your data</h3>
         <SettingsSection title="Photos & storage" icon="data" collapsible defaultOpen={false}>
           {librarySync && <OfflinePhotos concerts={concerts} settings={settings} online={librarySync.online} />}
           <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, overflow: "hidden" }}>
@@ -10555,7 +10560,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
             </div>
           </div>
         </SettingsSection>
-      </>}
+      </div>}
 
       {activeSettingsPage === 'account' && <>
         {/* The account row: "…" opens your name, initials, birthday and sign out. */}

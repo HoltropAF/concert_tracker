@@ -452,3 +452,4 @@ div.st-nav-item { cursor: default; }
 .st-check__add input { flex: 1; min-width: 0; height: 32px; padding: 0 14px; border: 1px solid #2e2e50; border-radius: 99px; background: rgba(167, 139, 250, 0.05); color: #c4c2f0; font: 12px 'DM Sans', sans-serif; }
 .st-check__add button { padding: 0 16px; border: 0; border-radius: 99px; background: #a78bfa; color: #0c0c14; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; }
 .st-check__add button:disabled { opacity: 0.5; cursor: default; }
+.st-quiet__plain .st-fold > div:first-child { display: none !important; }

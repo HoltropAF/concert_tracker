@@ -6,6 +6,7 @@ import PostShowLog from './PostShowLog'
 import { attendedShows } from '../lib/milestones'
 import {canLogPostShow, recentShowsToLog} from '../lib/postShowLog'
 import HomeBoard from './HomeBoard'
+import ChecklistEditor from './ChecklistEditor'
 import { plotColumns, unfinishedShows } from '../lib/homeBoard'
 import {mergeTicketOptions} from '../lib/ticketOptions'
 import {confirmWishDetails} from '../lib/wishlistUpdates'
@@ -9756,18 +9757,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
         <Collapsible title="Show day" icon="calendar" defaultOpen={false} {...sec('g-show-day')}>
           <div style={settingsCard}>
-            <div style={{padding:'12px 2px 3px',fontSize:13,fontWeight:600,color:'#e2e0ff'}}>Ready to go checklist</div>
-            <div style={{padding:'0 2px 6px',fontSize:11,color:'#9491b8'}}>Choose the items shown on upcoming shows and the Today panel.</div>
-            {[...new Set([...defaultPreparationItems, ...preparationItems({showChecklistText:local.showChecklistText}), ...preparationItems(local)])].map(item => {
-              const selected = preparationItems(local);
-              const checked = selected.includes(item);
-              return (
-                <label key={item} style={{display:'flex',alignItems:'center',justifyContent:'space-between',minHeight:44,gap:10,padding:'6px 2px',borderBottom:'1px solid #1a1a24',color:'#c4c2f0',fontSize:13,cursor:'pointer'}}>
-                  {item}
-                  <input type="checkbox" role="switch" checked={checked} onChange={e => lUpdate('showChecklistItems', e.target.checked ? [...selected, item] : selected.filter(label => label !== item))} style={{width:18,height:18,accentColor:'#a78bfa'}} />
-                </label>
-              );
-            })}
+            <ChecklistEditor settings={local} onChange={(list, selected) => { lUpdate('showChecklistList', list); lUpdate('showChecklistItems', selected) }} />
             <SettingsRow label="VIP time" sub="Show a VIP start row by default. You can override it for a show."><SettingsToggle checked={local.showVipTime!==false} onChange={v=>lUpdate('showVipTime',v)} /></SettingsRow>
           </div>
         </Collapsible>

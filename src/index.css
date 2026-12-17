@@ -427,18 +427,19 @@ div.st-nav-item { cursor: default; }
 .st-links__gap { height: 2px; margin: 5px 0; }
 .st-panel { margin-bottom: 26px; }
 .st-credits > span:first-child { zoom: 0.82; }
-/* You > Shows: two quiet lists with their arrows on the right. */
-.st-quiet__head { margin: 14px 6px 4px; font: 700 14px 'Syne', sans-serif; color: #e2e0ff; }
+/* Settings > Shows, Look and Links: the same quiet lists as Data. */
+.st-quiet__head { margin: 16px 6px 2px; text-align: left; font: 700 14px 'Syne', sans-serif; color: #e2e0ff; }
+.st-quiet__head:first-child { margin-top: 0; }
 .st-quiet .st-fold { margin-bottom: 0 !important; }
-.st-quiet .st-fold__head { min-height: 34px !important; padding: 2px 6px !important; }
+.st-quiet .st-fold__head { min-height: 25px !important; padding: 0 6px 0 16px !important; border-bottom: 0 !important; }
+.st-quiet .st-fold__head > span:last-child:not(:first-child) span { font-size: 10px !important; }
 .st-quiet .st-fold__arrow { display: none !important; }
 .st-quiet .st-fold__head::after { content: '›'; flex: none; font-size: 15px; color: var(--accent); }
-.st-quiet .st-fold__head[aria-expanded="true"]::after { rotate: 90deg; }
+.st-quiet .st-fold__head[aria-expanded="true"]::after { content: '⌄'; }
 .st-quiet .st-fold__head > span:first-child { flex: 1; }
-.st-quiet .st-fold__title { font: 400 13px 'DM Sans', sans-serif !important; }
-.st-quiet__head ~ .st-quiet__head { margin-top: 26px; }
+.st-quiet .st-fold__title { font: 300 12px 'DM Sans', sans-serif !important; color: #b4b1dc !important; }
 /* An opened row continues on the card itself, without a box of its own. */
-.st-quiet .st-fold__head + div { padding: 2px 6px 10px !important; }
+.st-quiet .st-fold__head + div { padding: 2px 6px 10px 16px !important; }
 .st-quiet .st-fold__head + div > div { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important; margin-bottom: 0 !important; }
 /* The "Ready to go" checklist and its pen. */
 .st-check__head { display: flex; align-items: center; gap: 2px; padding: 6px 2px 2px; font: 600 13px 'DM Sans', sans-serif; color: #e2e0ff; }
@@ -455,12 +456,12 @@ div.st-nav-item { cursor: default; }
 .st-quiet__plain .st-fold > div:first-child { display: none !important; }
 /* You > Links: Spotify and the concert sources, open on the page. */
 .st-outline { flex: none; min-height: 28px; padding: 0 12px; border: 1px solid var(--accent); border-radius: 99px; background: none; color: var(--accent); font: 12px 'DM Sans', sans-serif; cursor: pointer; }
-.st-sources__about { margin: 0 6px 6px; font: 11px/1.45 'DM Sans', sans-serif; color: var(--text-muted); }
-.st-sources__row { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 0 16px 0 11px; border-bottom: 1px solid #2a2750; cursor: pointer; }
+.st-sources__about { margin: 2px 6px 4px; font: 300 12px/1.5 'DM Sans', sans-serif; color: #b4b1dc; }
+.st-sources__row { display: flex; align-items: center; gap: 10px; min-height: 32px; margin: 0 6px 0 16px; cursor: pointer; }
 .st-sources__row span { flex: 1; min-width: 0; }
-.st-sources__row b { display: block; font: 400 13px 'DM Sans', sans-serif; color: #e2e0ff; }
+.st-sources__row b { display: block; font: 300 12px 'DM Sans', sans-serif; color: #b4b1dc; }
 .st-sources__row small { display: block; font: 10px 'DM Mono', monospace; color: var(--text-muted); }
-.st-sources__row input { width: 18px; height: 18px; flex: none; accent-color: #a78bfa; }
+.st-sources__row input { width: 15px; height: 15px; flex: none; accent-color: #a78bfa; }
 
 /* Settings > Data: one quiet list, then privacy, then a closed Advanced. */
 .st-data__head { margin: 16px 6px 2px; text-align: left; font: 700 14px 'Syne', sans-serif; color: #e2e0ff; }

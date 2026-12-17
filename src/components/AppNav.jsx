@@ -27,9 +27,33 @@ const COMPASS = (
   </svg>
 )
 
+// Holding the compass is a little secret (see onHold). The press is kept outside the component,
+// because the bar is rebuilt while the app re-renders.
+const HOLD_MS = 600
+const press = { timer: 0, done: false, stop: null }
+function startPress(event, onHold, spin) {
+  press.stop?.()
+  press.done = false
+  if (!onHold || event.button > 0) return
+  const button = event.currentTarget, x = event.clientX, y = event.clientY
+  const stop = () => {
+    clearTimeout(press.timer)
+    button.removeAttribute('data-held')
+    for (const type of ['pointerup', 'pointercancel']) window.removeEventListener(type, stop)
+    window.removeEventListener('pointermove', moved)
+    press.stop = null
+  }
+  const moved = e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 12) stop() }
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, stop)
+  window.addEventListener('pointermove', moved)
+  if (spin) button.setAttribute('data-held', '')
+  press.stop = stop
+  press.timer = setTimeout(() => { press.done = true; stop(); onHold() }, HOLD_MS)
+}
+
 // * Shows | Library | compass (Home: the overview) | Stats | You, each with a small word under it. All colours
 // * come from the chosen accent, colour theme and light mode (see lib/barPalette).
-export function BottomBar({ active, colours, onShows, onLibrary, onStats, onYou, youDot = false, onHome }) {
+export function BottomBar({ active, colours, onShows, onLibrary, onStats, onYou, youDot = false, onHome, onHold = null, spin = false }) {
   const c = colours || barPalette()
   const item = (id, label, word, onClick) => (
     <button key={id} type="button" aria-label={label} title={label} aria-current={active === id ? 'page' : undefined} onClick={onClick}
@@ -44,8 +68,10 @@ export function BottomBar({ active, colours, onShows, onLibrary, onStats, onYou,
       {item('shows', 'Shows', 'Shows', onShows)}
       {item('library', 'Library: artists, songs, venues and friends', 'Library', onLibrary)}
       <div style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 2 }}>
-        <button type="button" aria-label="Home: all the music" title="Home" aria-current={active === 'home' ? 'page' : undefined} onClick={onHome}
-          style={{ width: 56, height: 56, flexShrink: 0, marginTop: -30, borderRadius: '50%', boxSizing: 'border-box', display: 'grid', placeItems: 'center', padding: 0, cursor: 'pointer', background: c.btn, color: c.compass, border: `4px solid ${c.bar}`, boxShadow: active === 'home' ? `0 0 0 3px ${c.on}, 0 0 0 6px ${c.tint}` : `0 0 0 2px ${c.line}` }}>
+        <button type="button" aria-label="Home: all the music" title="Home" aria-current={active === 'home' ? 'page' : undefined} className="st-compass"
+          onClick={() => { if (press.done) { press.done = false; return } onHome?.() }}
+          onPointerDown={e => startPress(e, onHold, spin)} onKeyDown={() => { press.done = false }} onContextMenu={e => e.preventDefault()}
+          style={{ touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', width: 56, height: 56, flexShrink: 0, marginTop: -30, borderRadius: '50%', boxSizing: 'border-box', display: 'grid', placeItems: 'center', padding: 0, cursor: 'pointer', background: c.btn, color: c.compass, border: `4px solid ${c.bar}`, boxShadow: active === 'home' ? `0 0 0 3px ${c.on}, 0 0 0 6px ${c.tint}` : `0 0 0 2px ${c.line}` }}>
           {COMPASS}
         </button>
         <span aria-hidden="true" style={{ fontFamily: "'DM Mono', monospace", fontSize: '0.6875rem', lineHeight: 1.25, color: active === 'home' ? c.on : c.ic, fontWeight: active === 'home' ? 700 : 400 }}>Home</span>

@@ -217,3 +217,10 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
 :root[data-motion="reduced"] .st-from-right, :root[data-motion="reduced"] .st-from-left { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .st-from-right, .st-from-left { animation: none !important; } }
 .st-pill:not([aria-pressed="true"]) { color: #9491b8 !important; }
+
+/* The compass turns while it is held down. */
+.st-compass svg { pointer-events: none; }
+@keyframes st-spin { to { transform: rotate(360deg); } }
+.st-compass[data-held] svg { animation: st-spin 0.7s linear infinite; }
+:root[data-motion="reduced"] .st-compass[data-held] svg { animation: none; }
+@media (prefers-reduced-motion: reduce) { .st-compass[data-held] svg { animation: none; } }

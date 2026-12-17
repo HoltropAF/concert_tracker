@@ -74,7 +74,7 @@ import html2canvas from 'html2canvas'
 import FunLayer from './FunLayer'
 import ToastHost from './Toast'
 import EmptyArt, { artFor } from './EmptyArt'
-import { buzz, canPlay, setFunPref } from '../lib/funPrefs'
+import { buzz, canPlay, getFunPrefs, setFunPref } from '../lib/funPrefs'
 import { FunSettings, SettingsSearch } from './SettingsFun'
 import { useFunPrefs } from '../hooks/useFunPrefs'
 import { createTapCounter } from '../lib/eggs'
@@ -86,6 +86,7 @@ import BadgesView from './BadgesView'
 import { BottomBar, SegmentBar, YouTabs, QuietLine, SEASON_INFO } from './AppNav'
 import Mascot from './Mascot'
 import { swipeBlocked, swipeDirection, stepIn } from '../lib/swipe'
+import { pickPastShow } from '../lib/surprise'
 import { barPalette } from '../lib/barPalette'
 import { activeSeasonIds } from '../lib/seasonState'
 import CountdownChip from './Countdown'
@@ -11756,8 +11757,18 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
 
 
+  // Hold the compass: the needle picks a night you were at. Not while a show is being added.
+  const needlePick = () => {
+    if (addFlowStep || showAdd) return
+    const show = pickPastShow(concerts, localDay(), selected?.id)
+    if (!show) return
+    handleOpenConcert(show)
+    notify('The needle chose this one')
+  }
   const BottomNav = () => (
     <BottomBar
+      onHold={needlePick}
+      spin={canPlay('animations') && getFunPrefs().celebrations}
       colours={barPalette(ACCENT_PRESETS[themed.accentColor]?.hex || ACCENT_PRESETS.violet.hex, { light: !!themed.lightMode, theme: themed.colorTheme || 'purple' })}
       active={view === 'home' ? 'shows' : inLibrary ? 'library' : view === 'settings' ? 'you' : isOverview ? 'home' : view === 'stats' ? 'stats' : null}
       onShows={() => setView('home')}

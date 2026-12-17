@@ -437,3 +437,6 @@ div.st-nav-item { cursor: default; }
 .st-quiet .st-fold__head > span:first-child { flex: 1; }
 .st-quiet .st-fold__title { font: 400 13px 'DM Sans', sans-serif !important; }
 .st-quiet__head ~ .st-quiet__head { margin-top: 26px; }
+/* An opened row continues on the card itself, without a box of its own. */
+.st-quiet .st-fold__head + div { padding: 2px 6px 10px !important; }
+.st-quiet .st-fold__head + div > div { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important; margin-bottom: 0 !important; }

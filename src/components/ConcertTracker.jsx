@@ -99,6 +99,8 @@ import FestivalBands from './FestivalBands'
 import ImportFromAI from './ImportFromAI'
 import ShareMenu, { SHARE_OPTIONS } from './ShareMenu'
 import SetlistSheet from './SetlistSheet'
+import NightPlaylist from './NightPlaylist'
+import { starOf, isStar, toggleStar } from '../lib/songOfNight'
 import { nightChapters } from '../lib/nightChapters'
 import Dialog from './Dialog'
 import { DIALOG_SCRIM, DIALOG_CARD } from './Dialog'
@@ -1445,12 +1447,13 @@ function SetlistScopeSelect({ options, value, onChange, style }) {
     {options.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
   </select>;
 }
+const songBadge = { fontSize: 9, fontFamily: "'DM Mono', monospace", color: '#c4b5fd', border: '1px solid #3a3466', borderRadius: 99, padding: '1px 6px', whiteSpace: 'nowrap' };
 // The setlist editor + reader, used once for the headliner and once per support act
 // on the same concert.
 // * `overrideSongs` / `overrideArtist` are how support acts reuse this component:
 // * when set, it edits concert.supportSetlists[overrideArtist] instead of
 // * concert.setlist, and `onSaveSetlist` is expected to route the write accordingly.
-function SetlistSection({ concert, settings, numberOffset = 0, onSaveSetlist, overrideSongs = null, overrideArtist = null, readOnly = false, onArtistClick, allArtists = [], setlistView = DEFAULT_SETLIST_VIEW, sortMode = 'night', onSetCriedSong = null, criedSong = undefined }) {
+function SetlistSection({ concert, settings, numberOffset = 0, star = null, starPerformer = '', onStar = null, onStarNote = null, onSaveSetlist, overrideSongs = null, overrideArtist = null, readOnly = false, onArtistClick, allArtists = [], setlistView = DEFAULT_SETLIST_VIEW, sortMode = 'night', onSetCriedSong = null, criedSong = undefined }) {
   const effectKey = concert.id + (overrideArtist || '');
   const sourceSongs = overrideSongs ?? concert.setlist;
   const [songs, setSongs] = useState(() => normalizeSetlistRows(sourceSongs));
@@ -1700,14 +1703,28 @@ function SetlistSection({ concert, settings, numberOffset = 0, onSaveSetlist, ov
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                   {!readOnly && rowButtons(i)}
                   <span style={{ color: '#9491b8', fontSize: 10, fontFamily: "'DM Mono', monospace", width: 18, textAlign: 'right', flexShrink: 0, paddingTop: 2 }}>{isIntroLike ? '' : numberOffset + songs.slice(0, i + 1).filter(row=>!isSectionRow(row)).length}</span>
-                  <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                  <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', position: 'relative', paddingRight: readOnly && onStar ? 30 : 0 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
                       <span style={{ color: isIntroLike ? '#6b6a8f' : '#c4c2f0', fontSize: isIntroLike ? 11 : 13, fontStyle: isIntroLike ? 'italic' : 'normal', fontWeight: varies ? 700 : 400, ...(song?.type === 'medley' ? {fontFamily: "'DM Mono', monospace",fontSize:9,fontWeight:500,color:'#9491b8',letterSpacing:'0.1em',textTransform:'uppercase',lineHeight:1.5} : {}) }}>{song?.type === 'medley' ? 'Mashup of' : name}</span>
                       {song?.type !== 'medley' && song?.spotifyId && <span title="Linked to Spotify" style={{ color: '#1DB954', fontSize: 9, lineHeight: 1 }}>●</span>}
                       {(criedSong !== undefined ? criedSong : concert.criedSong) === name && <span title="Cried during this song" style={{ fontSize: 11, lineHeight: 1 }}>💧</span>}
                     </div>
+                    {readOnly && onStar && (
+                      <button type="button" aria-pressed={isStar(star, starPerformer, name)} aria-label={isStar(star, starPerformer, name) ? `${name} is the song of the night. Tap to remove` : `Make ${name} the song of the night`} onClick={() => onStar(starPerformer, name)}
+                        style={{ position: 'absolute', right: -6, top: -6, width: 36, height: 32, background: 'none', border: 0, padding: 0, cursor: 'pointer', fontSize: 15, lineHeight: 1, color: isStar(star, starPerformer, name) ? '#facc15' : '#4a4870' }}>{isStar(star, starPerformer, name) ? '★' : '☆'}</button>
+                    )}
+                    {readOnly && (varies || /debut/i.test(info || '')) && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
+                        {varies && <span style={songBadge}>surprise</span>}
+                        {/debut/i.test(info || '') && <span style={songBadge}>live debut</span>}
+                      </div>
+                    )}
+                    {readOnly && isStar(star, starPerformer, name) && onStarNote && (
+                      <input key={name} defaultValue={star.note} maxLength={200} aria-label="Note for the song of the night" placeholder="Song of the night: why this one?" onBlur={e => { if (e.target.value.trim() !== star.note) onStarNote(e.target.value.trim()) }}
+                        style={{ width: '100%', boxSizing: 'border-box', background: 'none', border: 0, borderBottom: '1px dashed #3a3466', color: '#c4c2f0', fontSize: 12, fontStyle: 'italic', padding: '4px 0', marginTop: 2, fontFamily: "'DM Sans', sans-serif" }} />
+                    )}
                     {readOnly&&<PerformanceDetails song={song} readOnly />}
-                    {info && (!readOnly || setlistView.notes) && <div style={{ color: '#8b89ab', fontSize: 11, fontFamily: "'DM Sans', sans-serif", fontStyle: 'italic', marginTop: 1 }}>"{info}"</div>}
+                    {info && (!readOnly || (setlistView.notes && !/^\s*live debut\s*$/i.test(info))) && <div style={{ color: '#8b89ab', fontSize: 11, fontFamily: "'DM Sans', sans-serif", fontStyle: 'italic', marginTop: 1 }}>"{info}"</div>}
                     {cover && (!readOnly || setlistView.covers) && <div style={{ color: '#22d3ee', fontSize: 10, fontFamily: "'DM Mono', monospace", marginTop: 1, display: 'flex', alignItems: 'center', gap: 4 }}><span>♺</span>{typeof cover === 'string' ? `${cover} cover` : 'cover'}</div>}
                     {guests.length > 0 && (
                       <div style={{ color: '#22d3ee', fontSize: 11, marginTop: 2 }}>
@@ -1888,6 +1905,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
   const [shareMenu, setShareMenu] = useState(false);
   const [collageOpen, setCollageOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [playlistOpen, setPlaylistOpen] = useState(false);
   const [receiptSections, setReceiptSections] = useState(['general', 'setlist']);
   const [receiptSort, setReceiptSort] = useState('performed');
   const [receiptFilter, setReceiptFilter] = useState('all');
@@ -2120,40 +2138,6 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
       }, 'image/png');
     } catch {
       onNotify('Could not create image', 'error');
-    }
-  };
-
-  const [exportingPlaylist, setExportingPlaylist] = useState(false);
-  const handleExportPlaylist = async (songs, performerName) => {
-    const trackIds = songs.filter(s => s?.spotifyId).map(s => `spotify:track:${s.spotifyId}`);
-    if (trackIds.length === 0) { onNotify('No Spotify-linked songs to export', 'error'); return; }
-    setExportingPlaylist(true);
-    try {
-      const token = await getValidSpotifyToken(settings, onUpdateSettings || (async () => {}));
-      if (!token) throw new Error('no token');
-      const meRes = await fetch('https://api.spotify.com/v1/me', { headers: { Authorization: `Bearer ${token}` } });
-      if (!meRes.ok) throw new Error('me failed');
-      const me = await meRes.json();
-      const plName = `${performerName} — ${formatDate(concert.date)}`;
-      const plRes = await fetch(`https://api.spotify.com/v1/users/${me.id}/playlists`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: plName, description: `Setlist from ${performerName} at ${concert.venue || concert.city || ''}, via settracker`, public: false }),
-      });
-      if (!plRes.ok) throw new Error('playlist create failed');
-      const playlist = await plRes.json();
-      const addRes = await fetch(`https://api.spotify.com/v1/playlists/${playlist.id}/tracks`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ uris: trackIds }),
-      });
-      if (!addRes.ok) throw new Error('add tracks failed');
-      onNotify(`Saved "${plName}" to Spotify`);
-      if (playlist.external_urls?.spotify) window.open(playlist.external_urls.spotify, '_blank');
-    } catch {
-      onNotify('Could not create Spotify playlist — check your Spotify connection in Settings', 'error');
-    } finally {
-      setExportingPlaylist(false);
     }
   };
 
@@ -2491,9 +2475,11 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           {/* Setlist — headliner + support + guests, always visible on the dedicated page */}
           {detailTab === 'setlist' && past && !isFestival && (() => {
             const guestNames = featuredGuests(concert);
+            const star = starOf(concert);
+            const starProps = onSave ? { star, onStar: (performer, name) => onSave({ ...concert, songOfTheNight: toggleStar(concert, performer, name) }), onStarNote: note => star && onSave({ ...concert, songOfTheNight: { ...star, note } }) } : {};
+            const startTimes = [concert.doorsTime && `Doors ${concert.doorsTime}`, concert.showTime && `Show ${concert.showTime}`].filter(Boolean).join(' · ');
             const openSetlistArtist = guest => onNavigate({ view: 'artists', artist: guestNames.find(name => name.toLowerCase() === guest.toLowerCase()) || guest });
             const performers = setlistPerformers;
-            const playlistPerformers = filterSetlistPerformers(performers, exportFilter);
             const allSongsFlat = performers.flatMap(p => p.songs);
             // Excludes intro-like entries (e.g. SKZ Anthem) from the counted stats —
             // iconic, but not really "a song" in the sense of songs played/length.
@@ -2540,19 +2526,6 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                         {Object.values(setlistView).some(v => !v) && <span style={{ position: 'absolute', top: 2, right: 2, width: 6, height: 6, borderRadius: '50%', background: '#a78bfa' }} />}
                       </button>
                     )}
-                    {settings.spotifyAccessToken && playlistPerformers.some(p => getSongList(p.songs).some(s => s?.spotifyId)) && (
-                      <button
-                        disabled={exportingPlaylist}
-                        onClick={() => {
-                          const songs = playlistPerformers.flatMap(p => getSongList(receiptSetlistRows(p.songs, setlistSort === 'album' ? 'album' : 'performed')));
-                          handleExportPlaylist(songs, playlistPerformers.length === 1 ? playlistPerformers[0].name : concert.artist);
-                        }}
-                        aria-label="Save to Spotify" title={exportingPlaylist ? 'Saving…' : 'Save to Spotify'}
-                        style={{ background: 'none', border: 'none', padding: 4, color: '#1DB954', cursor: exportingPlaylist ? 'default' : 'pointer', lineHeight: 1, display: 'flex', opacity: exportingPlaylist ? 0.5 : 1 }}
-                      >
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.48.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141 4.32-1.319 9.719-.66 13.439 1.621.361.181.54.78.301 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
-                      </button>
-                    )}
                   </div>
                   {setlistViewOpen && (
                     <>
@@ -2570,6 +2543,10 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                     </>
                   )}
                 </div>
+                {startTimes && <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: 'var(--text-muted)', margin: '0 0 10px' }}>{startTimes}</div>}
+                {hasSheet && (
+                  <button type="button" onClick={() => setPlaylistOpen(true)} style={{ display: 'block', width: '100%', minHeight: 44, marginBottom: 14, borderRadius: 10, border: '1px solid #1DB954', background: 'none', color: '#1DB954', fontFamily: "'DM Mono', monospace", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Make a Spotify playlist of this night</button>
+                )}
                 {(() => {
                   const formatMs = ms => { const m = Math.round(ms / 60000); const h = Math.floor(m / 60); return h > 0 ? `${h}h ${m % 60}m` : `${m}m`; };
                   // A partial sum is only useful as a lower bound if most of the show
@@ -2609,7 +2586,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                 {chapters.length === 1 && chapters[0].performer.role === 'headliner' ? (
                   <>
                     {performers[0].songs.length > 0
-                      ? <SetlistSection concert={concert} settings={settings} overrideSongs={performers[0].songs} onArtistClick={openSetlistArtist} readOnly setlistView={setlistView} sortMode={setlistSort} />
+                      ? <SetlistSection concert={concert} settings={settings} {...starProps} overrideSongs={performers[0].songs} onArtistClick={openSetlistArtist} readOnly setlistView={setlistView} sortMode={setlistSort} />
                       : <div style={{ fontSize: 12, color: '#2e2e4a', fontFamily: "'DM Mono', monospace", padding: '8px 0' }}>no setlist logged</div>}
                   </>
                 ) : (
@@ -2618,10 +2595,10 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                     {chapters.map(chapter => {
                       const { performer, kind, rows } = chapter;
                       const dot = { opening: '#38bdf8', show: '#a78bfa', moment: '#facc15', back: '#a78bfa', encore: '#f472b6' }[kind];
-                      const kicker = { opening: 'Opening', show: 'The show', moment: 'A moment', back: 'Back on stage', encore: '' }[kind];
+                      const kicker = chapter.cont ? '' : { opening: 'Opening', show: 'The show', moment: 'A moment', back: 'Back on stage', encore: '' }[kind];
                       return (
                         <section key={chapter.key} style={{ position: 'relative', padding: '0 0 14px 16px' }}>
-                          <span aria-hidden="true" style={{ position: 'absolute', left: -7, top: 2, width: 12, height: 12, borderRadius: '50%', background: dot }} />
+                          {!chapter.cont && <span aria-hidden="true" style={{ position: 'absolute', left: -7, top: 2, width: 12, height: 12, borderRadius: '50%', background: dot }} />}
                           {kicker && <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>{kicker}</div>}
                           {chapter.first && (
                             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
@@ -2630,7 +2607,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                             </div>
                           )}
                           {rows.length > 0
-                            ? <SetlistSection concert={concert} settings={settings} overrideSongs={rows} numberOffset={chapter.offset} onArtistClick={openSetlistArtist}
+                            ? <SetlistSection concert={concert} settings={settings} {...starProps} starPerformer={performer.key === '__headliner__' ? '' : performer.name} overrideSongs={rows} numberOffset={chapter.offset} onArtistClick={openSetlistArtist}
                                 overrideArtist={performer.key === '__headliner__' ? undefined : performer.name} readOnly setlistView={setlistView} sortMode={setlistSort} />
                             : <div style={{ fontSize: 11, color: '#2e2e4a', fontFamily: "'DM Mono', monospace", padding: '4px 0' }}>no setlist logged</div>}
                         </section>
@@ -2650,6 +2627,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           {shareMenu && <ShareMenu options={SHARE_OPTIONS.filter(o => o.id !== 'sheet' || hasSheet)} onClose={() => setShareMenu(false)} onPick={id => { setShareMenu(false); if (id === 'collage') setCollageOpen(true); else if (id === 'sheet') setSheetOpen(true); else openReceipt(); }} />}
           {sheetOpen && <SetlistSheet concert={concert} performers={setlistPerformers} meta={sheetMeta} onNotify={onNotify} onClose={() => setSheetOpen(false)} />}
           {collageOpen && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} onClose={() => setCollageOpen(false)} />}
+        {playlistOpen && <NightPlaylist performers={setlistPerformers} name={`${concert.artist}${concert.date && concert.date !== '9999-12-31' ? ` · ${formatDate(concert.date)}` : ''}`} description={`The night at ${concert.venue || concert.city || 'the show'}, via settracker`} connected={!!settings.spotifyAccessToken} getToken={() => getValidSpotifyToken(settings, onUpdateSettings || (async () => {}))} onClose={() => setPlaylistOpen(false)} />}
         {showReceipt && (() => {
           const ticketItems = (concert.tickets && concert.tickets.length > 0)
             ? concert.tickets.filter(t => t.price).map(t => [t.name || "Ticket", parseFloat(t.price) || 0])

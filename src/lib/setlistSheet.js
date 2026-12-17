@@ -7,7 +7,7 @@ export const SHEET = { width: 1080, height: 1920, pad: 70, top: 430, bottom: 150
 const SECTION_END = '__SECTION_END__'
 
 // * Performers in the order they played -> printed lines: act names, headings and numbered songs.
-export function sheetItems(performers, { criedSong = null } = {}) {
+export function sheetItems(performers, { criedSong = null, star = null } = {}) {
   const items = []
   const many = performers.filter(p => p.songs.some(r => !isSectionRow(r))).length > 1
   for (const p of performers) {
@@ -25,7 +25,7 @@ export function sheetItems(performers, { criedSong = null } = {}) {
       if (label === SECTION_END) running = null
       else if (label && label !== running) { items.push({ type: 'heading', text: label }); running = label }
       const notes = [song.info, song.varies ? 'surprise' : null, song.guests?.length ? `with ${song.guests.join(', ')}` : null].filter(Boolean).join(' · ')
-      items.push({ type: 'song', n: ++n, text: String(song.name || '') + (criedSong && song.name === criedSong ? ' ♥' : ''), note: notes })
+      items.push({ type: 'song', n: ++n, text: String(song.name || '') + (criedSong && song.name === criedSong ? ' ♥' : '') + (star && song.name === star.name && (p.key === '__headliner__' || !p.key ? '' : p.name) === star.performer ? ' ★' : ''), note: notes })
     }
   }
   return items

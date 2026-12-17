@@ -18,6 +18,10 @@ test('an encore written as a label on a song also starts the encore; ments stay 
   const rows = [song('A'), song('B', { sectionLabel: 'MENT' }), song('C', { sectionLabel: 'ENCORE' }), song('D'), sec('Final goodbye ment'), song('E')]
   const out = nightChapters([act('BTS', 'headliner', rows)])
   assert.deepEqual(out.map(c => [c.kind, c.rows.length, c.offset]), [['show', 2, 0], ['encore', 4, 2]])
+  const talk = [song('A'), sec('Ment', { sectionNote: 'She told a story' }), song('B'), sec('Ment'), song('C')]
+  const moments = nightChapters([act('X', 'headliner', talk)])
+  assert.deepEqual(moments.map(c => [c.kind, c.cont, c.offset]), [['show', false, 0], ['moment', false, 1], ['show', true, 1]])
+  assert.deepEqual(moments.flatMap(c => c.rows), talk)
 })
 
 test('no splitting when sorted by album, and empty setlists keep one chapter per act', () => {

@@ -10,6 +10,9 @@
 - The setlist of a show is now a timeline of the night: the support act opens, then the show, a moment in the venue, back on stage and the encore, instead of plain Support and Headliner headings. Everything on a song works as before.
 - Share has a new choice, Setlist sheet: the whole night as the paper on stage, fitted on one picture (two for a very long night).
 - Share now also works from the Setlist and Financial tabs of a show.
+- Make a Spotify playlist of a night: on the Setlist tab, check what goes in (and which songs are not linked), then create a private playlist in the order of the night.
+- Song of the night: tap the star on one song and add a short note; it also gets a star on the setlist sheet.
+- Moments you wrote down between songs, or where you cried, get their own mark on the timeline; surprise songs and live debuts get a small badge; doors and show time appear when you logged them.
 
 ## 1.1.64 — 16 December 2026
 - Badges moved to Stats: the Stats segments are now Summary, Year, Bands and Badges, and You no longer has a Badges tab. The Settings search and the medal in the strip open the new place.

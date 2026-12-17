@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Dialog from './Dialog'
 import { planSheet, sheetItems } from '../lib/setlistSheet'
+import { starOf } from '../lib/songOfNight'
 import { drawSetlistSheet, sheetMeasure, shareCanvases } from '../lib/shareImage'
 
 // * Share > Setlist sheet: a preview of the night as the taped setlist on stage, then share or save it.
@@ -12,9 +13,9 @@ export default function SetlistSheet({ concert, performers, meta, onNotify = () 
   useEffect(() => { let live = true; Promise.resolve(globalThis.document?.fonts?.ready).then(() => { if (live) setReady(true) }); return () => { live = false } }, [])
   const canvases = useMemo(() => {
     if (!ready) return []
-    const plan = planSheet(sheetItems(performers, { criedSong: concert.criedSong }), sheetMeasure())
+    const plan = planSheet(sheetItems(performers, { criedSong: concert.criedSong, star: starOf(concert) }), sheetMeasure())
     return plan.pages.map((_, i) => drawSetlistSheet(plan, i, meta))
-  }, [ready, performers, concert.criedSong, meta])
+  }, [ready, performers, concert, meta])
   const urls = useMemo(() => canvases.map(c => c.toDataURL('image/png')), [canvases])
   const current = Math.min(page, Math.max(0, urls.length - 1))
   const share = async () => {

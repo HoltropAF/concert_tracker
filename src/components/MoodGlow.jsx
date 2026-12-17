@@ -30,13 +30,6 @@ async function colourOf(path) {
   return hex
 }
 
-export const colourFromBlob = async blob => {
-  const bitmap = await createImageBitmap(blob, { resizeWidth: 40, resizeHeight: 40 })
-  const canvas = document.createElement('canvas'); canvas.width = 40; canvas.height = 40
-  const ctx = canvas.getContext('2d'); ctx.drawImage(bitmap, 0, 0, 40, 40)
-  return moodHex(dominantColour(ctx.getImageData(0, 0, 40, 40).data, 2))
-}
-
 // * A stage-light wash at the top of a show page, in the cover photo's colour.
 export default function MoodGlow({ path, override = null }) {
   const { prefs } = useFunPrefs()

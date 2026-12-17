@@ -52,12 +52,12 @@ import { withCriedTag } from '../lib/criedTag'
 // ! (useSupabase.js) or by localStorage (guest mode).
 import { useState, useEffect, useCallback, useRef, useMemo, useLayoutEffect } from 'react'
 import ConcertEditorTabs, { editorSectionTab } from './ConcertEditorTabs'
-import { isSectionRow, isSectionEnd, SECTION_END, locationNoteRange, setLocationNoteEnd, normalizeSetlistRows, setlistSongs, moveSetlistRow, placeLegacyGuests, songGuestNames, uniqueGuestNames, filterSetlistPerformers, receiptSetlistRows } from '../lib/setlistRows'
+import { isSectionRow, isSectionEnd, SECTION_END, locationNoteRange, setLocationNoteEnd, normalizeSetlistRows, moveSetlistRow, placeLegacyGuests, songGuestNames, uniqueGuestNames, filterSetlistPerformers, receiptSetlistRows } from '../lib/setlistRows'
 import { uploadConcertPhoto, deleteConcertPhoto, getPhotoUrl, uploadArtistPhoto, deleteArtistPhoto, listUserPhotos, deletePhotos, readOfflinePhoto } from '../lib/photos'
 import OfflinePhotos from './OfflinePhotos'
 import { startSpotifyAuth, getValidSpotifyToken } from '../lib/spotify'
 import { geocodeVenue } from '../lib/geocode'
-import { supabase } from '../lib/supabase'
+import { venuesNeedingPosition, readFailed, writeFailed, clearFailed } from '../lib/venueBackfill'
 import { DEFAULT_SETTINGS } from '../lib/data'
 import { useSWUpdate } from '../lib/swUpdate'
 import { useAppInstall } from '../lib/appInstall'
@@ -84,18 +84,23 @@ import { useMilestones } from '../hooks/useMilestones'
 import { useBadges } from '../hooks/useBadges'
 import BadgesView from './BadgesView'
 import { BottomBar, SegmentBar, YouTabs, InfoStrip, SEASON_INFO } from './AppNav'
-import { activeSeasons, readPreview } from '../lib/seasons'
+import { activeSeasonIds } from '../lib/seasonState'
 import CountdownChip from './Countdown'
 import { useSeasonal } from '../hooks/useSeasonal'
 import { EasterEgg, BirthdayField } from './SeasonalExtras'
 import { clearSeen } from '../lib/seasonalTriggers'
-import TicketStub from './TicketStub'
+import SeasonsSheet from './SeasonsSheet'
 import MoodGlow from './MoodGlow'
 import ShareCollage from './ShareCollage'
 import { travelSummary } from '../lib/travel'
 import YearReview from './YearReview'
-import { clearTorn } from '../lib/ticketStub'
+import FestivalBands from './FestivalBands'
+import ImportFromAI from './ImportFromAI'
+import ShareMenu from './ShareMenu'
+import Dialog from './Dialog'
+import { DIALOG_SCRIM, DIALOG_CARD } from './Dialog'
 import { clearCelebrated } from '../lib/milestones'
+import { byMostSeen } from '../lib/songRanking'
 
 // * Fires a short vibration where supported (mostly Android Chrome); silently
 // * does nothing everywhere else (iOS Safari, desktop), so it's always safe to call.
@@ -132,8 +137,9 @@ function useExitingValue(value, duration = 280) {
 const ONBOARDING_STEPS = [
   { icon: '🎫', title: 'Track every show', body: 'Log concerts and festivals, with setlists, photos, ratings, and who you went with.' },
   { icon: '🎤', title: 'Artist pages, your way', body: 'Customize what shows on each artist\u2019s page — stats, photo gallery style, and important dates like birthdays and anniversaries.' },
-  { icon: '🎵', title: 'Songs heard live', body: 'Every song from every setlist collects here automatically, sortable by how often you\u2019ve heard it.' },
+  { icon: '🎵', title: 'Songs heard live', body: 'Every song from every setlist collects under Library > Songs automatically, sortable by how often you\u2019ve heard it.' },
   { icon: '👉', title: 'Small gestures, big shortcuts', body: 'Swipe or long-press a wishlist show to quickly remove it — no need to open it first.' },
+  { icon: '🧭', title: 'Find your way', body: 'Use the round button to add a show, Library for artists, songs, venues and friends, Stats for your numbers, and You for badges, settings and your data.' },
 ];
 
 // * Controlled — ConcertTracker owns `step` so the tour survives a re-render, and
@@ -376,7 +382,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.57'
+const APP_VERSION = '1.1.64'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -411,13 +417,6 @@ function versionIsNewer(a, b) {
   return false
 }
 
-const CHART_GROUP_IDS = [
-  { id: "activity",  label: "Activity"  },
-  { id: "friends",   label: "Friends"   },
-  { id: "places",    label: "Places"    },
-  { id: "financial", label: "Financial" },
-  { id: "music",     label: "Music"     },
-];
 
 // * Makes the phone's back gesture close an overlay instead of leaving the PWA.
 // * Pushes a dummy history entry while `enabled`, and calls `onBack` when the user
@@ -690,16 +689,6 @@ const friendColor = name => {
   return FRIEND_HUES[hash % FRIEND_HUES.length];
 };
 const friendInitials = name => name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
-// Picks a transit emoji based on the words actually used, so "tram 5" and
-// "Amsterdam Centraal" don't both get the same generic subway icon.
-const transitEmoji = text => {
-  const t = (text || '').toLowerCase();
-  if (/\bbus\b/.test(t)) return '🚌';
-  if (/\btram\b/.test(t)) return '🚊';
-  if (/\b(metro|subway|underground)\b/.test(t)) return '🚇';
-  if (/\b(train|station|centraal|central|gare|bahnhof|trein)\b/.test(t)) return '🚆';
-  return '🚏';
-};
 // Detail-page header subtitle: each entry in `lines` is its own row; an entry
 // that is itself an array gets its parts joined with " · " on that one row.
 // Used on Venue/Artist/Song/Friend detail headers for consistency.
@@ -746,7 +735,6 @@ const extraCostTotal = () => 0;
 
 const DONUT_PALETTE = ["#a78bfa","#f472b6","#38bdf8","#34d399","#fb923c","#818cf8","#e879f9","#22d3ee","#facc15","#fb7185"];
 const GENRE_COLORS = DONUT_PALETTE;
-const GENRE_COLORS_PASTEL = ["#d4c4fd","#fbb3d4","#9dd9f9","#96e9cd","#fdc898","#bbbcf9","#f3b6fb","#90eaf7","#fde98a","#fdb4bf"];
 const VENUE_COLORS = DONUT_PALETTE;
 
 const loadXlsx = () => import('xlsx');
@@ -944,21 +932,6 @@ function Donut({ segments, size = 120, label = "total", showLabels = false, labe
 };
 
 
-function ChartToggle({ options, value, onChange, color = "#a78bfa" }) {
-    return (
-  <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 12 }}>
-    {options.map(o => (
-      <button key={o.id} aria-pressed={value === o.id} onClick={() => onChange(o.id)} style={{
-        padding: "5px 10px", minHeight: 36, borderRadius: 99, fontSize: '0.6875rem', cursor: "pointer",
-        fontFamily: "'DM Mono', monospace", fontWeight: 600,
-        background: value === o.id ? color : "none",
-        color: value === o.id ? "#0c0c14" : "var(--text-muted)",
-        border: `1px solid ${value === o.id ? color : "#1f1f35"}`,
-      }}>{o.label}</button>
-    ))}
-  </div>
-);
-  }
 
 // Small confirmation popup: "Save 'X' to your [tags]?" — shown when someone types
 // a brand-new custom value (merch category, genre, etc.) directly on a show, so they
@@ -967,14 +940,8 @@ function ChartToggle({ options, value, onChange, color = "#a78bfa" }) {
 function SaveTagPrompt({ value, label, onConfirm, onDismiss }) {
   if (!value || !value.trim()) return null;
   return (
-    <ModalOverlay label={`Save to your ${label}?`} onDismiss={onDismiss} style={{
-      position: "fixed", inset: 0, background: "rgba(0,0,0,0.55)", zIndex: 400,
-      display: "flex", alignItems: "center", justifyContent: "center", padding: 20
-    }}>
-      <div style={{
-        background: "#13131f", border: "1px solid #2e2e50", borderRadius: 14,
-        padding: "20px 18px", maxWidth: 320, width: "100%", textAlign: "center"
-      }}>
+    <ModalOverlay label={`Save to your ${label}?`} onDismiss={onDismiss} style={DIALOG_SCRIM}>
+      <div style={{ ...DIALOG_CARD, textAlign: "center" }}>
         <div style={{ fontSize: 14, color: "#e2e0ff", marginBottom: 6, fontFamily: "'DM Sans', sans-serif" }}>
           Save <span style={{ color: "#a78bfa", fontWeight: 700 }}>"{value.trim()}"</span> to your {label}?
         </div>
@@ -1258,247 +1225,6 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
   );
 }
 
-// Month-grid calendar with status/mode dot indicators per day, plus a list of that
-// day's shows underneath. Operates on the full concerts list (not the filtered/sorted
-// list used by the regular Shows list) so every status — want to go, upcoming, went,
-// online, offline — stays visible regardless of the List view's filters/sort.
-function CalendarMode({ concerts, month, onMonthChange, selectedDate, onSelectDate, onOpen }) {
-  const { year, month: monthIdx } = month;
-
-  const byDate = useMemo(() => {
-    const map = {};
-    const addToDay = (key, c) => {
-      if (!map[key]) map[key] = [];
-      map[key].push(c);
-    };
-    for (const c of concerts) {
-      if (!c.date) continue;
-      const startKey = c.date.slice(0, 10);
-      // Festivals (and any show with a later endDate) span multiple days — register
-      // the show on every day in its range, not just the start date, so a 3-day
-      // festival shows dots and appears in the day-list for each of its days.
-      if (c.endDate && c.endDate > c.date) {
-        let cursor = new Date(startKey + 'T00:00:00');
-        const end = new Date(c.endDate.slice(0, 10) + 'T00:00:00');
-        let guard = 0;
-        while (cursor <= end && guard < 60) { // 60-day cap as a sanity guard against bad data
-          const key = cursor.toISOString().slice(0, 10);
-          addToDay(key, c);
-          cursor.setDate(cursor.getDate() + 1);
-          guard++;
-        }
-      } else {
-        addToDay(startKey, c);
-      }
-    }
-    return map;
-  }, [concerts]);
-
-  const statusOf = (c) => isWish(c) ? 'wish' : isPast(c.date) ? 'went' : 'upcoming';
-  const STATUS_COLOR = { wish: '#34d399', upcoming: '#818cf8', went: '#a78bfa' };
-  const isMultiDay = (c) => !!(c.endDate && c.endDate > c.date);
-
-  const firstOfMonth = new Date(year, monthIdx, 1);
-  const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
-  const startWeekday = firstOfMonth.getDay(); // 0 = Sunday
-  const todayKey = new Date().toISOString().slice(0, 10);
-
-  const cells = [];
-  for (let i = 0; i < startWeekday; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-  while (cells.length % 7 !== 0) cells.push(null); // pad to full weeks for clean bar rendering
-  const weeks = [];
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-
-  const dateKeyFor = (d) => `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  const monthStartKey = dateKeyFor(1);
-  const monthEndKey = dateKeyFor(daysInMonth);
-
-  // Multi-day festivals (bars), one row per festival that overlaps this month, broken
-  // into per-week segments so each segment can be drawn within a single grid row —
-  // a festival spanning a week boundary gets two segments, one per row.
-  const multiDayFestivals = useMemo(() => {
-    const seen = new Set();
-    const list = [];
-    for (const c of concerts) {
-      if (!isMultiDay(c) || seen.has(c.id)) continue;
-      const startKey = c.date.slice(0, 10);
-      const endKey = c.endDate.slice(0, 10);
-      if (endKey < monthStartKey || startKey > monthEndKey) continue; // doesn't overlap this month
-      seen.add(c.id);
-      list.push(c);
-    }
-    return list;
-  }, [concerts, monthStartKey, monthEndKey]);
-
-  const festivalRowSegments = (week, weekIdx) => {
-    // For a given week (array of 7 day-numbers or null), find every festival bar segment
-    // that should render on this row, with its start column and column span clamped to the week.
-    return multiDayFestivals.map((c, fi) => {
-      const startKey = c.date.slice(0, 10);
-      const endKey = c.endDate.slice(0, 10);
-      let firstCol = -1, lastCol = -1;
-      week.forEach((d, col) => {
-        if (d === null) return;
-        const key = dateKeyFor(d);
-        if (key >= startKey && key <= endKey) {
-          if (firstCol === -1) firstCol = col;
-          lastCol = col;
-        }
-      });
-      if (firstCol === -1) return null;
-      return { concert: c, startCol: firstCol, span: lastCol - firstCol + 1, colorIndex: fi };
-    }).filter(Boolean);
-  };
-
-  const FESTIVAL_BAR_COLORS = ['#f472b6', '#fb923c', '#facc15', '#60a5fa', '#34d399'];
-
-  const monthLabel = firstOfMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  const goPrevMonth = () => onMonthChange(monthIdx === 0 ? { year: year - 1, month: 11 } : { year, month: monthIdx - 1 });
-  const goNextMonth = () => onMonthChange(monthIdx === 11 ? { year: year + 1, month: 0 } : { year, month: monthIdx + 1 });
-
-  const selectedShows = selectedDate ? (byDate[selectedDate] || []) : [];
-
-  return (
-    <div style={{ paddingTop: 8 }}>
-      {/* Month header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <button onClick={goPrevMonth} style={{ background: 'none', border: '1px solid #1f1f35', borderRadius: 8, color: 'var(--text-muted)', width: 30, height: 30, cursor: 'pointer', fontSize: 14 }}>‹</button>
-        <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 700, color: '#e2e0ff' }}>{monthLabel}</div>
-        <button onClick={goNextMonth} style={{ background: 'none', border: '1px solid #1f1f35', borderRadius: 8, color: 'var(--text-muted)', width: 30, height: 30, cursor: 'pointer', fontSize: 14 }}>›</button>
-      </div>
-
-      {/* Weekday labels */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2, marginBottom: 4 }}>
-        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-          <div key={i} style={{ textAlign: 'center', fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", padding: '4px 0' }}>{d}</div>
-        ))}
-      </div>
-
-      {/* Day grid — rendered week by week so multi-day festival bars can span columns within a row */}
-      <div style={{ marginBottom: 16 }}>
-        {weeks.map((week, weekIdx) => {
-          const segments = festivalRowSegments(week, weekIdx);
-          return (
-            <div key={weekIdx} style={{ position: 'relative', marginBottom: segments.length > 0 ? 8 + segments.length * 7 : 2 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2 }}>
-                {week.map((d, col) => {
-                  if (d === null) return <div key={col} />;
-                  const dateKey = dateKeyFor(d);
-                  const allShows = byDate[dateKey] || [];
-                  const shows = allShows.filter(c => !isMultiDay(c)); // multi-day festivals get a bar, not a dot
-                  const isToday = dateKey === todayKey;
-                  const isSelected = dateKey === selectedDate;
-                  const statuses = [...new Set(shows.map(statusOf))];
-                  const hasOnline = shows.some(isOnline);
-                  const hasOffline = shows.some(c => !isOnline(c));
-                  return (
-                    <button
-                      key={col}
-                      onClick={() => onSelectDate(allShows.length > 0 ? (isSelected ? null : dateKey) : null)}
-                      style={{
-                        aspectRatio: '1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                        background: isSelected ? '#1a1a30' : 'none',
-                        border: isToday ? '1px solid #a78bfa' : isSelected ? '1px solid #2e2e50' : '1px solid transparent',
-                        borderRadius: 8, cursor: allShows.length > 0 ? 'pointer' : 'default', padding: 0, position: 'relative'
-                      }}
-                    >
-                      <span style={{ fontSize: 12, color: isToday ? '#a78bfa' : allShows.length > 0 ? '#e2e0ff' : '#4a4870', fontWeight: isToday ? 700 : 400 }}>{d}</span>
-                      {shows.length > 0 && (
-                        <div style={{ display: 'flex', gap: 2, marginTop: 2 }}>
-                          {statuses.slice(0, 2).map(s => (
-                            <span key={s} style={{ width: 4, height: 4, borderRadius: 99, background: STATUS_COLOR[s], display: 'inline-block' }} />
-                          ))}
-                          {(hasOnline && hasOffline) ? (
-                            <>
-                              <span style={{ width: 4, height: 4, borderRadius: 99, background: ONLINE_COLOR, display: 'inline-block' }} />
-                              <span style={{ width: 4, height: 4, borderRadius: 99, background: '#6b6a8f', display: 'inline-block' }} />
-                            </>
-                          ) : hasOnline ? (
-                            <span style={{ width: 4, height: 4, borderRadius: 99, background: ONLINE_COLOR, display: 'inline-block' }} />
-                          ) : null}
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              {/* Festival bars for this week, stacked below the day cells */}
-              {segments.map((seg, si) => (
-                <button
-                  key={seg.concert.id}
-                  onClick={() => { const sk = seg.concert.date.slice(0,10); const ek = seg.concert.endDate.slice(0,10); const within = selectedDate >= sk && selectedDate <= ek; onSelectDate(within ? null : sk); }}
-                  title={seg.concert.artist}
-                  style={{
-                    position: 'absolute', left: `calc(${seg.startCol} * (100% / 7) + 2px)`,
-                    width: `calc(${seg.span} * (100% / 7) - 4px)`,
-                    top: `calc(100% + ${si * 7}px)`, height: 5, borderRadius: 3,
-                    background: FESTIVAL_BAR_COLORS[seg.colorIndex % FESTIVAL_BAR_COLORS.length],
-                    border: 'none', padding: 0, cursor: 'pointer',
-                    opacity: byDate[selectedDate]?.some(c => c.id === seg.concert.id) ? 1 : 0.85
-                  }}
-                />
-              ))}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Legend */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginBottom: 16, fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>
-        {[['wish', 'Want to go'], ['upcoming', 'Upcoming'], ['went', 'Went']].map(([k, label]) => (
-          <span key={k} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <span style={{ width: 6, height: 6, borderRadius: 99, background: STATUS_COLOR[k], display: 'inline-block' }} />{label}
-          </span>
-        ))}
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ width: 6, height: 6, borderRadius: 99, background: ONLINE_COLOR, display: 'inline-block' }} />Online
-        </span>
-        {multiDayFestivals.length > 0 && (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <span style={{ width: 10, height: 5, borderRadius: 3, background: FESTIVAL_BAR_COLORS[0], display: 'inline-block' }} />Multi-day festival
-          </span>
-        )}
-      </div>
-
-      {/* Selected day's shows */}
-      <div style={{ borderTop: '1px solid #1f1f35', paddingTop: 14 }}>
-        {!selectedDate ? (
-          <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12, fontFamily: "'DM Mono', monospace", padding: '20px 0' }}>
-            Tap a date with a dot to see its shows.
-          </div>
-        ) : selectedShows.length === 0 ? (
-          <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12, fontFamily: "'DM Mono', monospace", padding: '20px 0' }}>
-            No shows on {new Date(selectedDate + 'T00:00:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}.
-          </div>
-        ) : (
-          <>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginBottom: 8 }}>
-              {new Date(selectedDate + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} — {selectedShows.length} show{selectedShows.length > 1 ? 's' : ''}
-            </div>
-            {selectedShows.map(c => {
-              const isMultiDay = c.endDate && c.endDate > c.date;
-              let dayLabel = null;
-              if (isMultiDay) {
-                const dayNum = Math.round((new Date(selectedDate + 'T00:00:00') - new Date(c.date.slice(0, 10) + 'T00:00:00')) / 86400000) + 1;
-                const totalDays = Math.round((new Date(c.endDate.slice(0, 10) + 'T00:00:00') - new Date(c.date.slice(0, 10) + 'T00:00:00')) / 86400000) + 1;
-                dayLabel = `Day ${dayNum} of ${totalDays}`;
-              }
-              return (
-                <div key={c.id}>
-                  {dayLabel && (
-                    <div style={{ fontSize: 10, color: '#f472b6', fontFamily: "'DM Mono', monospace", marginBottom: 4, paddingLeft: 2 }}>{dayLabel}</div>
-                  )}
-                  <ConcertCard concert={c} onOpen={onOpen} compact={false} />
-                </div>
-              );
-            })}
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
 
 
 // The one row component used by every list of shows in the app (Shows, calendar
@@ -2156,6 +1882,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
   const [editing, setEditing] = useState(false);
   const [editorTab, setEditorTab] = useState('show');
   const [showReceipt, setShowReceipt] = useState(false);
+  const [shareMenu, setShareMenu] = useState(false);
+  const [collageOpen, setCollageOpen] = useState(false);
   const [receiptSections, setReceiptSections] = useState(['general', 'setlist']);
   const [receiptSort, setReceiptSort] = useState('performed');
   const [receiptFilter, setReceiptFilter] = useState('all');
@@ -2353,6 +2081,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
     }
   };
 
+  const openReceipt = () => { setReceiptSections(hasHeadlinerSongs || hasSupportSongs ? ['general','setlist'] : ['general']); setReceiptCosts(['tickets']); setReceiptSort(setlistSort === 'album' ? 'album' : 'performed'); setReceiptFilter(exportFilter); setShowReceipt(true); };
+
   const handleCopyImage = async () => {
     if (!receiptRef.current) return;
     try {
@@ -2447,7 +2177,6 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
   const editTickets = () => { setForm(normalizeConcertForm(concert)); setEditorTab('tickets'); setEditing(true); };
 
   if (!editing) {
-    const langs = Array.isArray(concert.language) ? concert.language : concert.language ? [concert.language] : [];
     const artistPhotoKey = !concert.wishlist && !past && Object.keys(settings.artistPhotos || {}).find(name => name.toLowerCase() === (concert.artist || '').toLowerCase());
     const artistPhoto = settings.artistPhotos?.[artistPhotoKey];
     const upcomingPhoto = artistPhoto || concert.photo;
@@ -2496,7 +2225,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
             <button onClick={() => onNavigate({ view: 'artists', artist: concert.artist })} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "'Syne', sans-serif", fontSize: 17, fontWeight: 800, color: "#e2e0ff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left", maxWidth: "100%" }}>{concert.artist} ›</button>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{formatDate(concert.date)}{concert.endDate && concert.endDate !== concert.date ? ` – ${formatDate(concert.endDate)}` : ''} · {online ? formatOnlineLocation(concert) : concert.city}</div>
           </div>
-          <button onClick={() => { setReceiptSections(hasHeadlinerSongs || hasSupportSongs ? ['general','setlist'] : ['general']); setReceiptCosts(['tickets']); setReceiptSort(setlistSort === 'album' ? 'album' : 'performed'); setReceiptFilter(exportFilter); setShowReceipt(true); }} style={{ background: "none", border: "1px solid #1f1f35", color: 'var(--text-muted)', borderRadius: 8, padding: "6px 10px", fontSize: 12, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Share</button>
+          <button onClick={() => { if (!concert.wishlist && past) setShareMenu(true); else openReceipt(); }} style={{ background: "none", border: "1px solid #1f1f35", color: 'var(--text-muted)', borderRadius: 8, padding: "6px 10px", fontSize: 12, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Share</button>
           <button onClick={detailTab === 'timetable' ? editTimetable : () => { setForm(normalizeConcertForm(concert)); if (detailTab === 'general') setEditorTab('show'); setEditing(true); }} style={{ background: "#1a1a30", border: "1px solid #2e2e50", color: "#a78bfa", borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Edit</button>
         </div>
 
@@ -2540,8 +2269,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           )}
 
           <MoodGlow path={concert.photo || (typeof settings.artistPhotos?.[concert.artist] === 'string' ? settings.artistPhotos[concert.artist] : null)} />
-          <TicketStub concert={concert} scope={ticketAccount} dateText={formatDate(concert.date) + (concert.endDate && concert.endDate !== concert.date ? ' – ' + formatDate(concert.endDate) : '')} place={isOnline(concert) ? 'Online' : [concert.venue, concert.city].filter(Boolean).join(', ')} />
-          {!concert.wishlist && past && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} />}
+          {shareMenu && <ShareMenu onClose={() => setShareMenu(false)} onPick={id => { setShareMenu(false); if (id === 'collage') setCollageOpen(true); else openReceipt(); }} />}
+          {collageOpen && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} onClose={() => setCollageOpen(false)} />}
           {ticketSaleBlock}
           {/* Stat cards */}
           {statCards.length > 0 && (
@@ -3003,8 +2732,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
             </Section>
           );
           return (
-            <ModalOverlay label="Show receipt" style={{ position: "fixed", inset: 0, background: "rgba(6,6,12,0.9)", zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onDismiss={() => setShowReceipt(false)}>
-              <div onClick={e => e.stopPropagation()} style={{ maxWidth: 360, width: "100%", maxHeight: "calc(100dvh - 48px)", overflowY: "auto" }}>
+            <ModalOverlay label="Show receipt" style={DIALOG_SCRIM} onDismiss={() => setShowReceipt(false)}>
+              <div onClick={e => e.stopPropagation()} style={DIALOG_CARD}>
                 <label style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,padding:'4px 0 12px',color:'#c4c2f0',fontSize:13}}>Image colours<select aria-label="Image colours" value={receiptColour} onChange={e=>setReceiptColour(e.target.value)} style={{background:'#13131f',color:'#a78bfa',border:'1px solid #2e2e50',borderRadius:8,padding:8,fontSize:16}}><option value="light">Light</option><option value="dark">Dark</option><option value="purple">Purple</option><option value="blue">Blue</option></select></label>
                 <details style={{background:'#13131f',border:'1px solid #2e2e50',borderRadius:12,marginBottom:12,color:'#c4c2f0'}}>
                   <summary style={{padding:'12px 14px',minHeight:44,cursor:'pointer',fontFamily:"'DM Sans', sans-serif",fontSize:13}}>Customize export · {receiptSections.length} sections</summary>
@@ -3660,22 +3389,22 @@ function Collapsible({ title, icon, defaultOpen = true, children, open: controll
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const toggle = onToggle || (() => setInternalOpen(o => !o));
   return (
-    <div style={{ marginBottom: 8 }}>
+    <div style={{ marginBottom: 12 }}>
       <button onClick={toggle} style={{
-        width: "100%", background: "#111119", border: "none", borderRadius: 12, cursor: "pointer",
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "12px 12px",
+        width: "100%", background: "#111119", border: "none", borderRadius: 14, cursor: "pointer",
+        display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 60,
+        padding: "14px 16px",
       }}>
         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {icon && <SettingsSectionIcon id={icon} />}
-          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, fontWeight: 600, color: open ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
+          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 15, fontWeight: 600, lineHeight: 1.35, color: open ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
         </span>
         <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
-          {!open && subtitle && <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10, color: subtitle.color || "#6b6a8f" }}>{subtitle.label}</span>}
+          {!open && subtitle && <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: subtitle.color || "#8b89ab" }}>{subtitle.label}</span>}
           <span style={{ color: 'var(--text-muted)', fontSize: 12, transform: open ? "rotate(180deg)" : "none", transition: "transform 0.2s", display: "inline-block" }}>▾</span>
         </span>
       </button>
-      {open && <div style={{ paddingTop: 6 }}>{children}</div>}
+      {open && <div style={{ paddingTop: 8 }}>{children}</div>}
     </div>
   );
 }
@@ -3693,27 +3422,13 @@ function Collapsible({ title, icon, defaultOpen = true, children, open: controll
 // ! Financial figures here read c.ticketPrice directly rather than ticketTotal(c),
 // ! so shows entered with only itemized `tickets` are counted as free. See the
 // ! note on ticketTotal in the HELPERS block.
-function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSetting = () => {}, onSaveConcert = () => {}, onSaveConcertQuiet = () => {}, statsTab, setStatsTab, chartGroup, setChartGroup, onOpen = () => {}, onNotify = () => {}, initialSelectedFriend = null, onInitialFriendConsumed = () => {}, onRememberFriend = () => {}, hideTabs = false, fillHeight = false, badges = null }) {
-  const {
-    topArtistsRows = 6, topFriendsRows = 8,
-    topVenuesRows = 5, topExpensiveRows = 10,
-    defaultStatsTab = "summary"
-  } = settings;
+function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSetting = () => {}, onSaveConcert = () => {}, onSaveConcertQuiet = () => {}, statsTab, setStatsTab, chartGroup, setChartGroup, onOpen = () => {}, onNotify = () => {}, initialSelectedFriend = null, onInitialFriendConsumed = () => {}, onRememberFriend = () => {}, hideTabs = false, fillHeight = false, badges = null, onAddShow = () => {} }) {
   const [chartType, setChartType] = useState('all');
   const typeMatch = c => chartType === 'all' || c.type === (chartType === 'festivals' ? 'festival' : 'concert');
   const pastAll = concerts.filter(c => !isWish(c) && isPast(c.date));
   const concertsT = concerts.filter(c => !isWish(c) && typeMatch(c));
   const past = pastAll.filter(typeMatch);
-  const shows = past.filter(c => c.type === "concert");
-  const festivals = past.filter(c => c.type === "festival");
-  const solo = past.filter(c => getFriends(c).length === 0);
-  const withFriends = past.filter(c => getFriends(c).length > 0);
 
-  const totalSpent = past.reduce((sum, c) => {
-    const ticket = c.ticketPrice || 0;
-    const merch = (c.merch || []).reduce((s, m) => s + (parseFloat(m.price) || 0), 0);
-    return sum + ticket + merch;
-  }, 0);
 
   // Artists frequency (headliner + support + guest + festival acts)
   const artistCount = {};
@@ -3735,14 +3450,6 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
       artistCount[name].festival = (artistCount[name].festival || 0) + 1;
     });
   });
-  const topArtists = Object.entries(artistCount)
-    .map(([name, counts]) => [name, counts])
-    .sort((a, b) => {
-      const totA = a[1].headliner + a[1].support + a[1].guest + (a[1].festival || 0);
-      const totB = b[1].headliner + b[1].support + b[1].guest + (b[1].festival || 0);
-      return totB - totA;
-    })
-    .slice(0, topArtistsRows);
 
   // Songs frequency — grouped by song + artist (covers attributed to the original artist)
   const songCount = {};
@@ -3758,7 +3465,6 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
     getSongList(c.setlist).forEach(song => tally(song, c.artist));
     Object.entries(c.supportSetlists || {}).forEach(([artistName, songs]) => getSongList(songs).forEach(song => tally(song, artistName)));
   });
-  const topSongsRows = settings.topSongsRows || 10;
 
   // All covers witnessed
   const coversList = [];
@@ -3802,7 +3508,6 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
     if (c.type === 'festival') yearFestivalSpend[y] = (yearFestivalSpend[y] || 0) + spent;
     else yearConcertSpend[y] = (yearConcertSpend[y] || 0) + spent;
   });
-  const years = Object.keys(yearCount).sort();
 
   // Year counts including upcoming
   const allYearCount = {};
@@ -3831,14 +3536,9 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
     yearTicketCount[y] = (yearTicketCount[y] || 0) + 1;
   });
 
-  // Merch per year
-  const yearMerchSpend = {};
-  const yearOtherSpend = {};
-  const totalTickets = past.reduce((sum,c) => sum + (c.ticketPrice||0), 0);
 
 
   const monthCount = {};
-  const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const yearMonthCount = {};
   past.forEach(c => {
     const m = parseInt(c.date.split("-")[1]) - 1;
@@ -3849,9 +3549,6 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
   });
 
 
-  // Cumulative shows over time
-  const sortedPast = [...past].sort((a,b) => a.date.localeCompare(b.date));
-  const cumulative = sortedPast.map((c, i) => ({ date: c.date.slice(0,7), count: i+1, artist: c.artist }));
 
   // Venue size buckets (field-based, dynamic)
   const venueSizeCount = {};
@@ -3859,19 +3556,16 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
     const sz = c.type === "festival" ? "Festival" : c.venueSize;
     if (sz) venueSizeCount[sz] = (venueSizeCount[sz] || 0) + 1;
   });
-  const venueEntries = Object.entries(venueSizeCount).sort((a,b) => b[1]-a[1]);
 
 
   // Genre breakdown
   const genreCount = {};
   past.forEach(c => { getGenres(c).forEach(g => { genreCount[g] = (genreCount[g] || 0) + 1; }); });
-  const topGenres = Object.entries(genreCount).sort((a,b) => b[1]-a[1]);
   const subgenreCount = {};
   past.forEach(c => { if (c.subgenre) subgenreCount[c.subgenre] = (subgenreCount[c.subgenre] || 0) + 1; });
 
   // Ratings
   const rated = past.filter(c => c.rating);
-  const avgRating = rated.length ? (rated.reduce((s,c) => s + c.rating, 0) / rated.length).toFixed(1) : null;
   const ratingDist = {1:0,2:0,3:0,4:0,5:0};
   rated.forEach(c => { ratingDist[c.rating]++; });
 
@@ -3912,114 +3606,17 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
   });
 
 
-  // Financial and Year-in-pixels have been retired: Financial's most useful
-  // piece (spending over time) is now an always-visible monthly chart embedded
-  // directly on Summary, and Year in pixels didn't have a natural home elsewhere.
-  const CHART_GROUPS = [];
 
-  useBackButton(() => setStatsTab("summary"), statsTab === "charts" || statsTab === "review");
-  const swipeTouchStart = useRef({ x: 0, y: 0, t: 0 });
-  const [selectedChart, setSelectedChart] = useRememberedState('StatsView.selectedChart',"artists");
+  useBackButton(() => setStatsTab("summary"), statsTab === "charts" || statsTab === "review" || statsTab === "bands" || statsTab === "badges");
   const [selectedSong, setSelectedSong] = useRememberedState('StatsView.selectedSong',null);
   const [selectedVenue, setSelectedVenue] = useRememberedState('StatsView.selectedVenue',null);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
   useBackButton(() => setSelectedSong(null), selectedSong !== null);
   useBackButton(() => setSelectedVenue(null), selectedVenue !== null);
-  const [chartOptions, setChartOptions] = useState({});
-  const [showMoreArtistStats, setShowMoreArtistStats] = useState(false);
-  // Chart reorder state
-  const [chartOrder, setChartOrder] = useState(settings.chartOrder || {});
-  const [sectionOrder, setSectionOrder] = useState(settings.sectionOrder || {});
-  const [sectionEditChart, setSectionEditChart] = useState(null); // which chart is in section-edit mode
 
-  const getOrderedSections = (chartId, sections) => {
-    const order = sectionOrder[chartId];
-    if (!order) return sections;
-    return [...sections].sort((a, b) => {
-      const ai = order.indexOf(a.id); const bi = order.indexOf(b.id);
-      return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
-    });
-  };
 
-  // SectionReorder: wraps a multi-section chart with touch-first drag-to-reorder UI
-  const SectionReorder = ({ chartId, sections }) => {
-    const isEditing = sectionEditChart === chartId;
-    const ordered = getOrderedSections(chartId, sections);
-
-    const saveOrder = (newSections) => {
-      const newOrder = { ...sectionOrder, [chartId]: newSections.map(s => s.id) };
-      setSectionOrder(newOrder);
-      onUpdateSetting('sectionOrder', newOrder);
-    };
-
-    const moveTo = (fromIdx, toPos) => {
-      // toPos is 1-based
-      const toIdx = toPos - 1;
-      if (toIdx === fromIdx) return;
-      const arr = [...ordered];
-      const [moved] = arr.splice(fromIdx, 1);
-      arr.splice(toIdx, 0, moved);
-      saveOrder(arr);
-    };
-
-    return (
-      <div>
-        {/* Edit toggle */}
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
-          <button onClick={() => setSectionEditChart(isEditing ? null : chartId)}
-            style={{ background: isEditing ? "#a78bfa" : "none", border: `1px solid ${isEditing ? "#a78bfa" : "#1f1f35"}`, borderRadius: 99, padding: "3px 10px", fontSize: 10, cursor: "pointer", fontFamily: "'DM Mono', monospace", color: isEditing ? "#0c0c14" : "#5a5880", fontWeight: isEditing ? 700 : 400 }}>
-            {isEditing ? "Done" : "✎ edit"}
-          </button>
-        </div>
-
-        {isEditing ? (
-          <div>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
-              Set position with the number
-            </div>
-            {ordered.map((s, i) => (
-              <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 10, background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "11px 14px", marginBottom: 8 }}>
-                <select
-                  value={i + 1}
-                  onChange={e => moveTo(i, parseInt(e.target.value))}
-                  style={{
-                    background: "#0c0c14", border: "1px solid #a78bfa", borderRadius: 8,
-                    color: "#a78bfa", fontFamily: "'DM Mono', monospace", fontSize: 14,
-                    fontWeight: 700, padding: "4px 6px", cursor: "pointer", flexShrink: 0,
-                    WebkitAppearance: "none", appearance: "none", textAlign: "center", width: 44,
-                  }}
-                >
-                  {ordered.map((_, j) => (
-                    <option key={j + 1} value={j + 1}>{j + 1}</option>
-                  ))}
-                </select>
-                <div style={{ fontSize: 13, color: "#c4c2f0", fontFamily: "'DM Sans', sans-serif", fontWeight: 600, flex: 1 }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {ordered.map(s => <div key={s.id}>{s.content}</div>)}
-          </div>
-        )}
-      </div>
-    );
-  };
-  const [reorderMode, setReorderMode] = useState(false);
-  const longPressTimer = useRef(null);
-  const getOrderedCharts = (group) => {
-    const order = chartOrder[group.id];
-    if (!order) return group.charts;
-    return [...group.charts].sort((a, b) => {
-      const ai = order.indexOf(a.id); const bi = order.indexOf(b.id);
-      return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
-    });
-  };
-  const setChartOpt = (id, val) => setChartOptions(o => ({ ...o, [id]: val }));
   const summaryYear = settings.summaryYear || 'all';
   const [summaryFavOnly, setSummaryFavOnly] = useRememberedState('StatsView.summaryFavOnly',false);
   const [editingFaveOrder, setEditingFaveOrder] = useState(false);
-  const summaryFinType = settings.summaryFinType || 'all';
   const showsChartRef = useRef(null);
   const [showsChartDims, setShowsChartDims] = useState({ w: 300, h: 200 });
   useEffect(() => {
@@ -4060,14 +3657,6 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
     return () => { obs.disconnect(); window.removeEventListener('resize', update); };
   }, [fillHeight, statsTab]);
 
-  const hiddenChartGroups = settings.hiddenChartGroups || [];
-  const hiddenCharts = settings.hiddenCharts || [];
-  const visibleChartGroups = CHART_GROUPS
-    .filter(g => !hiddenChartGroups.includes(g.id))
-    .map(g => ({ ...g, charts: g.charts.filter(c => !hiddenCharts.includes(c.id)) }))
-    .filter(g => g.charts.length > 0);
-  const activeGroup = visibleChartGroups.find(g => g.id === chartGroup) || visibleChartGroups[0] || null;
-  const activeGroupCharts = activeGroup ? getOrderedCharts(activeGroup) : [];
 
   // Chart-groups system (Financial/Year-in-pixels) was retired — see CHART_GROUPS above.
 
@@ -4404,14 +3993,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
             const vsCount = {};
             summaryPast.forEach(c => { const sz = c.type === "festival" ? "Festival" : c.venueSize; if (sz) vsCount[sz] = (vsCount[sz] || 0) + 1; });
             const venueEntries = Object.entries(vsCount).sort((a,b) => b[1] - a[1]);
-            const titleStyle = { fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Sans', sans-serif", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 };
             const placeholderStyle = { color: "#2e2e4a", fontSize: 11, fontFamily: "'DM Mono', monospace", textAlign: "center", padding: "20px 0" };
-            const legendItem = (color, name) => (
-              <div key={name} style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 3 }}>
-                <div style={{ width: 6, height: 6, borderRadius: 1, background: color, flexShrink: 0 }} />
-                <span style={{ fontSize: 9, color: "#c4c2f0", fontFamily: "'DM Sans', sans-serif", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
-              </div>
-            );
             return (
               <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, marginBottom: 12, display: "flex", overflow: "hidden" }}>
                 {/* Genre */}
@@ -4597,7 +4179,9 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
 
         </div>
       )}
-      {statsTab === "review" && <YearReview concerts={concerts} settings={settings} onBack={() => setStatsTab("summary")} onNotify={onNotify} />}
+      {statsTab === "review" && <YearReview concerts={concerts} settings={settings} onNotify={onNotify} />}
+      {statsTab === "badges" && badges && <BadgesView badges={badges} embedded showcase={settings.badgeShowcase} onPin={ids => onUpdateSetting('badgeShowcase', ids)} onNotify={onNotify} />}
+      {statsTab === "bands" && <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={onUpdateSetting} onOpen={onOpen} onNotify={onNotify} onAdd={onAddShow} badges={badges} useBack={useBackButton} />}
       {statsTab === "friends" && <FriendsView concerts={concerts} onOpen={onOpen} settings={settings} onUpdateSetting={onUpdateSetting} onSaveConcertQuiet={onSaveConcertQuiet} onNotify={onNotify} onBackToSummary={() => setStatsTab("summary")} initialSelectedFriend={initialSelectedFriend} onInitialFriendConsumed={onInitialFriendConsumed} onRememberFriend={onRememberFriend} />}
       </>}
     </div>
@@ -4706,7 +4290,6 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
   const knownFriends = (settings.knownFriends || []).filter(n => n && n.trim());
   const allFriends = [...new Set([...past.flatMap(c => getFriends(c)), ...knownFriends])].sort();
 
-  const solo = past.filter(c => getFriends(c).length === 0);
   const withFriends = past.filter(c => getFriends(c).length > 0);
   const groupSizeDist = {};
   past.forEach(c => {
@@ -4845,16 +4428,7 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
     const f = friendEntries.find(fd => fd.name === selectedFriend);
     if (!f) return null;
     const profile = getProfile(f.name);
-    const yearSpan = f.firstShow && f.lastShow && f.firstShow.date.slice(0,4) !== f.lastShow.date.slice(0,4)
-      ? `${f.firstShow.date.slice(0,4)} – ${f.lastShow.date.slice(0,4)}`
-      : f.firstShow ? f.firstShow.date.slice(0,4) : '';
     const sectionLabel = { fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 10 };
-    // * Overview is unboxed: sections are separated by a hairline and space rather
-    // * than each sitting in its own bordered card. `card` is kept only for the few
-    // * places that genuinely are objects (the share receipt, the edit sheet).
-    const card = { background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, padding: "14px", marginBottom: 12 };
-    const section = { padding: "0 16px" };
-    const hair = <div style={{ height: 1, background: "#1f1f35", margin: "16px 16px" }} />;
     const labelBtn = { display: "inline-flex", alignItems: "center", gap: 4, background: "none", border: "1px solid #2e2e50", borderRadius: 8, color: 'var(--text-muted)', cursor: "pointer", padding: "5px 9px", flexShrink: 0, fontSize: 10.5, fontFamily: "'DM Mono', monospace", lineHeight: 1 };
     // * Every control on this page is a labelled chip — no bare icons, and nothing
     // * important hidden behind one. Active state is colour plus weight.
@@ -5998,8 +5572,8 @@ function FriendsView({ concerts, onOpen, settings = {}, onUpdateSetting, onSaveC
           </div>
         )}
         {showAddFriendForm && (
-          <ModalOverlay label="Add a friend" style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onDismiss={() => setShowAddFriendForm(false)}>
-            <div style={{ width: '100%', background: '#13131f', borderRadius: '16px 16px 0 0', padding: '20px 20px 40px', boxSizing: 'border-box' }} onClick={e => e.stopPropagation()}>
+          <ModalOverlay label="Add a friend" style={DIALOG_SCRIM} onDismiss={() => setShowAddFriendForm(false)}>
+            <div style={DIALOG_CARD} onClick={e => e.stopPropagation()}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
                 <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: '#e2e0ff' }}>Add a friend</div>
                 <button onClick={() => setShowAddFriendForm(false)} aria-label="Close dialog" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
@@ -6160,9 +5734,6 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
     else setSelectedArtist(null);
   };
   const [showArtistUpcoming, setShowArtistUpcoming] = useState(settings.artistSectionsDefaultOpen || false);
-  const [showArtistHeadliner, setShowArtistHeadliner] = useState(settings.artistSectionsDefaultOpen || false);
-  const [showArtistSupport, setShowArtistSupport] = useState(settings.artistSectionsDefaultOpen || false);
-  const [showArtistSongs, setShowArtistSongs] = useState(settings.artistSectionsDefaultOpen || false);
   const [showArtistCovers, setShowArtistCovers] = useState(settings.artistSectionsDefaultOpen || false);
   const [artistPhotoUploading, setArtistPhotoUploading] = useState(false);
   const [photoImportPrompt, setPhotoImportPrompt] = useState(null);
@@ -6262,7 +5833,6 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
   const [artistsCompact, setArtistsCompact] = useState(!!settings.artistsCompactView);
   useEffect(() => { setArtistsCompact(!!settings.artistsCompactView); }, [settings.artistsCompactView]);
   const [showSort, setShowSort] = useState(false);
-  const [showTypeDropdown, setShowTypeDropdown] = useState(false);
   const [filterType, setFilterType] = useRememberedState('ArtistsView.filterType','all');
   const [showAddArtistForm, setShowAddArtistForm] = useState(false);
   const [addArtistInput, setAddArtistInput] = useState('');
@@ -6409,11 +5979,8 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
     const topFriend = (topFriendSorted.length > 0 && (topFriendSorted.length === 1 || topFriendSorted[0][1] > topFriendSorted[1][1])) ? topFriendSorted[0] : null;
     const upcomingSupportApps = (supportAppearancesMap[selectedArtist] || []).filter(a => !isPast(a.concert.date)).sort((a,b) => a.concert.date.localeCompare(b.concert.date));
     const allUpcoming = [...upcomingShows, ...upcomingSupportApps.map(a => a.concert)].sort((a,b) => a.date.localeCompare(b.date));
-    const supportOnlyCount = supportApps.filter(a => a.role === 'support').length;
-    const guestOnlyCount = supportApps.filter(a => a.role === 'guest').length;
     const festivalOnlyCount = supportApps.filter(a => a.role === 'festival').length;
     const totalAppearances = pastShows.length + supportApps.length;
-    const roleParts = [pastShows.length > 0 && `${pastShows.length} headliner`, supportOnlyCount > 0 && `${supportOnlyCount} support`, guestOnlyCount > 0 && `${guestOnlyCount} guest`, festivalOnlyCount > 0 && `${festivalOnlyCount} festival`].filter(Boolean);
     const artistSongCount = {};
     const artistSongAlbum = {};
     pastShows.forEach(c => getSongList(c.setlist).forEach(song => { const n = getSongName(song); artistSongCount[n] = (artistSongCount[n] || 0) + 1; if (!artistSongAlbum[n] && song?.albumName) artistSongAlbum[n] = song.albumName; }));
@@ -6581,7 +6148,6 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
         ) : (() => {
           const priced = pastShows.filter(c => ticketTotal(c) > 0);
           const avgTicket = priced.length ? priced.reduce((a, c) => a + ticketTotal(c), 0) / priced.length : null;
-          const totalSpentOnArtist = pastShows.reduce((s, c) => s + ticketTotal(c) + (c.merch || []).reduce((m, x) => m + (parseFloat(x.price) || 0), 0), 0);
           // Per-song figures only make sense for concerts (a festival's cost/setlist isn't
           // this artist's alone) — festivals are excluded here, not just under-counted.
           const nonFestShows = pastShows.filter(c => c.type !== 'festival');
@@ -7234,19 +6800,6 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
   const uniqueGenres = new Set(seenArtists.flatMap(a => [...a.pastShows,...a.supportApps.map(x=>x.concert)].flatMap(c => getGenres(c)))).size;
   const pastArtists = seenArtists;
   const avgShowsPerArtist = pastArtists.length ? (pastArtists.reduce((s, a) => s + new Set([...a.pastShows,...a.supportApps.map(x=>x.concert)].map(c=>c.id)).size, 0) / pastArtists.length).toFixed(1) : null;
-  const thisYear = String(new Date().getFullYear());
-  const newThisYear = artistEntries.filter(a => {
-    const pastSorted = [...a.pastShows].sort((x,y) => x.date.localeCompare(y.date));
-    return pastSorted[0]?.date.startsWith(thisYear);
-  }).length;
-  const withUpcoming = artistEntries.filter(a => a.upcomingShows.length > 0).length;
-  const headlinerOnly = artistEntries.filter(a => a.pastCount > 0 && a.supportCount === 0 && a.guestCount === 0 && a.festivalCount === 0).length;
-  const supportDiscovered = artistEntries.filter(a => a.pastCount === 0 && (a.supportCount > 0 || a.guestCount > 0 || a.festivalCount > 0)).length;
-  const mostSeen = [...artistEntries].sort((a,b) => b.pastCount - a.pastCount)[0];
-  const longestGap = [...pastArtists]
-    .map(a => ({ name: a.name, lastDate: a.lastShow?.date, gap: a.lastShow ? Math.floor((Date.now() - new Date(a.lastShow.date + 'T00:00:00').getTime()) / (1000*60*60*24*30)) : null }))
-    .filter(a => a.gap !== null && a.gap > 6)
-    .sort((a,b) => b.gap - a.gap)[0];
 
   return (
     <div style={{ padding: "0 0 100px" }}>
@@ -7470,6 +7023,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
   const [search, setSearch] = useRememberedState('SongsView.search',initialSearch || '');
   useEffect(() => { if (initialSearch) { setSearch(initialSearch); onInitialSearchConsumed(); } }, [initialSearch]);
   const [sortBy, setSortBy] = useRememberedState('SongsView.sortBy','count');
+  const [showSpotifyInfo, setShowSpotifyInfo] = useState(false);
   const [sortDir, setSortDir] = useRememberedState('SongsView.sortDir','desc');
   const [compact, setCompact] = useState(!!settings.songsCompactView);
   useEffect(() => { setCompact(!!settings.songsCompactView); }, [settings.songsCompactView]);
@@ -7484,7 +7038,6 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
   const [songMatcher, setSongMatcher] = useState(null);
   const [filterType, setFilterType] = useRememberedState('SongsView.filterType','all');
   const [filterSpotify, setFilterSpotify] = useRememberedState('SongsView.filterSpotify','all'); // 'all' | 'linked' | 'unlinked'
-  const [showTypeDropdown, setShowTypeDropdown] = useState(false);
   const [showSongSort, setShowSongSort] = useState(false);
   const [showSongFilters, setShowSongFilters] = useState(false);
   const [refreshingInfo, setRefreshingInfo] = useState(false);
@@ -7552,17 +7105,14 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
     onInitialSongSelectConsumed();
   }, [initialSongSelect]);
   const totalUnique = songEntries.length;
-  const totalHeard = songEntries.reduce((a, e) => a + e.count, 0);
-  const linkedCount = songEntries.filter(e => e.spotifyId).length;
 
-  const rank = e => (e.criedFor ? 2 : 0) + (e.topRated ? 1 : 0);
-  const byCount = [...songEntries].sort((a, b) => (rank(b) - rank(a)) || (b.count - a.count));
+  const byCount = [...songEntries].sort(byMostSeen);
   const topSet = topN ? new Set(byCount.slice(0, topN)) : null;
   const filtered = songEntries
     .filter(e => (!search && filterSpotify === 'all' && topSet ? topSet.has(e) : true)
       && (!search || e.name.toLowerCase().includes(search.toLowerCase()) || e.artist.toLowerCase().includes(search.toLowerCase()))
       && matchesSongLinkFilter(e,filterSpotify))
-    .sort((a, b) => { const dir = sortDir === 'asc' ? -1 : 1; return sortBy === 'count' ? (dir * ((rank(b) - rank(a)) || (b.count - a.count))) : (-dir * (a.name.localeCompare(b.name) || a.artist.localeCompare(b.artist))); });
+    .sort((a, b) => { const dir = sortDir === 'asc' ? -1 : 1; return sortBy === 'count' ? (dir * byMostSeen(a, b)) : (-dir * (a.name.localeCompare(b.name) || a.artist.localeCompare(b.artist))); });
 
   const visibleTotals = visibleSongTotals(songEntries);
   const renderSongMatcher = () => (songMatcher && (
@@ -7717,7 +7267,11 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
               <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 34, fontWeight: 800, color: 'var(--accent)', lineHeight: 1 }}><CountUp value={visibleTotals.songs} id="songs-total" /></span>
               <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>songs heard</span>
+              <button type="button" aria-label="How to link songs to Spotify" aria-expanded={showSpotifyInfo} onClick={() => setShowSpotifyInfo(v => !v)} style={{ marginLeft: 'auto', width: 44, height: 44, alignSelf: 'center', flexShrink: 0, background: 'none', border: 0, padding: 0, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
+                <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: '50%', border: '1px solid #3a3466', color: 'var(--text-muted)', display: 'grid', placeItems: 'center', fontSize: 13, fontFamily: "'DM Sans', sans-serif" }}>i</span>
+              </button>
             </div>
+            {showSpotifyInfo && <div role="note" style={{ margin: '6px 0 0', padding: '10px 12px', background: '#13131f', border: '1px solid #1f1f35', borderRadius: 10, fontSize: 12.5, lineHeight: 1.55, color: '#c4c2f0' }}>{settings.spotifyAccessToken ? 'Spotify is connected. Tap "Link to Spotify" under a song to match it with its Spotify track.' : 'To link songs to Spotify, connect Spotify in You > Links first. Then a "Link to Spotify" button appears under each song.'}</div>}
             {(visibleTotals.shows > 0 || totalArtists > 0) && (
               <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
                 across {visibleTotals.shows} show{visibleTotals.shows !== 1 ? 's' : ''}{totalArtists > 0 ? `, ${totalArtists} artist${totalArtists !== 1 ? 's' : ''}` : ''}
@@ -7754,7 +7308,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
           {(sortBy !== 'count' || topN !== null) && <button onClick={() => { setSortBy('count'); setTopN(null); }} style={{ marginBottom: 8, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}
           <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 6 }}>Sort by</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-            {[{id:'count',label:'Most heard'},{id:'alpha',label:'A–Z'}].map(o => (
+            {[{id:'count',label:'Most seen'},{id:'alpha',label:'A–Z'}].map(o => (
               <button key={o.id} onClick={() => setSortBy(o.id)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: sortBy===o.id ? '#a78bfa' : '#0c0c14', color: sortBy===o.id ? '#0c0c14' : '#6b6a8f', border: `1px solid ${sortBy===o.id ? '#a78bfa' : '#1f1f35'}`, fontFamily: "'DM Mono', monospace", fontWeight: sortBy===o.id ? 700 : 400 }}>{o.label}</button>
             ))}
             <button onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')} title="Flip direction" style={{ padding: '4px 10px', borderRadius: 99, fontSize: 11, cursor: 'pointer', background: '#0c0c14', color: '#a78bfa', border: '1px solid #2e2e50', fontFamily: "'DM Mono', monospace" }}>
@@ -7816,7 +7370,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
             </div>
             <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>{e.count}×</span>
           </button>
-          {!e.spotifyId&&<button type="button" disabled={!settings.spotifyAccessToken} title={!settings.spotifyAccessToken ? 'Connect Spotify in Settings first' : 'Link this song'} onClick={()=>setSongMatcher(e)} style={{background:'none',border:0,color:'#1DB954',cursor:'pointer',padding:'4px 12px 10px',minHeight:44,fontSize:12}}>{settings.spotifyAccessToken ? 'Link to Spotify →' : 'Connect Spotify in Settings to link'}</button>}
+          {!e.spotifyId && settings.spotifyAccessToken && <button type="button" title="Link this song" onClick={()=>setSongMatcher(e)} style={{background:'none',border:0,color:'var(--text-muted)',cursor:'pointer',padding:'0 14px 8px',minHeight:32,fontSize:11,fontFamily:"'DM Mono', monospace",textDecoration:'underline'}}>Link to Spotify</button>}
           </div>
         ))}
       </div>
@@ -7932,6 +7486,7 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
   };
   const [search, setSearch] = useRememberedState('VenuesView.search','');
   const [sortBy, setSortBy] = useRememberedState('VenuesView.sortBy','most-visited');
+  const [placeVenue, setPlaceVenue] = useState(null);
   const [sortDir, setSortDir] = useRememberedState('VenuesView.sortDir','desc');
   const [compact, setCompact] = useState(!!settings.venuesCompactView);
   useEffect(() => { setCompact(!!settings.venuesCompactView); }, [settings.venuesCompactView]);
@@ -8026,7 +7581,6 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
     const festivalActs = [...new Set(festivalShows.flatMap(c => (c.acts || []).map(a => a.name)))];
     const friendCount = {};
     v.past.forEach(c => getFriends(c).forEach(f => { friendCount[f] = (friendCount[f] || 0) + 1; }));
-    const topFriend = Object.entries(friendCount).sort((a,b) => b[1]-a[1])[0] || null;
     const rooms = [...new Set(v.past.filter(c => c.room).map(c => c.room))];
     return (
       <div className={venueExiting ? "slide-out-detail" : "slide-in-detail"} key={selectedVenue} style={{ padding: '0 0 100px' }}>
@@ -8381,8 +7935,8 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
 
       {/* Add a "want to visit" venue */}
       {showAddVenueForm && (
-        <ModalOverlay label="Venue you want to visit" style={{ position: 'fixed', inset: 0, zIndex: 5000, background: '#000000cc', display: 'flex', alignItems: 'flex-end' }} onDismiss={() => setShowAddVenueForm(false)}>
-          <div style={{ width: '100%', background: '#13131f', borderRadius: '16px 16px 0 0', padding: '20px 20px 40px', boxSizing: 'border-box' }} onClick={e => e.stopPropagation()}>
+        <ModalOverlay label="Venue you want to visit" style={DIALOG_SCRIM} onDismiss={() => setShowAddVenueForm(false)}>
+          <div style={DIALOG_CARD} onClick={e => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
               <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 16, fontWeight: 800, color: '#e2e0ff' }}>Venue you want to visit</div>
               <button onClick={() => setShowAddVenueForm(false)} aria-label="Close dialog" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer', padding: 0, lineHeight: 1 }}>×</button>
@@ -8538,8 +8092,8 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
       {/* Venue list */}
       {!showVenuesMap && (
       <div style={{ padding: '0 16px' }}>
-        {sorted.map(v => (
-          <button key={v.name} onClick={() => setSelectedVenue(v.name)} style={{ width: '100%', textAlign: 'left', background: '#0e0e1a', border: '1px solid #1f1f35', borderLeft: `3px solid ${v.wantToVisit ? '#34d399' : v.pastCount >= 5 ? '#a78bfa' : v.pastCount >= 3 ? '#6d5fa8' : v.pastCount >= 2 ? '#3d3564' : '#2e2e4a'}`, borderRadius: compact ? 8 : 10, padding: compact ? '7px 12px' : '11px 14px', cursor: 'pointer', marginBottom: compact ? 4 : 7, display: 'flex', alignItems: 'center', gap: 12 }}>
+        {sorted.map(v => (<div key={v.name}>
+          <button onClick={() => setSelectedVenue(v.name)} style={{ width: '100%', textAlign: 'left', background: '#0e0e1a', border: '1px solid #1f1f35', borderLeft: `3px solid ${v.wantToVisit ? '#34d399' : v.pastCount >= 5 ? '#a78bfa' : v.pastCount >= 3 ? '#6d5fa8' : v.pastCount >= 2 ? '#3d3564' : '#2e2e4a'}`, borderRadius: compact ? 8 : 10, padding: compact ? '7px 12px' : '11px 14px', cursor: 'pointer', marginBottom: compact ? 4 : 7, display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 {v.vIcon && <span style={{ fontSize: 13, flexShrink: 0 }}>{v.vIcon}</span>}
@@ -8557,7 +8111,13 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
               {compact ? <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>{v.pastCount}×</span> : (v.avgTicket && <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace" }}>€{v.avgTicket.toFixed(0)} avg</div>)}
             </div>
           </button>
-        ))}
+          {!compact && !validCoordinates(settings.venueInfo?.[v.name]?.lat, settings.venueInfo?.[v.name]?.lng) && (v.city || v.country) && (
+            <button type="button" onClick={() => setPlaceVenue(v)} style={{ display: 'block', minHeight: 44, margin: '-2px 0 8px 14px', padding: '0 12px', background: 'none', border: '1px solid var(--accent)', borderRadius: 8, color: 'var(--accent)', fontFamily: "'DM Mono', monospace", fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>Place on map</button>
+          )}
+        </div>))}
+        {placeVenue && !validCoordinates(settings.venueInfo?.[placeVenue.name]?.lat, settings.venueInfo?.[placeVenue.name]?.lng) && <Dialog title="Place on map" sub={`${placeVenue.name}${placeVenue.city ? ', ' + placeVenue.city : ''}. Look it up again, or tap the map to put the pin where it belongs.`} onClose={() => setPlaceVenue(null)}>
+          <MapRepair concerts={concerts} settings={settings} onUpdateSetting={onUpdateSetting} venueName={placeVenue.name} includeSaved defaultOpen />
+        </Dialog>}
         {sorted.length === 0 && <EmptyState icon="📍" title="No venues found" detail="Try another search or filter, or log a show at one." />}
       </div>
       )}
@@ -8567,13 +8127,17 @@ function VenuesView({ concerts, onOpen, settings, onDiscover, onUpdateSetting = 
 
 // Shared entry menu, also used inside the form to change a selection without
 // unmounting the form or losing the details already entered.
-function QuickShowChoices({ initialType = 'concert', initialAttendanceMode = 'in_person', selectedStatus = null, onChoose, onDiscover }) {
+function QuickShowChoices({ initialType = 'concert', initialAttendanceMode = 'in_person', selectedStatus = null, onChoose, onDiscover, onImport = null, onRestore = null }) {
   const [kind, setKind] = useState(initialType === 'festival' ? 'festival' : initialAttendanceMode === 'online' ? 'online' : 'concert');
   return (
     <div>
       <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 27, fontWeight: 800, color: '#e2e0ff' }}>Add a show</div>
       <p style={{ fontSize: 13, color: '#9491b8', lineHeight: 1.5, margin: '8px 0 24px' }}>A memory, a booked night, or something on your radar.</p>
       {onDiscover && <button type="button" onClick={onDiscover} style={{padding:'6px 0',marginBottom:18,border:0,background:'none',color:'var(--accent, #a78bfa)',textAlign:'left',fontSize:12,fontFamily:"'DM Mono', monospace",cursor:'pointer'}}>Discover upcoming shows ›</button>}
+      {(onImport || onRestore) && <div style={{display:'flex',gap:16,flexWrap:'wrap',marginBottom:14}}>
+        {onImport && <button type="button" onClick={onImport} style={{padding:'6px 0',minHeight:36,border:0,background:'none',color:'var(--accent, #a78bfa)',textAlign:'left',fontSize:12,fontFamily:"'DM Mono', monospace",cursor:'pointer'}}>Import from an AI ›</button>}
+        {onRestore && <button type="button" onClick={onRestore} style={{padding:'6px 0',minHeight:36,border:0,background:'none',color:'var(--accent, #a78bfa)',textAlign:'left',fontSize:12,fontFamily:"'DM Mono', monospace",cursor:'pointer'}}>Restore a backup ›</button>}
+      </div>}
       <div style={{fontSize:11,color:'#9491b8',marginBottom:10}}>SHOW TYPE</div>
       <div role="group" aria-label="Show type" style={{ display: 'flex', gap: 6, marginBottom: 24 }}>
         {[['concert', 'Concert'], ['online', 'Online'], ['festival', 'Festival']].map(([value, label]) => (
@@ -9245,21 +8809,6 @@ function SettingsStepper({ value, onChange, min = 3, max = 20 }) {
   );
 }
 
-function SettingsOptionPills({ value, options, onChange }) {
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 5, justifyContent: "flex-end" }}>
-      {options.map(o => (
-        <button key={o.id} onClick={() => onChange(o.id)} style={{
-          padding: "5px 11px", borderRadius: 99, fontSize: 11, cursor: "pointer",
-          background: value === o.id ? "#a78bfa" : "#13131f",
-          color: value === o.id ? "#0c0c14" : "#6b6a8f",
-          border: `1px solid ${value === o.id ? "#a78bfa" : "#1f1f35"}`,
-          fontWeight: value === o.id ? 700 : 400, fontFamily: "'DM Mono', monospace"
-        }}>{o.label}</button>
-      ))}
-    </div>
-  );
-}
 
 // Full-width choice block: bold label + sub caption, then pills that fill the
 // row and wrap — matches the "Property Type" pattern from the reference
@@ -9375,19 +8924,19 @@ function SettingsSection({ title, icon, children, collapsible = false, defaultOp
   return (
     // * A collapsible section is the same object as a Collapsible, so it wears the
     // * same header — Settings had two accordion styles side by side otherwise.
-    <div style={{ marginBottom: compact ? 12 : collapsible ? 8 : 22 }}>
+    <div style={{ marginBottom: compact ? 14 : collapsible ? 12 : 24 }}>
       {collapsible ? (
         <button onClick={() => setOpen(o => !o)} style={{
-          width: '100%', background: '#111119', border: 'none', borderRadius: 12, cursor: 'pointer',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 12px',
-          marginBottom: isOpen ? 6 : 0,
+          width: '100%', background: '#111119', border: 'none', borderRadius: 14, cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', minHeight: 60,
+          marginBottom: isOpen ? 8 : 0,
         }}>
           <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {icon && <SettingsSectionIcon id={icon} />}
-            <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 13, fontWeight: 600, color: isOpen ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
+            <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 15, fontWeight: 600, lineHeight: 1.35, color: isOpen ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-            {!isOpen && subtitle && <span style={{ fontSize: 10, color: subtitle.color || '#6b6a8f', fontFamily: "'DM Mono', monospace" }}>{subtitle.label}</span>}
+            {!isOpen && subtitle && <span style={{ fontSize: 11, color: subtitle.color || '#8b89ab', fontFamily: "'DM Mono', monospace" }}>{subtitle.label}</span>}
             <span style={{ fontSize: 12, color: 'var(--text-muted)', transform: isOpen ? 'rotate(180deg)' : 'none', display: 'inline-block', transition: 'transform 0.2s' }}>▾</span>
           </span>
         </button>
@@ -9395,12 +8944,12 @@ function SettingsSection({ title, icon, children, collapsible = false, defaultOp
         // * A fixed section reads as a heading, not a control: brighter, no chevron,
         // * no hover affordance. Previously both kinds looked identical and the only
         // * clue was a small chevron you had to notice.
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#c4c2f0", fontFamily: "'Syne', sans-serif", fontWeight: 800, letterSpacing: "0.02em", margin: compact ? "0 0 5px 4px" : "0 0 8px 4px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, color: "#c4c2f0", fontFamily: "'Syne', sans-serif", fontWeight: 800, letterSpacing: "0.02em", lineHeight: 1.35, margin: compact ? "0 0 8px 4px" : "0 0 10px 4px" }}>
           {icon && <SettingsSectionIcon id={icon} />}
           {title}
         </div>
       )}
-      {isOpen && <div style={{ background: "#111119", borderRadius: 14, padding: "2px 12px", overflow: "hidden" }}>{children}</div>}
+      {isOpen && <div style={{ background: "#111119", borderRadius: 14, padding: "4px 16px", overflow: "hidden", lineHeight: 1.55 }}>{children}</div>}
     </div>
   );
 }
@@ -9425,23 +8974,6 @@ function SettingsToggle({ checked, onChange }) {
   );
 }
 
-function SettingsActionRow({ icon, title, sub, tone = "accent", children }) {
-  const palette = tone === "danger"
-    ? { color: "#fb7185", bg: "rgba(251,113,133,0.1)", border: "rgba(251,113,133,0.32)" }
-    : tone === "success"
-      ? { color: "#34d399", bg: "rgba(52,211,153,0.1)", border: "rgba(52,211,153,0.32)" }
-      : { color: "#a78bfa", bg: "rgba(167,139,250,0.12)", border: "rgba(167,139,250,0.32)" };
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 16px", borderBottom: "1px solid #232239" }}>
-      <div style={{ width: 32, height: 32, borderRadius: 8, background: palette.bg, border: `1px solid ${palette.border}`, color: palette.color, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'DM Mono', monospace", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{icon}</div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, color: tone === "danger" ? "#fb7185" : "#e2e0ff", fontFamily: "'DM Sans', sans-serif", fontWeight: 700 }}>{title}</div>
-        {sub && <div style={{ fontSize: 11, color: "#7d7aa5", fontFamily: "'DM Sans', sans-serif", marginTop: 2 }}>{sub}</div>}
-      </div>
-      {children}
-    </div>
-  );
-}
 
 const tagStyle = { display: "flex", alignItems: "center", gap: 4, background: "#0c0c14", border: "1px solid #1f1f35", borderRadius: 99, padding: "4px 10px", fontSize: 12, color: "#c4c2f0", fontFamily: "'DM Sans', sans-serif" };
 const tagInput = { flex: 1, background: "#0c0c14", border: "1px solid #1f1f35", borderRadius: 8, color: "#c4c2f0", padding: "8px 12px", fontFamily: "'DM Sans', sans-serif", fontSize: 13 };
@@ -9538,9 +9070,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   const [newTicketType, setNewTicketType] = useState("");
   const [newTicketAddon, setNewTicketAddon] = useState("");
   const [newOtherCost, setNewOtherCost] = useState("");
-  const [newVenue, setNewVenue] = useState({ name: '', city: '', country: '', room: '' });
-  const [newGroupName, setNewGroupName] = useState('');
-  const [newGroupFriends, setNewGroupFriends] = useState([]);
   const handleRatingSystemChange = async (newScaleStr) => {
     const newScale = Number(newScaleStr);
     const oldScale = Number(local.ratingSystem || 5);
@@ -9584,6 +9113,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   // * Easter egg: seven quick taps on the version line unlock a secret colour.
   const onVersionTap = () => {
     if (!versionTap()) return;
+    setFunPref('eggVersion', true);
     if (funPrefs.afterglow) { onNotify(EGG_LINES.afterglowAgain); return; }
     setFunPref('afterglow', true);
     fun.confetti({ count: 80 }); buzz('celebrate');
@@ -9592,8 +9122,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   const sec = id => ({ open: openSection === id, onToggle: () => setOpenSection(s => s === id ? null : id) });
   // Collapsible draws only its own header row, so a section's body brings the card.
   const settingsCard = { background: "#111119", borderRadius: 12, padding: "2px 12px" };
-  const [showSavedVenues, setShowSavedVenues] = useState(false);
-  const [showFriendGroups, setShowFriendGroups] = useState(false);
   const [showAdvancedImport, setShowAdvancedImport] = useState(false);
   const [editingInitials, setEditingInitials] = useState(false);
   const [initialsInput, setInitialsInput] = useState('');
@@ -9789,7 +9317,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       } else if (confirmed) {
         clearCelebrated(globalThis.localStorage, userEmail || 'guest'); // a fresh log can celebrate its first show again
         clearSeen(globalThis.localStorage, userEmail || 'guest');
-        clearTorn(globalThis.localStorage, userEmail || 'guest');
+        clearFailed(globalThis.localStorage, userEmail || 'guest');
         onNotify('Everything deleted');
       } else {
         onNotify('Deleted here · cloud changes still syncing');
@@ -9825,20 +9353,9 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
     r => !lastSeenVersion || versionIsNewer(r.version, lastSeenVersion)
   );
 
-  const settingsPages = [
-    { id: 'logging', label: 'Shows & logging', description: 'Show day, setlists, ratings and categories', icon: 'list' },
-    { id: 'appearance', label: 'Appearance & layout', description: 'Theme, opening view, cards and stats', icon: 'layout' },
-    { id: 'connections', label: 'Connections', description: 'Spotify and concert search sources', icon: 'plug' },
-    { id: 'offline', label: 'Offline & data', description: 'Sync, saved tickets, photos and backups', icon: 'data' },
-    { id: 'account', label: 'Account', description: 'Profile and sign-in details', icon: 'person' },
-  ];
   // * The You page's tabs. Profile first, like the account card in myrecipes.
-  const youTabs = [{ id: 'account', label: 'Profile' }, { id: 'logging', label: 'Shows' }, { id: 'appearance', label: 'Look' }, { id: 'connections', label: 'Links' }, { id: 'offline', label: 'Data' }, { id: 'badges', label: 'Badges' }];
+  const youTabs = [{ id: 'account', label: 'Profile' }, { id: 'logging', label: 'Shows' }, { id: 'appearance', label: 'Look' }, { id: 'connections', label: 'Links' }, { id: 'offline', label: 'Data' }];
   const enabledConcertSources = ['venues', 'ticketmaster', 'mojo'].filter(source => local.concertSearchSources?.[source] !== false).length;
-  const closeSettingsPage = () => {
-    setOpenSection(null);
-    setActiveSettingsPage(null);
-  };
   const closeWhatsNew = () => {
     markReleasesSeen();
     setWhatsNewOpen(false);
@@ -9895,7 +9412,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
     setSaved(false);
   };
   const defaultViewOptions = [{ id: "stats", label: "Stats" }, { id: "home", label: "Shows" }, { id: "artists", label: "Artists" }, { id: "songs", label: "Songs" }, { id: "venues", label: "Venues" }];
-  const defaultSortOptions = [{ id: "newest", label: "Date" }, { id: "oldest", label: "Oldest" }, { id: "alpha", label: "A-Z" }, { id: "price", label: "Price" }, { id: "rating", label: "Rating" }];
   // Monochrome icons in the app's accent color, so they hue-shift automatically
   // with the color theme (unlike <img> favicons, which are colour-compensated
   // to render true-to-life and so ignore theme changes).
@@ -9926,11 +9442,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1.5" fill="#a78bfa" stroke="none"/></svg>
     },
   ];
-  const cycleOption = (options, current) => {
-    const idx = Math.max(0, options.findIndex(o => o.id === current));
-    return options[(idx + 1) % options.length].id;
-  };
-  const optionLabel = (options, current) => options.find(o => o.id === current)?.label || options[0]?.label || "";
   // * Appearance previews live, everything else waits for Save. Picking an accent
   // * colour that doesn't change anything until you commit is a bad way to pick a
   // * colour, so these three report their draft value up to the shell.
@@ -10029,80 +9540,8 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   const addOtherCostCategory = () => { const t = newOtherCost.trim(); if (!t || otherCostCategories.map(c=>c.toLowerCase()).includes(t.toLowerCase())) return; lUpdate("otherCostCategories", [...otherCostCategories, t]); setNewOtherCost(""); };
   const removeOtherCostCategory = (t) => lUpdate("otherCostCategories", otherCostCategories.filter(x => x !== t));
 
-  const savedVenues = local.savedVenues || [];
-  const addSavedVenue = () => {
-    const v = { name: newVenue.name.trim(), city: newVenue.city.trim(), country: newVenue.country.trim(), room: newVenue.room.trim() };
-    if (!v.name || !v.city || !v.country) return;
-    if (savedVenues.some(x => x.name.toLowerCase() === v.name.toLowerCase() && x.city.toLowerCase() === v.city.toLowerCase())) return;
-    const nextV = [...savedVenues, v];
-    lUpdate("savedVenues", nextV);
-    setNewVenue({ name: '', city: '', country: '', room: '' });
-  };
-  const removeSavedVenue = (i) => { const nextV = savedVenues.filter((_, j) => j !== i); lUpdate("savedVenues", nextV); };
-  const importVenuesFromHistory = () => {
-    const known = new Set(savedVenues.map(v => v.name.toLowerCase()));
-    const found = {};
-    [...concerts].sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(c => {
-      if (c.venue && !known.has(c.venue.toLowerCase())) found[c.venue] = { name: c.venue, city: c.city || '', country: c.country || '', room: '' };
-    });
-    const adds = Object.values(found);
-    if (adds.length === 0) { onNotify('All venues from your shows are already saved'); return; }
-    const nextV = [...savedVenues, ...adds];
-    lUpdate("savedVenues", nextV);
-    onNotify(`Added ${adds.length} venue${adds.length === 1 ? '' : 's'} from your history`);
-  };
 
-  const friendGroups = local.friendGroups || [];
-  const allFriendsFromConcerts = [...new Set(concerts.flatMap(c => getFriends(c)))].sort();
-  const addFriendGroup = () => {
-    const name = newGroupName.trim();
-    if (!name || newGroupFriends.length === 0) return;
-    if (friendGroups.some(g => g.name.toLowerCase() === name.toLowerCase())) return;
-    const next = [...friendGroups, { name, friends: newGroupFriends }];
-    lUpdate("friendGroups", next);
-    setNewGroupName(''); setNewGroupFriends([]);
-  };
-  const removeFriendGroup = (i) => { const next = friendGroups.filter((_, j) => j !== i); lUpdate("friendGroups", next); };
-  const importFriendGroupsFromHistory = () => {
-    const existing = new Set(friendGroups.map(g => [...g.friends].sort().join('|')));
-    const pairCount = {};
-    concerts.forEach(c => {
-      const fs = getFriends(c); if (fs.length < 2) return;
-      const key = [...fs].sort().join('|');
-      pairCount[key] = (pairCount[key] || 0) + 1;
-    });
-    const queue = Object.entries(pairCount)
-      .filter(([key, count]) => count >= 3 && !existing.has(key))
-      .sort((a, b) => b[1] - a[1])
-      .map(([key, count]) => ({ friends: key.split('|'), count, suggested: key.split('|').join(' & ') }));
-    if (queue.length === 0) { onNotify('No new groups found (need 3+ shows together)'); return; }
-    // ! This used to call setImportQueue/setImportNameInput, neither of which was ever
-    // ! declared — the button threw a ReferenceError and crashed into the error
-    // ! boundary. Adds every suggestion straight away instead of stepping through a
-    // ! naming queue; you can rename or remove them from the list below.
-    const next = [...friendGroups, ...queue.map(q => ({ name: q.suggested, friends: q.friends }))];
-    lUpdate("friendGroups", next);
-    onNotify(`Added ${queue.length} group${queue.length === 1 ? '' : 's'}`);
-  };
-  const toggleGroupFriend = (f) => setNewGroupFriends(prev => prev.includes(f) ? prev.filter(x => x !== f) : [...prev, f]);
 
-  const handleCsvExport = () => {
-    const headers = ['ID','Date','Artist','Venue','Room','City','Country','Type','Tour','Genre','SubGenre','Language','Rating','TicketPrice','TicketItems','Merch','Favorite','Tags','CriedSong','Friends','Solo','VenueSize','Notes'];
-    const rows = exportRows.map(c => [
-      c.id, c.date, c.artist, c.venue, c.room||'', c.city, c.country, c.type, c.tour||'',
-      c.genre||'', c.subgenre||'', (Array.isArray(c.language) ? c.language.join('; ') : c.language||''), c.rating||'', ticketTotal(c)||'',
-      (c.tickets||[]).map(t => `${t.name||'Ticket'}:${t.price||0}`).join('; '),
-      (c.merch||[]).map(m => `${m.item||'Item'}:${m.price||0}`).join('; '),
-      c.favorite ? 'yes' : '', (c.tags||[]).join('; '), c.criedSong || '',
-      getFriends(c).join('; '), c.solo?'yes':'', c.venueSize||'', (c.notes||'').replace(/\n/g,' ')
-    ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href=url; a.download='settracker.csv'; a.click();
-    URL.revokeObjectURL(url);
-    recordExport();
-  };
 
   const handleXlsxExport = async () => {
     const XLSX = await loadXlsx();
@@ -10564,6 +10003,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       </div>
         <SettingsSearch onPick={({ page, section }) => {
           if (page === 'review') { onOpenReview(); return; }
+          if (page === 'badges') { onOpenBadges(); return; }
           setOpenSection(section || null);
           setActiveSettingsPage(page);
         }} />
@@ -10884,7 +10324,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
             {/* Tap any tag: what it's on, rename it everywhere, or remove it. */}
             {tagDetail && (() => {
-              const a = analysis[tagDetail.listKey];
               const shows = concerts
                 .filter(c => TAG_FIELDS[tagDetail.listKey].read(c).includes(tagDetail.value))
                 .sort((x, y) => (y.date || '').localeCompare(x.date || ''));
@@ -11473,8 +10912,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </SettingsSection>
       </>}
 
-      {activeSettingsPage === 'badges' && (badges ? <BadgesView badges={badges} embedded /> : null)}
-
       {activeSettingsPage === 'account' && <>
         <SettingsSection title="Profile" icon="person">
           {(() => {
@@ -11607,24 +11044,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 // * search/filter state, toast host, and back-button wiring.
 // ============================================================
 
-// One accordion row in the Shows filter panel. Openness is controlled by the shared
-// `openId` so only one filter category can be expanded at a time; `activeLabel`
-// shows the current selection as a pill when the group is collapsed.
-function FilterGroup({ id, label, activeLabel, openId, onToggle, children }) {
-  const open = openId === id;
-  return (
-    <div style={{ marginBottom: 8, borderBottom: '1px solid #1f1f35', paddingBottom: open ? 10 : 8 }}>
-      <button onClick={() => onToggle(open ? null : id)} style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 10, color: activeLabel ? '#a78bfa' : '#6b6a8f', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: activeLabel ? 700 : 400 }}>{label}</span>
-          {activeLabel && <span style={{ fontSize: 10, color: '#0c0c14', fontFamily: "'DM Mono', monospace", background: '#a78bfa', borderRadius: 99, padding: '1px 7px' }}>{activeLabel}</span>}
-        </div>
-        <span style={{ fontSize: 11, color: 'var(--text-muted)', transform: open ? 'rotate(180deg)' : 'none', display: 'inline-block', transition: 'transform 0.2s' }}>▾</span>
-      </button>
-      {open && <div style={{ marginTop: 8, display: 'flex', flexWrap: 'wrap', gap: 5 }}>{children}</div>}
-    </div>
-  );
-}
 
 // The app shell and the only export. Owns navigation, the Shows list's search /
 // filter / sort state, the add-show flow, toasts and the theme filter, and renders
@@ -11819,13 +11238,11 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const todayDate = localDay(today)
   const isPastDate = (dateStr) => dateStr < todayDate
 
-  // * There is no router. `view` is the current tab; the four "shows-like" tabs are
-  // * grouped so switching away and back restores the last one via `showsTab`.
-  const showsGroup = ['home', 'artists', 'songs', 'venues']
+  // * There is no router. `view` is the current tab.
   const [view, setView] = useState(settings.defaultTab || 'home')
   const [youPage, setYouPage] = useState('account')
   const [libraryLast, setLibraryLast] = useState('artists')
-  const [showsTab, setShowsTab] = useState(showsGroup.includes(settings.defaultTab) ? settings.defaultTab : 'home')
+  const [seasonsOpen, setSeasonsOpen] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [onboardingStep, setOnboardingStep] = useState(0)
   // * Settings arrive from cache or the DB, so wait for them to actually land
@@ -11838,9 +11255,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   }, [settingsLoaded, settings.hasSeenOnboarding])
   const dismissOnboarding = () => { setShowOnboarding(false); onUpdateSetting('hasSeenOnboarding', true) }
   const [navLoading, setNavLoading] = useState(false)
-  // * Every 50th show fires confetti. Tracked in a ref, not state, so the celebration
-  // * doesn't repeat when the count dips below and back over the threshold (delete,
-  // * re-add) within the same session.
 
   // * Everything on the Settings page is deferred until you press Save — except that
   // * picking a colour with no visible effect is a bad way to pick a colour. So the
@@ -11860,7 +11274,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // * rating): see hooks/useMilestones. Fires once per account on this device.
   useMilestones({ concerts, scope: userEmail || 'guest', ratingMax: settings.ratingSystem || 5, ready: settingsLoaded })
   // * Badges: derived from the shows (lib/badges); only "already celebrated" keys are stored.
-  const badges = useBadges({ concerts, scope: userEmail || 'guest', ratingMax: settings.ratingSystem || 5, ready: settingsLoaded })
+  const badges = useBadges({ concerts, scope: userEmail || 'guest', ratingMax: settings.ratingSystem || 5, ready: settingsLoaded, settings })
   // * Seasonal touches (tint, party hat, greetings, festival wristbands); see hooks/useSeasonal.
   useSeasonal({ concerts, birthday: settings.birthday, scope: userEmail || 'guest', ready: settingsLoaded })
   // * `selected` is the concert whose ConcertDetail is open, and doubles as the
@@ -11878,7 +11292,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     setAddFlowStep(null); setDiscoveryDraft(draft); setShowAdd(draft.type); setShowAddAttendance('in_person'); setShowAddWishlist(true); setShowAddStatus('wishlist')
   }
   // * Lifted out of StatsView so the sub-tab and chart group survive tab switches.
-  const [statsTab, setStatsTab] = useState(settings.defaultStatsTab || 'summary')
+  const [statsTab, setStatsTab] = useState(['summary', 'review'].includes(settings.defaultStatsTab) ? settings.defaultStatsTab : 'summary')
   const [chartGroup, setChartGroup] = useState('activity')
   // --- Shows list search / filter / sort. All of it applies to `filtered` below,
   // --- and only to the Shows tab; the other views do their own filtering.
@@ -11889,7 +11303,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const [showFilters, setShowFilters] = useState(false)
   const [showSort, setShowSort] = useState(false)
   useBackButton(() => {setShowFilters(false);setShowSort(false)}, showFilters || showSort)
-  const [openFilterSection, setOpenFilterSection] = useState(null) // accordion: only one filter category open at a time
   const [filterFriend, setFilterFriend] = useState('all')
   const [filterStatus, setFilterStatus] = useState([]) // subset of 'want' | 'upcoming' | 'past'
   const [filterVenue, setFilterVenue] = useState('all')
@@ -11902,8 +11315,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const [filterCountry, setFilterCountry] = useState('all')
   const [filterHasPhoto, setFilterHasPhoto] = useState(false)
   const [sortOrder, setSortOrder] = useState(settings.defaultSort || 'newest')
-  const [showYearDropdown, setShowYearDropdown] = useState(false)
-  const [showPast, setShowPast] = useState(settings.defaultShowPast === 'open')
   const [showWishlist, setShowWishlist] = useState(settings.defaultShowWishlist === 'open')
   const [showUpcoming, setShowUpcoming] = useState(settings.defaultShowUpcoming !== 'closed')
   // * Opens the quick-choice menu before the form; the form reuses the same
@@ -11990,6 +11401,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   }, [])
   // * Other modules (celebrations, easter eggs) ask for a toast through the fun bus.
   useEffect(() => onFun('toast', ({ message, type }) => notify(message, type || 'success')), [notify])
+  useEffect(() => onFun('seasons', () => setSeasonsOpen(true)), [])
 
   // * Delete with an Undo bar: the show is removed at once, and Undo saves it back
   // * exactly as it was (same id, photos paths untouched, since deleting a show never
@@ -12012,7 +11424,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     if (toastTimer.current) clearTimeout(toastTimer.current)
   }, [])
 
-  useEffect(() => { if (showsGroup.includes(view)) setShowsTab(view); }, [view])
   useEffect(() => { setSortOrder(settings.defaultSort || 'newest'); }, [settings.defaultSort])
   useEffect(() => { setCompact(!!settings.compactView); }, [settings.compactView])
 
@@ -12057,6 +11468,50 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // Best-effort: if this concert's venue doesn't have map coordinates yet,
   // fetch them in the background (Nominatim, free, no key) and save. Never
   // blocks or fails the actual concert save.
+  // * Quiet backfill: every venue of your shows without a map position is looked up one at a
+  // * time (one request per second), found positions are saved in one write, venues that were
+  // * not found are remembered on this device for a week. Nothing runs while offline.
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+  const backfillRunning = useRef(false)
+  const backfillAlive = useRef(true)
+  const [backfillTick, setBackfillTick] = useState(0)
+  useEffect(() => {
+    backfillAlive.current = true
+    const again = () => setBackfillTick(n => n + 1) // back online: carry on
+    window.addEventListener('online', again)
+    return () => { backfillAlive.current = false; window.removeEventListener('online', again) }
+  }, [])
+  useEffect(() => {
+    if (!settingsLoaded || backfillRunning.current || globalThis.navigator?.onLine === false) return undefined
+    const failed = readFailed(globalThis.localStorage, ticketAccount)
+    const todo = venuesNeedingPosition(concerts, settings.savedVenues, settings.venueInfo, failed, Date.now())
+    if (!todo.length) return undefined
+    backfillRunning.current = true
+    ;(async () => {
+      const found = {}
+      try {
+        for (const v of todo) {
+          if (!backfillAlive.current || globalThis.navigator?.onLine === false) break
+          const coords = await geocodeVenue(v.name, v.city, v.country)
+          if (coords) found[v.name] = coords
+          else if (globalThis.navigator?.onLine !== false) failed[v.name] = Date.now()
+        }
+      } finally {
+        writeFailed(globalThis.localStorage, ticketAccount, failed)
+        const names = Object.keys(found)
+        if (names.length) {
+          const info = { ...(settingsRef.current.venueInfo || {}) }
+          for (const n of names) info[n] = { ...(info[n] || {}), ...found[n] }
+          try { await onUpdateSetting('venueInfo', info) } catch { /* the next run tries again */ }
+        }
+        backfillRunning.current = false
+        if (backfillAlive.current && todo.length >= 40) setBackfillTick(n => n + 1) // a long list goes on in the next batch
+      }
+    })()
+    return undefined
+  }, [settingsLoaded, concerts, ticketAccount, backfillTick]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const maybeGeocodeVenue = (concert) => {
     if (!concert?.venue) return
     const venueInfo = settings.venueInfo || {}
@@ -12116,8 +11571,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   }
 
   const years = [...new Set(concerts.filter(c => c.date !== '9999-12-31').map(c => c.date.slice(0,4)))].sort().reverse()
-  const allVenues = [...new Set(concerts.map(c => c.venue))].sort()
-  const activeFriends = [...new Set(concerts.flatMap(c => getFriends(c)))].sort()
   const allCountries = [...new Set(concerts.map(c => (c.country || '').trim()).filter(Boolean))].sort()
 
   const activeFilterCount = [
@@ -12189,9 +11642,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const allPast = combinedShows.filter(c => !isWish(c) && isPastDate(c.date))
   const isSummaryHeader = view === 'stats' && statsTab === 'summary'
   const inLibrary = ['artists', 'songs', 'venues'].includes(view) || (view === 'stats' && statsTab === 'friends')
-  const inStatsHub = view === 'stats' && ['summary', 'charts', 'review'].includes(statsTab)
+  const inStatsHub = view === 'stats' && ['summary', 'charts', 'review', 'bands', 'badges'].includes(statsTab)
   const libraryNow = view === 'stats' ? 'friends' : view
-  const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'You' : 'Stats'
+  const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'You' : isSummaryHeader ? 'all the music' : 'Stats'
   const renderConcertList = (list, showPhoto, deletable = false) => {
     if (!settings.groupByYear) {
       return list.map(c => (
@@ -12240,27 +11693,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   }
   const defaultSortId = settings.defaultSort || 'newest'
 
-  const TabBtn = ({ id, icon, label }) => (
-    <button onClick={() => { if (id === 'stats' && view === 'stats' && statsTab === 'charts') { setStatsTab('summary'); } else { setView(id); } }} style={{
-      flex: 1, background: 'none', border: 'none', cursor: 'pointer',
-      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-      padding: '8px 0', color: view === id ? '#a78bfa' : '#5a5880',
-    }}>
-      <span style={{ fontSize: 18, lineHeight: 1 }}>{icon}</span>
-      <span style={{ fontSize: 10, fontFamily: "'DM Mono', monospace", letterSpacing: '0.05em', fontWeight: view === id ? 700 : 400 }}>{label}</span>
-      {view === id && <div style={{ width: 16, height: 2, borderRadius: 1, background: '#a78bfa', marginTop: 1 }} />}
-    </button>
-  )
 
-  const FilterPill = ({ active, onClick, children, activeColor = '#a78bfa' }) => (
-    <button onClick={onClick} style={{
-      padding: '5px 13px', borderRadius: 99, fontSize: 12, cursor: 'pointer', flexShrink: 0,
-      background: active ? activeColor : '#13131f',
-      color: active ? '#0c0c14' : '#6b6a8f',
-      border: `1px solid ${active ? activeColor : '#1e3028'}`,
-      fontWeight: active ? 700 : 400, fontFamily: "'DM Mono', monospace"
-    }}>{children}</button>
-  )
 
   // --app-height is set only by guest mode, which has a banner above the app.
   const appShell = { height: 'var(--app-height, 100dvh)', display: 'flex', flexDirection: 'column', background: '#0c0c14', maxWidth: 480, margin: '0 auto', fontFamily: "'DM Sans', sans-serif", filter: combinedFilter || undefined, overflow: 'hidden' }
@@ -12282,7 +11715,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     const imgFilter = [themeInv, lightMode ? LIGHT_FILTER : ''].filter(Boolean).join(' ')
     const rules = []
     if (imgFilter) {
-      rules.push(`[data-theme-shell] img, [data-theme-shell] [data-ticket-preview], [data-theme-shell] [data-show-receipt] { filter: ${imgFilter} !important; }`)
+      rules.push(`[data-theme-shell] img, [data-theme-shell] [data-ticket-preview], [data-theme-shell] [data-show-receipt], [data-theme-shell] [data-keep-colour] { filter: ${imgFilter} !important; }`)
       // Leaflet's own UI chrome (attribution strip, zoom buttons) isn't an
       // <img>, but reads just as wrong once the whole page is hue-rotated —
       // exclude it from the theme filter too so it stays legible.
@@ -12296,15 +11729,13 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     return () => { const e = document.getElementById(id); if (e) e.textContent = '' }
   }, [themeFilter, lightMode])
 
-  const visibleStatGroups = CHART_GROUP_IDS.filter(g => !(settings.hiddenChartGroups||[]).includes(g.id))
 
-  const isShowsActive = showsGroup.includes(view)
 
   // * Slim info strip data: the next upcoming show and the season that is on right now.
   const { prefs: funPrefsNow } = useFunPrefs()
   const nextShow = concerts.filter(c => !isWish(c) && c.date && c.date !== '9999-12-31' && c.date >= todayDate).sort((x, y) => x.date.localeCompare(y.date))[0] || null
   const seasonNow = funPrefsNow.seasonal && canPlay('seasonal')
-    ? (activeSeasons(new Date(), readPreview()).filter(id => SEASON_INFO[id]).map(id => ({ id, ...SEASON_INFO[id] }))[0] || null)
+    ? (activeSeasonIds().filter(id => SEASON_INFO[id]).map(id => ({ id, ...SEASON_INFO[id] }))[0] || null)
     : null
   useEffect(() => { if (inLibrary) setLibraryLast(libraryNow) }, [inLibrary, libraryNow])
   // * One-time move to the new layout: the app now opens on Shows. Anyone who had the
@@ -12318,23 +11749,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     if (settings.defaultTab === 'stats') { onUpdateSetting('defaultTab', 'home'); setView('home') }
   }, [settingsLoaded])
 
-  const navBtn = (id, icon, label, active, onClick) => (
-    <button key={id} aria-current={active ? 'page' : undefined} onClick={onClick} style={{
-      flex: 1, background: 'none', border: 'none', cursor: 'pointer',
-      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-      minHeight: 44, minWidth: 0, padding: '8px 2px', color: active ? 'var(--accent-strong)' : '#aaa8c7',
-    }}>
-      <span style={{ fontSize: 18, lineHeight: 1 }}>{icon}</span>
-      <span style={{ fontSize: '0.6875rem', fontFamily: "'DM Mono', monospace", overflowWrap: 'anywhere', maxWidth: '100%', fontWeight: active ? 700 : 400 }}>{label}</span>
-      {active && <div style={{ width: 16, height: 2, borderRadius: 1, background: 'var(--accent)', marginTop: 1 }} />}
-    </button>
-  )
 
-  const ICON_SHOWS = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5z"/><path d="M9 7v10" strokeDasharray="2.5 2.5"/></svg>
-  const ICON_ARTISTS = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
-  const ICON_SONGS = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-  const ICON_VENUES = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
-  const ICON_FRIENDS = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
 
   const BottomNav = () => (
     <BottomBar
@@ -12342,19 +11757,25 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       onShows={() => setView('home')}
       onLibrary={() => { if (libraryLast === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(libraryLast); }}
       onAdd={() => setAddFlowStep('type')}
-      onStats={() => { setView('stats'); if (!['summary', 'charts', 'review'].includes(statsTab)) setStatsTab('summary'); }}
+      onStats={() => { setView('stats'); if (!['summary', 'charts', 'review', 'bands', 'badges'].includes(statsTab)) setStatsTab('summary'); }}
       onYou={() => setView('settings')}
-      centreIcon={settings.centreIcon || 'spark'}
     />
   )
 
   if (addFlowStep) return (
     <div data-theme-shell="" style={appShell}>
       <div id="content-scroll" style={{ flex: 1, overflowY: 'auto', padding: '20px 20px 40px' }}>
-        <button type="button" aria-label={addFlowStep === 'discover' ? 'Back to add a show' : 'Back to shows'} onClick={() => setAddFlowStep(addFlowStep === 'discover' ? 'type' : null)} style={{ background: 'none', border: 'none', color: '#a78bfa', fontSize: 22, cursor: 'pointer', padding: '0 0 18px' }}>←</button>
+        <button type="button" aria-label={['discover', 'import', 'restore'].includes(addFlowStep) ? 'Back to add a show' : 'Back to shows'} onClick={() => setAddFlowStep(['discover', 'import', 'restore'].includes(addFlowStep) ? 'type' : null)} style={{ background: 'none', border: 'none', color: '#a78bfa', fontSize: 22, cursor: 'pointer', padding: '0 0 18px' }}>←</button>
         {addFlowStep === 'discover' ? <>
           <UpcomingDiscovery concerts={concerts} onChoose={openDiscoveryDraft} initialCountry={settings.defaultCountry || 'NL'} defaultOpen />
-        </> : <QuickShowChoices onDiscover={()=>setAddFlowStep('discover')} onChoose={({ type, attendanceMode, status }) => {
+        </> : addFlowStep === 'import' ? <>
+          <ImportFromAI concerts={concerts} onSaveConcert={onSaveConcert} onNotify={notify} onDone={() => setAddFlowStep(null)} />
+        </> : addFlowStep === 'restore' ? <>
+          <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 24, fontWeight: 800, color: '#e2e0ff', marginBottom: 10 }}>Restore a backup</div>
+          <div style={{ background: '#13131f', border: '1px solid #1f1f35', borderRadius: 12, overflow: 'hidden' }}>
+            <CompleteBackup concerts={concerts} settings={settings} onSaveConcert={onSaveConcert} onUpdateAll={updateSettings} userEmail={userEmail} />
+          </div>
+        </> : <QuickShowChoices onDiscover={()=>setAddFlowStep('discover')} onImport={()=>setAddFlowStep('import')} onRestore={()=>setAddFlowStep('restore')} onChoose={({ type, attendanceMode, status }) => {
           setShowAdd(type);
           setShowAddAttendance(attendanceMode);
           setShowAddWishlist(status === 'wishlist');
@@ -12436,6 +11857,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     <div data-theme-shell="" style={appShell}>
 
       {dayControls}
+      {seasonsOpen && <SeasonsSheet onClose={() => setSeasonsOpen(false)} birthday={settings.birthday} />}
 
       {/* Header */}
       {!((view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
@@ -12449,11 +11871,11 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
           )}
         </div>
         {inLibrary && <SegmentBar label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setLibraryLast(id); if (id === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(id); }} />}
-        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'summary', label: 'Summary' }, { id: 'charts', label: 'Charts' }, { id: 'review', label: 'Year' }]} onChange={setStatsTab} />}
-        <InfoStrip next={nextShow} badges={badges} season={seasonNow}
+        {inStatsHub && <SegmentBar label="Stats" value={statsTab} items={[{ id: 'summary', label: 'Summary' }, { id: 'review', label: 'Year' }, { id: 'bands', label: 'Festivals' }, { id: 'badges', label: 'Badges' }]} onChange={setStatsTab} />}
+        {view === 'home' && <InfoStrip next={nextShow} badges={badges} season={seasonNow}
           onNext={() => nextShow && handleOpenConcert(nextShow)}
-          onBadges={() => { setYouPage('badges'); setView('settings'); }}
-          onSeason={() => { setYouPage('appearance'); setView('settings'); }} />
+          onBadges={() => { setView('stats'); setStatsTab('badges'); }}
+          onSeason={() => setSeasonsOpen(true)} />}
       </div>
       )}
 
@@ -12616,11 +12038,11 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
             </div>
           </>
         )}
-        {view === 'stats' && <StatsView concerts={concerts} settings={settings} onNavigate={({ view: v, filterType: ft }) => { setView(v); if (ft !== undefined) setFilterType(ft); }} onUpdateSetting={updateSetting} onSaveConcert={handleSave} onSaveConcertQuiet={onSaveConcert} statsTab={statsTab} setStatsTab={setStatsTab} chartGroup={chartGroup} setChartGroup={setChartGroup} onOpen={handleOpenConcert} onNotify={notify} initialSelectedFriend={pendingFriendSelect} onInitialFriendConsumed={() => setPendingFriendSelect(null)} onRememberFriend={(name, tab) => setPendingFriendSelect(name ? { name, tab } : null)} hideTabs fillHeight={statsTab === 'charts' || statsTab === 'summary'} badges={badges} />}
+        {view === 'stats' && <StatsView concerts={concerts} settings={settings} onNavigate={({ view: v, filterType: ft }) => { setView(v); if (ft !== undefined) setFilterType(ft); }} onUpdateSetting={updateSetting} onSaveConcert={handleSave} onSaveConcertQuiet={onSaveConcert} statsTab={statsTab} setStatsTab={setStatsTab} chartGroup={chartGroup} setChartGroup={setChartGroup} onOpen={handleOpenConcert} onNotify={notify} initialSelectedFriend={pendingFriendSelect} onInitialFriendConsumed={() => setPendingFriendSelect(null)} onRememberFriend={(name, tab) => setPendingFriendSelect(name ? { name, tab } : null)} hideTabs fillHeight={statsTab === 'charts' || statsTab === 'summary'} badges={badges} onAddShow={() => setAddFlowStep('type')} />}
         {view === 'songs' && <SongsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} saveSettings={onUpdateSettings} onLinkSong={handleLinkSongSpotify} onDetailChange={setSongDetailOpen} initialSearch={pendingSongsSearch} onInitialSearchConsumed={() => setPendingSongsSearch(null)} initialSongSelect={pendingSongSelect} onInitialSongSelectConsumed={() => setPendingSongSelect(null)} onBackToOrigin={songReturnArtist ? () => { setView('artists'); setPendingArtistSelect(songReturnArtist); setSongReturnArtist(null); } : null} />}
         {view === 'artists' && <ArtistsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onUpdateSettings={onUpdateSettings} onSaveConcert={handleSave} onDetailChange={setArtistDetailOpen} initialSelectedArtist={pendingArtistSelect} onInitialArtistConsumed={() => setPendingArtistSelect(null)} onBackToOrigin={artistReturnConcert ? () => { setSelected(artistReturnConcert); setArtistReturnConcert(null); } : null} onNotify={notify} onNavigate={({ view: v, search: s, songSelect: ss, fromArtist: fa }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'songs' && s) setPendingSongsSearch(s); if (v === 'songs' && ss) { setPendingSongSelect(ss); setSongReturnArtist(fa); } } }} />}
         {view === 'venues' && <VenuesView concerts={concerts} onDiscover={openDiscoveryDraft} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onDetailChange={setVenueDetailOpen} initialSelectedVenue={pendingVenueSelect} onInitialVenueConsumed={() => setPendingVenueSelect(null)} onBackToOrigin={venueReturnConcert ? () => { setSelected(venueReturnConcert); setVenueReturnConcert(null); } : null} onNavigate={({ view: v }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(v); }} />}
-        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} page={youPage} onPage={setYouPage} onOpenBadges={() => setYouPage('badges')} onOpenReview={() => { setView('stats'); setStatsTab('review'); }} />}
+        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} page={youPage} onPage={setYouPage} onOpenBadges={() => { setView('stats'); setStatsTab('badges'); }} onOpenReview={() => { setView('stats'); setStatsTab('review'); }} />}
         {view === 'photos' && <PhotoWallView concerts={concerts} onOpen={handleOpenConcert} onBack={() => setView(settings.defaultTab || 'home')} />}
         </div>
       </div>

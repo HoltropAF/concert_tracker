@@ -1,5 +1,62 @@
 # Changelog
 
+## 1.1.64 — 16 December 2026
+- Badges moved to Stats: the Stats segments are now Summary, Year, Bands and Badges, and You no longer has a Badges tab. The Settings search and the medal in the strip open the new place.
+- The show page no longer draws an "Admit one" ticket picture.
+- Add a show has two new options: Import from an AI (copy a ready-made prompt, paste the answer, choose I was there / I'm going / Want to go, check a preview, then save) and Restore a backup.
+- Library pages no longer show the badge strip under the title.
+- Songs: "Most seen" is now really sorted by how many times you saw a song (ties go to cried-at and top-rated shows, then A-Z), and the Spotify hint is one quiet line instead of green text on every song.
+- Venues: venues without a map position are now looked up in the background, one at a time, and remembered if they cannot be found; you can still place a pin by hand under "Map positions".
+- Festivals: a clearer Bands page with a short explanation and header, and more tags next to Camped and Muddy: Rain, Heatwave, Sunny, Cold and Windy.
+- Snow now falls from 1 December to 31 January.
+- The Bands segment in Stats is now called Festivals. The Stats Summary has its old plain title "all the music" with the counts line under it, and the bottom bar icons are filled.
+- Songs: a small (i) next to the song count explains how to link songs to Spotify (the extra hint line is gone).
+- Import from an AI is now four small steps: copy the prompt, paste the answer, choose what the shows are, check and save.
+- Venues without a map position get a "Place on map" button on their row.
+- The Year story: the best show is the one with 5 stars; with several, the one you cried at, then an all-time favourite, then the earliest. The artist and best-show slides put the cover behind the text, and "Your year in pictures" is one big cover with three small ones (plain tiles when there are fewer).
+- Share is one pop-up again: tap Share on a show and choose Receipt (the tall picture, or copy it as text) or Collage. The separate Share as collage button is gone, and the collage no longer says "Admit one".
+- Every pop-up (share, seasons, save a tag, add a friend or venue, badge details) is now the same centred card with a margin on both sides, with fewer things in it; the Seasons pop-up is simpler.
+- The info strip (next show, badges, season) now shows only on the Shows screen.
+- You and Settings have more room: taller rows, bigger text and clearer spacing.
+- Your year in review uses your cover photos: the most-seen act and the best-rated show show their cover, and a last slide collects up to six covers (only photos you already stored).
+
+## 1.1.63 — 16 December 2026
+- Every festival gets a wristband: open Stats > Bands to see one band per festival, and tap it for the festival page.
+- The festival page shows the big band, the dates and place, and all editions of that festival (Lowlands 2022, 2023, 2024) stacked as little bands. A year at the end of the name is ignored, so "Lowlands 2023" and "Lowlands" count as the same festival.
+- Days: the acts you saw per day, with optional time, stage and a one-line note for each act. Stats: acts, days, new artists, most-seen stage, rating per day, editions compared side by side, and who went with you. Memories: one sentence per day, Camped and Muddy tags and a "My Lowlands 2023" picture with the band and your top 5 acts to share.
+- Four new festival badges: Festival streak, Big festival day, Camper and Mud award (108 badges in total).
+- Stage, time, notes, sentences and tags are saved with your settings, so they are included in the complete backup and removed by Delete all data. Nothing about your shows changes.
+
+## 1.1.62 — 15 December 2026
+- Stats no longer has an empty Charts tab: the Summary and Year tabs are what is left.
+- Learn the new layout in the welcome tour: a new last card shows the round add button, Library, Stats and You.
+- Tidy the app behind the scenes: unused code and leftover pieces were removed and a few duplicated helpers merged. Nothing looks or behaves differently.
+
+
+## 1.1.61 — 15 December 2026
+- Share a show as a collage that always fits: a long setlist gets smaller text and more columns, and if it is still too long it is split over two pictures that are shared together.
+- Choose a square or a story format, and see a preview of every picture before you share anything.
+
+
+## 1.1.60 — 15 December 2026
+- See which seasonal touches are on now and which come next: open Seasons from You > Look > Fun & motion, or tap the season in the strip under the title. Each season shows its dates, whether it is active now, when it starts next, its own switch and a Preview button, with one switch for all of them.
+- Preview a season for a few seconds to see what it does. Previews are off while Reduce Motion is on.
+
+
+## 1.1.59 — 15 December 2026
+- Play your Year in review as a story: full-screen slides in bright, plain colours with flat drawings, a progress bar, and Back, Next and Share buttons (or swipe, or the arrow keys).
+- Pick any year or All time on the Year tab. The slides now cover your show count, top artists, most-seen act, top venues, cities, countries and kilometres between venues, songs you heard again and again, who you went out with, your average and best ratings, your busiest month and longest run of months, your first and last show, and what you spent on tickets when you saved prices. Slides with nothing to say are skipped.
+- Share any slide as a picture made on your device. Numbers count up, and with Reduce Motion they just appear.
+
+
+## 1.1.58 — 15 December 2026
+- Collect 104 badges, up from 28, in twelve categories: Shows, Festivals, Artists, Venues & cities, Travel, Songs & setlists, Ratings & notes, Friends, Streaks & dates, Collector, Seasonal and Secret. Many have five levels (bronze, silver, gold, platinum, diamond).
+- Earn XP from every level you reach, rise through levels with titles from Newcomer to Living legend, and see how far you are from the next one.
+- Pin up to three favourite badges to a showcase, see the badges closest to unlocking, and search or filter badges by category, earned or locked.
+- Open any badge to see its levels and share it as a picture. Secret badges stay hidden as "???" until you unlock them.
+- Badges now follow your colours and sit in the same plain cards as the rest of the app.
+
+
 ## 1.1.57 — 15 December 2026
 - Stop the ticket on a show page from turning over when you tap it. It is now just a picture of the ticket, and nothing on it reacts to taps.
 - Watch the stub tear off once the first time you open a show you attended in the last week. With Reduce Motion it does not tear.

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { canPlay, buzz, setFunPref } from '../lib/funPrefs'
-import { isSeasonActive, readPreview } from '../lib/seasons'
+import { buzz, setFunPref } from '../lib/funPrefs'
+import { seasonIsOn } from '../lib/seasonState'
 import { markSeen, readSeen, onceKey } from '../lib/seasonalTriggers'
 import { parseBirthday } from '../lib/birthday'
 import { fun, emitFun } from '../lib/funBus'
@@ -10,11 +10,11 @@ import { SEASON_LINES } from '../lib/funCopy'
 // * It only exists in the Easter window, with Seasonal touches on, and is found once a year.
 export function EasterEgg() {
   const [found, setFound] = useState(() => !!readSeen(globalThis.localStorage, 'device')[onceKey('egg')])
-  if (!canPlay('seasonal') || !isSeasonActive('easter', new Date(), readPreview())) return null
+  if (!seasonIsOn('easter')) return null
   const tap = () => {
     if (found) { emitFun('toast', { message: SEASON_LINES.eggAgain }); return }
     markSeen(globalThis.localStorage, 'device', onceKey('egg'))
-    setFound(true); setFunPref('afterglow', true)
+    setFound(true); setFunPref('afterglow', true); setFunPref('eggEaster', true)
     fun.confetti({ count: 90 }); buzz('celebrate')
     emitFun('toast', { message: SEASON_LINES.egg })
   }

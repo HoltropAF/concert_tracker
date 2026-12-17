@@ -4,24 +4,21 @@ import { SEASON_INFO } from '../lib/seasons'
 
 const svgProps = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false }
 
-// * Centre button icons. The raised button opens "Add a show"; it is deliberately not a plus.
-export const CENTRE_ICONS = {
-  spark: <svg {...svgProps} width="28" height="28" strokeWidth="2"><path d="M9 18V6l8-2v11" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="14.5" cy="15" r="2.5" /><path d="M19 3l.7 1.8 1.8.7-1.8.7L19 8l-.7-1.8-1.8-.7 1.8-.7z" /></svg>,
-  ticket: <svg {...svgProps} width="28" height="28" strokeWidth="2"><path d="M3 8h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z" /><path d="M15 8v10" strokeDasharray="2 2" /></svg>,
-  mic: <svg {...svgProps} width="28" height="28" strokeWidth="2"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" /></svg>,
-  pick: <svg {...svgProps} width="28" height="28" strokeWidth="2"><path d="M12 3c4.2 0 7 2 7 6 0 5-4 11.5-7 12.5C9 20.5 5 14 5 9c0-4 2.8-6 7-6z" /><path d="M9 9.5c1-1 5-1 6 0" /></svg>,
-}
+// * The round centre button opens "Add a show"; its icon is a music note with a spark (not a plus).
+const CENTRE_ICON = <svg {...svgProps} width="28" height="28" strokeWidth="2"><path d="M9 18V6l8-2v11" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="14.5" cy="15" r="2.5" /><path d="M19 3l.7 1.8 1.8.7-1.8.7L19 8l-.7-1.8-1.8-.7 1.8-.7z" /></svg>
 
+// * Filled icons: heavier and easier to see on a phone. The ticket's dashed line is cut out in the bar colour.
+const fillProps = { viewBox: '0 0 24 24', fill: 'currentColor', stroke: 'none', 'aria-hidden': true, focusable: false }
 const ICONS = {
-  shows: <svg {...svgProps} width="24" height="24"><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a2.5 2.5 0 0 0 0-5z" /><path d="M9 7v10" strokeDasharray="2.5 2.5" /></svg>,
-  library: <svg {...svgProps} width="24" height="24"><path d="M4 5h4v14H4zM10 5h4v14h-4z" /><path d="M16 7l4 1-3 11-4-1z" /></svg>,
-  stats: <svg {...svgProps} width="24" height="24"><path d="M5 20V11M12 20V4M19 20v-6" /></svg>,
-  you: <svg {...svgProps} width="24" height="24"><circle cx="12" cy="8" r="4" /><path d="M5 21c0-4 3-6 7-6s7 2 7 6" /></svg>,
+  shows: <svg {...fillProps} width="26" height="26"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5V10a2.5 2.5 0 0 0 0 5v1.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5V15a2.5 2.5 0 0 0 0-5z" /><path d="M9 7.5v9" stroke="#0c0c14" strokeWidth="1.6" strokeDasharray="2.2 2.2" fill="none" /></svg>,
+  library: <svg {...fillProps} width="26" height="26"><rect x="3.5" y="4.5" width="5" height="15" rx="1.2" /><rect x="10" y="4.5" width="5" height="15" rx="1.2" /><path d="M16.6 6.6l3.9 1.1a1 1 0 0 1 .7 1.2l-2.8 10a1 1 0 0 1-1.2.7l-3.9-1.1a1 1 0 0 1-.7-1.2l2.8-10a1 1 0 0 1 1.2-.7z" /></svg>,
+  stats: <svg {...fillProps} width="26" height="26"><rect x="3.5" y="11" width="4.5" height="9" rx="1.3" /><rect x="9.75" y="3.5" width="4.5" height="16.5" rx="1.3" /><rect x="16" y="14" width="4.5" height="6" rx="1.3" /></svg>,
+  you: <svg {...fillProps} width="26" height="26"><circle cx="12" cy="8" r="4.2" /><path d="M4 20.5c0-4.2 3.4-6.5 8-6.5s8 2.3 8 6.5a.9.9 0 0 1-.9.9H4.9a.9.9 0 0 1-.9-.9z" /></svg>,
 }
 
 // * Icons-only bottom bar: Shows | Library | centre | Stats | You. Names live in
 // * aria-labels and a title, and a long press shows the name for a moment.
-export function BottomBar({ active, onShows, onLibrary, onAdd, onStats, onYou, centreIcon = 'spark', youDot = false }) {
+export function BottomBar({ active, onShows, onLibrary, onAdd, onStats, onYou, youDot = false }) {
   const [hint, setHint] = useState(null)
   const timer = useRef(null)
   const press = label => { clearTimeout(timer.current); timer.current = setTimeout(() => { setHint(label); timer.current = setTimeout(() => setHint(null), 1400) }, 450) }
@@ -42,10 +39,10 @@ export function BottomBar({ active, onShows, onLibrary, onAdd, onStats, onYou, c
       <button type="button" aria-label="Add a show" title="Add a show" onClick={onAdd}
         onPointerDown={() => press('Add a show')} onPointerUp={release} onPointerLeave={release} onContextMenu={e => e.preventDefault()}
         style={{ flex: 1, background: 'none', border: 0, cursor: 'pointer', display: 'grid', placeItems: 'center', minWidth: 0 }}>
-        <span style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--accent)', color: '#0c0c14', display: 'grid', placeItems: 'center', marginTop: -26, border: '4px solid #0c0c14', boxShadow: '0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent)' }}>{CENTRE_ICONS[centreIcon] || CENTRE_ICONS.spark}</span>
+        <span style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--accent)', color: '#0c0c14', display: 'grid', placeItems: 'center', marginTop: -26, border: '4px solid #0c0c14', boxShadow: '0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent)' }}>{CENTRE_ICON}</span>
       </button>
       {item('stats', 'Stats', ICONS.stats, onStats)}
-      {item('you', 'You: profile, settings, badges and data', ICONS.you, onYou)}
+      {item('you', 'You: profile, settings and data', ICONS.you, onYou)}
       {hint && <span role="status" style={{ position: 'absolute', bottom: 'calc(100% + 8px)', left: '50%', transform: 'translateX(-50%)', background: '#1d1a36', border: '1px solid #3a3466', color: '#e2e0ff', borderRadius: 8, padding: '5px 10px', fontSize: 12, whiteSpace: 'nowrap', pointerEvents: 'none' }}>{hint.split(':')[0]}</span>}
     </nav>
   )
@@ -70,7 +67,7 @@ export function YouTabs({ tabs, value, onChange }) {
     <div role="tablist" aria-label="You" style={{ display: 'flex', gap: 3, overflowX: 'auto', borderBottom: '1px solid #3a3466', margin: '4px 0 12px', scrollbarWidth: 'none' }}>
       {tabs.map(t => (
         <button key={t.id} type="button" role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
-          style={{ flex: '1 0 auto', minHeight: 40, padding: '0 7px', border: value === t.id ? '1px solid #3a3466' : '1px solid transparent', borderBottom: 0, borderRadius: '8px 8px 0 0', cursor: 'pointer', background: value === t.id ? '#13131f' : '#241f44', color: value === t.id ? 'var(--accent-strong)' : '#c4c2f0', fontSize: 12, fontWeight: value === t.id ? 700 : 400, marginBottom: -1, whiteSpace: 'nowrap' }}>{t.label}</button>
+          style={{ flex: '1 0 auto', minHeight: 40, padding: '0 7px', borderStyle: 'solid', borderWidth: '1px 1px 0', borderColor: value === t.id ? '#3a3466' : 'transparent', borderRadius: '8px 8px 0 0', cursor: 'pointer', background: value === t.id ? '#13131f' : '#241f44', color: value === t.id ? 'var(--accent-strong)' : '#c4c2f0', fontSize: 12, fontWeight: value === t.id ? 700 : 400, marginBottom: -1, whiteSpace: 'nowrap' }}>{t.label}</button>
       ))}
     </div>
   )

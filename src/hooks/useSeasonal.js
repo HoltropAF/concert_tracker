@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { activeSeasons, readPreview } from '../lib/seasons'
+import { readPreview, subscribePreview } from '../lib/seasons'
+import { activeSeasonIds, seasonIsOn, seasonEnabled } from '../lib/seasonState'
 import { isBirthdayToday, ageOn } from '../lib/birthday'
 import { festivalIds, newFestivalIds, onceKey, markSeen } from '../lib/seasonalTriggers'
 import { canPlay, subscribeFunPrefs, buzz } from '../lib/funPrefs'
@@ -14,16 +15,17 @@ const TINTS = ['halloween', 'kingsday', 'sinterklaas']
 export function useSeasonal({ concerts, birthday, scope, ready = true }) {
   const [tick, setTick] = useState(0)
   useEffect(() => subscribeFunPrefs(() => setTick(t => t + 1)), [])
+  useEffect(() => subscribePreview(() => setTick(t => t + 1)), [])
 
   useEffect(() => {
     const root = document.documentElement
     const preview = readPreview()
     const now = new Date()
     const on = canPlay('seasonal')
-    const active = on ? activeSeasons(now, preview) : []
+    const active = on ? activeSeasonIds(now) : []
     const tint = TINTS.find(t => active.includes(t))
     if (tint) root.dataset.season = tint; else delete root.dataset.season
-    const party = on && (preview === 'birthday' || isBirthdayToday(birthday, now))
+    const party = on && seasonEnabled('birthday') && (preview === 'birthday' || isBirthdayToday(birthday, now))
     if (party) root.dataset.birthday = '1'; else delete root.dataset.birthday
     if (!on || !ready) return undefined
     const once = name => preview ? true : markSeen(globalThis.localStorage, scope, onceKey(name, now))
@@ -47,6 +49,6 @@ export function useSeasonal({ concerts, birthday, scope, ready = true }) {
     if (known.current === null) { known.current = festivalIds(concerts); return }
     const fresh = newFestivalIds(known.current, concerts)
     known.current = festivalIds(concerts)
-    if (fresh.length && canPlay('seasonal') && activeSeasons(new Date(), readPreview()).includes('summer')) emitFun('wristbands')
+    if (fresh.length && seasonIsOn('summer')) emitFun('wristbands')
   }, [concerts, ready])
 }

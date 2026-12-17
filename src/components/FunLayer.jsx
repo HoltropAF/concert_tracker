@@ -1,14 +1,16 @@
 import { useEffect, useRef } from 'react'
 import { canPlay, buzz, watchSystemMotion, subscribeFunPrefs, setFunPref, getFunPrefs } from '../lib/funPrefs'
 import { makeConfetti, stepConfetti, flakeCount, makeFlakes, stepFlakes, makeWristbands, makeFireworks, stepSparks, makeHearts, stepHearts, makeBat, stepBat } from '../lib/particles'
-import { snowSeasonActive, isSeasonActive } from '../lib/seasons'
+import { subscribePreview } from '../lib/seasons'
+import { seasonIsOn } from '../lib/seasonState'
 import { onFun, emitFun, fun } from '../lib/funBus'
 import { createSequenceMatcher, isTypingTarget } from '../lib/eggs'
 import { EGG_LINES } from '../lib/funCopy'
 
-// * One fixed, click-through canvas draws every particle effect (confetti, snow), so
-// * there is a single animation loop, no layout cost and nothing to jump. The loop only
-// * runs while something is on screen, and snow pauses while the tab is hidden.
+// * One fixed, click-through canvas draws every particle effect (confetti, snow, fireworks,
+// * hearts, wristbands and the Halloween bat), so there is a single animation loop, no layout
+// * cost and nothing to jump. The loop only runs while something is on screen, and snow
+// * pauses while the tab is hidden.
 export default function FunLayer() {
   const canvasRef = useRef(null)
   const state = useRef({ confetti: [], flakes: [], sparks: [], hearts: [], bat: null, raf: 0, last: 0, size: { w: 0, h: 0 }, dpr: 1 })
@@ -28,7 +30,7 @@ export default function FunLayer() {
     }
     resize()
 
-    const snowWanted = () => canPlay('seasonal') && snowSeasonActive() && !document.hidden
+    const snowWanted = () => seasonIsOn('snow') && !document.hidden
     const clear = () => ctx.clearRect(0, 0, canvas.width, canvas.height)
 
     const frame = now => {
@@ -99,19 +101,21 @@ export default function FunLayer() {
       s.confetti = s.confetti.concat(makeConfetti(Math.min(count, 120), s.size.w, s.size.h)).slice(-160)
       ensureLoop()
     })
+    const addHearts = () => { s.hearts = s.hearts.concat(makeHearts(14, s.size.w, s.size.h)).slice(-40); ensureLoop() }
     const seasonal = fn => detail => { if (canPlay('seasonal')) fn(detail) }
     const offSeasonal = [
       onFun('wristbands', seasonal(() => { s.confetti = s.confetti.concat(makeWristbands(60, s.size.w, s.size.h)).slice(-160); ensureLoop() })),
       onFun('fireworks', seasonal(() => { s.sparks = s.sparks.concat(makeFireworks(s.size.w, s.size.h)); ensureLoop() })),
-      onFun('hearts', seasonal(() => { s.hearts = s.hearts.concat(makeHearts(14, s.size.w, s.size.h)).slice(-40); ensureLoop() })),
-      onFun('rate', seasonal(({ n, max } = {}) => { if (n === max && isSeasonActive('valentine')) { s.hearts = s.hearts.concat(makeHearts(14, s.size.w, s.size.h)).slice(-40); ensureLoop() } })),
+      onFun('hearts', seasonal(addHearts)),
+      onFun('rate', seasonal(({ n, max } = {}) => { if (n === max && seasonIsOn('valentine')) addHearts() })),
       onFun('bat', seasonal(() => { if (!s.bat) { s.bat = makeBat(s.size.w, s.size.h); ensureLoop() } })),
     ]
     // Halloween: now and then a bat flies across, only while the tab is visible.
     const batTimer = setInterval(() => {
-      if (!document.hidden && canPlay('seasonal') && isSeasonActive('halloween') && Math.random() < 0.6) emitFun('bat')
+      if (!document.hidden && seasonIsOn('halloween') && Math.random() < 0.6) emitFun('bat')
     }, 25000)
     const offPrefs = subscribeFunPrefs(refresh)
+    const offPreview = subscribePreview(refresh)
     document.addEventListener('visibilitychange', refresh)
     window.addEventListener('resize', resize)
     refresh()
@@ -121,6 +125,7 @@ export default function FunLayer() {
     const onKey = e => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return
       if (feed(e.key)) {
+        setFunPref('eggKonami', true)
         emitFun('toast', { message: EGG_LINES.konami })
         emitFun('confetti', { count: 110 })
         buzz('celebrate')
@@ -138,12 +143,12 @@ export default function FunLayer() {
         logo.classList.remove('fun-wiggle'); void logo.offsetWidth; logo.classList.add('fun-wiggle')
       }
       taps += 1
-      if (taps === 5) emitFun('toast', { message: EGG_LINES.logo })
+      if (taps === 5) { setFunPref('eggLogo', true); emitFun('toast', { message: EGG_LINES.logo }) }
     }
     document.addEventListener('click', onClick)
 
     return () => {
-      offConfetti(); offPrefs(); stopWatching(); offSeasonal.forEach(off => off()); clearInterval(batTimer)
+      offConfetti(); offPrefs(); offPreview(); stopWatching(); offSeasonal.forEach(off => off()); clearInterval(batTimer)
       document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('resize', resize)
       window.removeEventListener('keydown', onKey)

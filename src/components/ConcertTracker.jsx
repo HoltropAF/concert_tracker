@@ -97,7 +97,9 @@ import { travelSummary } from '../lib/travel'
 import YearReview from './YearReview'
 import FestivalBands from './FestivalBands'
 import ImportFromAI from './ImportFromAI'
-import ShareMenu from './ShareMenu'
+import ShareMenu, { SHARE_OPTIONS } from './ShareMenu'
+import SetlistSheet from './SetlistSheet'
+import { nightChapters } from '../lib/nightChapters'
 import Dialog from './Dialog'
 import { DIALOG_SCRIM, DIALOG_CARD } from './Dialog'
 import { clearCelebrated } from '../lib/milestones'
@@ -1448,7 +1450,7 @@ function SetlistScopeSelect({ options, value, onChange, style }) {
 // * `overrideSongs` / `overrideArtist` are how support acts reuse this component:
 // * when set, it edits concert.supportSetlists[overrideArtist] instead of
 // * concert.setlist, and `onSaveSetlist` is expected to route the write accordingly.
-function SetlistSection({ concert, settings, onSaveSetlist, overrideSongs = null, overrideArtist = null, readOnly = false, onArtistClick, allArtists = [], setlistView = DEFAULT_SETLIST_VIEW, sortMode = 'night', onSetCriedSong = null, criedSong = undefined }) {
+function SetlistSection({ concert, settings, numberOffset = 0, onSaveSetlist, overrideSongs = null, overrideArtist = null, readOnly = false, onArtistClick, allArtists = [], setlistView = DEFAULT_SETLIST_VIEW, sortMode = 'night', onSetCriedSong = null, criedSong = undefined }) {
   const effectKey = concert.id + (overrideArtist || '');
   const sourceSongs = overrideSongs ?? concert.setlist;
   const [songs, setSongs] = useState(() => normalizeSetlistRows(sourceSongs));
@@ -1697,7 +1699,7 @@ function SetlistSection({ concert, settings, onSaveSetlist, overrideSongs = null
               }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                   {!readOnly && rowButtons(i)}
-                  <span style={{ color: '#9491b8', fontSize: 10, fontFamily: "'DM Mono', monospace", width: 18, textAlign: 'right', flexShrink: 0, paddingTop: 2 }}>{isIntroLike ? '' : songs.slice(0, i + 1).filter(row=>!isSectionRow(row)).length}</span>
+                  <span style={{ color: '#9491b8', fontSize: 10, fontFamily: "'DM Mono', monospace", width: 18, textAlign: 'right', flexShrink: 0, paddingTop: 2 }}>{isIntroLike ? '' : numberOffset + songs.slice(0, i + 1).filter(row=>!isSectionRow(row)).length}</span>
                   <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
                       <span style={{ color: isIntroLike ? '#6b6a8f' : '#c4c2f0', fontSize: isIntroLike ? 11 : 13, fontStyle: isIntroLike ? 'italic' : 'normal', fontWeight: varies ? 700 : 400, ...(song?.type === 'medley' ? {fontFamily: "'DM Mono', monospace",fontSize:9,fontWeight:500,color:'#9491b8',letterSpacing:'0.1em',textTransform:'uppercase',lineHeight:1.5} : {}) }}>{song?.type === 'medley' ? 'Mashup of' : name}</span>
@@ -1885,6 +1887,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
   const [showReceipt, setShowReceipt] = useState(false);
   const [shareMenu, setShareMenu] = useState(false);
   const [collageOpen, setCollageOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [receiptSections, setReceiptSections] = useState(['general', 'setlist']);
   const [receiptSort, setReceiptSort] = useState('performed');
   const [receiptFilter, setReceiptFilter] = useState('all');
@@ -1892,6 +1895,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
   const [receiptColour,setReceiptColour]=useState('light');
   const receiptPalette={light:{bg:'#f4f1e8',text:'#2a2a2a',muted:'#706b62',line:'#aaa396',accent:'#85521c'},dark:{bg:'#17172a',text:'#e2e0ff',muted:'#a5a0bf',line:'#514a66',accent:'#c4a7ff'},purple:{bg:'#eee7fa',text:'#30213f',muted:'#766184',line:'#b9a4ca',accent:'#7b3fac'},blue:{bg:'#e5effa',text:'#192f49',muted:'#536e88',line:'#99b2ce',accent:'#245e9b'}}[receiptColour];
   const setlistPerformers = useMemo(() => concertSetlistPerformers(concert), [concert]);
+  const hasSheet = setlistPerformers.some(p => p.songs.some(row => !isSectionRow(row)));
+  const sheetMeta = useMemo(() => ({ artist: concert.artist || '', tour: concert.tour || '', where: [concert.venue, concert.city, concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date) : ''].filter(Boolean).join(' · '), stars: Number(concert.rating) > 0 ? '★'.repeat(Math.round(Number(concert.rating))) : '' }), [concert]);
   const hasSupportSongs = setlistPerformers.some(p => p.role === 'support' && p.songs.some(row => !isSectionRow(row)));
   const hasGuestSongs = setlistPerformers.some(p => p.songs.some(row => songGuestNames(row).length > 0));
   const hasHeadlinerSongs = setlistPerformers.some(p => p.role === 'headliner' && p.songs.some(row => !isSectionRow(row)));
@@ -1924,6 +1929,8 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
     return next;
   });
   const [setlistSort, setSetlistSortState] = useState(settings.setlistSort || 'night'); // 'night' = performance order, 'album' = grouped by album
+  // * The night in chapters for the timeline (kept stable so the song lists do not reset).
+  const chapters = useMemo(() => nightChapters(setlistPerformers, { splitParts: setlistSort !== 'album' }), [setlistPerformers, setlistSort]);
   const setSetlistSort = mode => {
     setSetlistSortState(mode);
     if (onUpdateSettings) onUpdateSettings({ ...settings, setlistSort: mode });
@@ -2270,8 +2277,6 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           )}
 
           <MoodGlow path={concert.photo || (typeof settings.artistPhotos?.[concert.artist] === 'string' ? settings.artistPhotos[concert.artist] : null)} />
-          {shareMenu && <ShareMenu onClose={() => setShareMenu(false)} onPick={id => { setShareMenu(false); if (id === 'collage') setCollageOpen(true); else openReceipt(); }} />}
-          {collageOpen && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} onClose={() => setCollageOpen(false)} />}
           {ticketSaleBlock}
           {/* Stat cards */}
           {statCards.length > 0 && (
@@ -2485,10 +2490,6 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
 
           {/* Setlist — headliner + support + guests, always visible on the dedicated page */}
           {detailTab === 'setlist' && past && !isFestival && (() => {
-            const roleConfig = {
-              headliner: { color: '#a78bfa', bg: '#1a1a30' },
-              support:   { color: '#818cf8', bg: '#131328' },
-            };
             const guestNames = featuredGuests(concert);
             const openSetlistArtist = guest => onNavigate({ view: 'artists', artist: guestNames.find(name => name.toLowerCase() === guest.toLowerCase()) || guest });
             const performers = setlistPerformers;
@@ -2605,51 +2606,38 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                     </div>
                   ) : null;
                 })()}
-                {performers.length === 1 && performers[0].role === 'headliner' ? (
+                {chapters.length === 1 && chapters[0].performer.role === 'headliner' ? (
                   <>
                     {performers[0].songs.length > 0
                       ? <SetlistSection concert={concert} settings={settings} overrideSongs={performers[0].songs} onArtistClick={openSetlistArtist} readOnly setlistView={setlistView} sortMode={setlistSort} />
                       : <div style={{ fontSize: 12, color: '#2e2e4a', fontFamily: "'DM Mono', monospace", padding: '8px 0' }}>no setlist logged</div>}
                   </>
-                ) : performers.map(({ key, name, role, songs }) => {
-                  const { color, bg } = roleConfig[role] || roleConfig.support;
-                  return (
-                    <div key={key} style={{ marginBottom: 6 }}>
-                      <div style={{
-                        width: '100%', textAlign: 'left', background: '#13131f',
-                        border: '1px solid #1f1f35', borderLeft: `3px solid ${color}`,
-                        borderRadius: 10, padding: '10px 14px',
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span style={{ fontSize: 9, color, fontFamily: "'DM Mono', monospace", padding: '1px 5px', background: bg, borderRadius: 99, textTransform: 'uppercase', letterSpacing: '0.05em', flexShrink: 0 }}>{role}</span>
-                          <span {...pressable(e => { e.stopPropagation(); onNavigate({ view: 'artists', artist: name }); })} style={{ color: '#c4c2f0', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>{name}</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-                          {songs.length > 0
-                            ? <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>♫ {getSongList(songs).length}</span>
-                            : <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace" }}>+ setlist</span>}
-                        </div>
-                      </div>
-                      {(
-                        <div style={{ marginTop: 6, paddingLeft: 12, borderLeft: `2px solid ${color}44` }}>
-                          {songs.length > 0
-                            ? <SetlistSection
-                                concert={concert} settings={settings}
-                                overrideSongs={songs}
-                                onArtistClick={openSetlistArtist}
-                                overrideArtist={key === '__headliner__' ? undefined : name}
-                                readOnly
-                                setlistView={setlistView}
-                                sortMode={setlistSort}
-                              />
-                            : <div style={{ fontSize: 11, color: '#2e2e4a', fontFamily: "'DM Mono', monospace", padding: '8px 0' }}>no setlist logged</div>
-                          }
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                ) : (
+                  // * The night as a timeline: each act and part of the evening is a chapter.
+                  <div style={{ borderLeft: '2px solid #2a2750', marginLeft: 6 }}>
+                    {chapters.map(chapter => {
+                      const { performer, kind, rows } = chapter;
+                      const dot = { opening: '#38bdf8', show: '#a78bfa', moment: '#facc15', back: '#a78bfa', encore: '#f472b6' }[kind];
+                      const kicker = { opening: 'Opening', show: 'The show', moment: 'A moment', back: 'Back on stage', encore: '' }[kind];
+                      return (
+                        <section key={chapter.key} style={{ position: 'relative', padding: '0 0 14px 16px' }}>
+                          <span aria-hidden="true" style={{ position: 'absolute', left: -7, top: 2, width: 12, height: 12, borderRadius: '50%', background: dot }} />
+                          {kicker && <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 2 }}>{kicker}</div>}
+                          {chapter.first && (
+                            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                              <span {...pressable(e => { e.stopPropagation(); onNavigate({ view: 'artists', artist: performer.name }); })} style={{ fontFamily: "'Syne', sans-serif", fontWeight: 800, fontSize: 15, color: '#e2e0ff', cursor: 'pointer', minWidth: 0, overflowWrap: 'anywhere' }}>{performer.name}</span>
+                              <span style={{ color: 'var(--text-muted)', fontSize: 11, fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>{performer.songs.length > 0 ? `♫ ${getSongList(performer.songs).length}` : '+ setlist'}</span>
+                            </div>
+                          )}
+                          {rows.length > 0
+                            ? <SetlistSection concert={concert} settings={settings} overrideSongs={rows} numberOffset={chapter.offset} onArtistClick={openSetlistArtist}
+                                overrideArtist={performer.key === '__headliner__' ? undefined : performer.name} readOnly setlistView={setlistView} sortMode={setlistSort} />
+                            : <div style={{ fontSize: 11, color: '#2e2e4a', fontFamily: "'DM Mono', monospace", padding: '4px 0' }}>no setlist logged</div>}
+                        </section>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })()}
@@ -2659,6 +2647,9 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
         {postShowOpen && canLogPostShow(concert) && <PostShowLog concert={concert} concerts={concerts} ratingMax={settings.ratingSystem||5} onSave={onSave} onClose={() => setPostShowOpen(false)} />}
 
         {/* Share / Receipt */}
+          {shareMenu && <ShareMenu options={SHARE_OPTIONS.filter(o => o.id !== 'sheet' || hasSheet)} onClose={() => setShareMenu(false)} onPick={id => { setShareMenu(false); if (id === 'collage') setCollageOpen(true); else if (id === 'sheet') setSheetOpen(true); else openReceipt(); }} />}
+          {sheetOpen && <SetlistSheet concert={concert} performers={setlistPerformers} meta={sheetMeta} onNotify={onNotify} onClose={() => setSheetOpen(false)} />}
+          {collageOpen && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} onClose={() => setCollageOpen(false)} />}
         {showReceipt && (() => {
           const ticketItems = (concert.tickets && concert.tickets.length > 0)
             ? concert.tickets.filter(t => t.price).map(t => [t.name || "Ticket", parseFloat(t.price) || 0])

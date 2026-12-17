@@ -7,6 +7,9 @@
 - The festival page lists the acts like a setlist, one line each; tap an act for its note, rating and time and stage. "Who went with you" is now a row of name chips; tap one for the years.
 - "Festivals" in the Stats segments no longer breaks onto two lines on small phones.
 - The wristbands come in three soft colour families, Sunset (the default), Dusk and Meadow: choose one on Stats > Festivals. The choice is saved with your settings.
+- The setlist of a show is now a timeline of the night: the support act opens, then the show, a moment in the venue, back on stage and the encore, instead of plain Support and Headliner headings. Everything on a song works as before.
+- Share has a new choice, Setlist sheet: the whole night as the paper on stage, fitted on one picture (two for a very long night).
+- Share now also works from the Setlist and Financial tabs of a show.
 
 ## 1.1.64 — 16 December 2026
 - Badges moved to Stats: the Stats segments are now Summary, Year, Bands and Badges, and You no longer has a Badges tab. The Settings search and the medal in the strip open the new place.

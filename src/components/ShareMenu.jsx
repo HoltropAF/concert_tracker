@@ -8,6 +8,7 @@ const MONO = "'DM Mono', monospace"
 export const SHARE_OPTIONS = [
   { id: 'receipt', icon: '🧾', label: 'Receipt', sub: 'The tall picture, or copy it as text' },
   { id: 'collage', icon: '🖼️', label: 'Collage', sub: 'Setlist and cover, square or story' },
+  { id: 'sheet', icon: '📄', label: 'Setlist sheet', sub: 'The whole night as the paper on stage' },
 ]
 
 export default function ShareMenu({ options = SHARE_OPTIONS, onPick, onClose }) {

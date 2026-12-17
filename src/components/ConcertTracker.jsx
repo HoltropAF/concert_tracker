@@ -10061,7 +10061,8 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       })()}
       </div>}
 
-      {activeSettingsPage === 'appearance' && <>
+      {activeSettingsPage === 'appearance' && <div className="st-quiet">
+        <h3 className="st-quiet__head">How it looks</h3>
         <Collapsible title="Fun & motion" icon="star" defaultOpen={false} {...sec('g-fun')}
           subtitle={{ label: funPrefs.animations ? 'Animations on' : 'Animations off', color: 'var(--text-muted)' }}>
           <FunSettings />
@@ -10133,6 +10134,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           </div>
         </Collapsible>
 
+        <h3 className="st-quiet__head">What it shows</h3>
         <Collapsible title="Shows list" icon="card" defaultOpen={false} {...sec('p-cards')}
           subtitle={{ label: `${[local.showVenueOnCards !== false, local.showGenreTagsOnCards !== false, !!local.groupByYear].filter(Boolean).length} of 3`, color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
@@ -10184,16 +10186,10 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
             options={[{ id: 'all', label: 'All time' }, { id: String(new Date().getFullYear()), label: String(new Date().getFullYear()) }]}
             onChange={v => { lUpdate('summaryYear', v); }}
           />
-          <SettingsRow label="Top artists" sub="Rows shown in charts">
-            <SettingsStepper value={local.topArtistsRows} onChange={v => { lUpdate("topArtistsRows", v); }} max={6} />
-          </SettingsRow>
-          <SettingsSliderRow label="Top friends" sub="Rows shown in charts" value={local.topFriendsRows} min={3} max={20} onChange={v => { lUpdate("topFriendsRows", v); }} />
-          <SettingsSliderRow label="Top venues" sub="Rows shown in charts" value={local.topVenuesRows} min={3} max={20} onChange={v => { lUpdate("topVenuesRows", v); }} />
-          <SettingsSliderRow label="Most expensive" sub="Rows shown in list" value={local.topExpensiveRows} min={3} max={20} onChange={v => { lUpdate("topExpensiveRows", v); }} />
           <SettingsSliderRow label="Songs shown" sub="Default rows in Songs tab" value={local.topSongsRows} min={3} max={50} onChange={v => { lUpdate("topSongsRows", v); }} isLast />
           </div>
         </Collapsible>
-      </>}
+      </div>}
 
       {activeSettingsPage === 'connections' && <>
         <SettingsSection title="Spotify" icon="plug" collapsible defaultOpen={false} subtitle={{label:settings.spotifyAccessToken ? "Connected" : local.spotifyClientId ? "Ready to connect" : "Set up Spotify",color:settings.spotifyAccessToken ? "#4ade80" : "#9491b8"}}>

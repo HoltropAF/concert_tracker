@@ -9,8 +9,9 @@ export const EXTRAS_KEY = 'festivalExtras'
 // * Tags a festival can carry: how it felt. Camped and Muddy also feed two badges.
 export const FESTIVAL_TAGS = [['camped', '⛺ Camped'], ['mud', '🌧️ Muddy'], ['rain', '☔ Rain'], ['heat', '🔥 Heatwave'], ['sunny', '☀️ Sunny'], ['cold', '🥶 Cold'], ['windy', '💨 Windy']]
 const TAG_IDS = FESTIVAL_TAGS.map(t => t[0])
-// * Soft pastel wristbands; dark text stays readable on every one.
-export const BAND_COLOURS = ['#f9a8d4', '#fde68a', '#a5d8ff', '#a7f3d0', '#fdba74', '#c4b5fd']
+// * Faded-summer wristbands, one family: same lightness and softness, hues alternating warm and cool
+// * (clay, teal, ochre, lavender, sage, rose) so neighbours stay apart; dark text reads on every one.
+export const BAND_COLOURS = ['#d89a84', '#67bbbb', '#c6a56e', '#b29fd7', '#95b782', '#d795a9']
 
 const key = v => String(v == null ? '' : v).trim().toLowerCase()
 const list = v => Array.isArray(v) ? v : []

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {
   festivalGroups, festivalName, festivalDayCount, readExtras, entryFor, setActDetail, setMemory, setTag, pruneExtras, actKey,
   editionStats, compareEditions, festivalBuddies, topActs, shareCardContent, festivalBadgeStats, bandColour, longestRun, artistsSeenBefore,
+  BAND_COLOURS,
 } from './festivals.js'
+import { contrast } from './barPalette.js'
 import { evaluateBadges } from './badges.js'
 import { DEFAULT_SETTINGS } from './data.js'
 import { validateBackup, portableSettings } from './completeBackup.js'
@@ -154,4 +156,11 @@ test('a year at the end of the name is not part of the festival name', () => {
   assert.deepEqual(['Lowlands 2023', 'Lowlands', 'Lowlands - 2024', 'Pinkpop (2022)', '2023', 'Rock 1999 Fest'].map(festivalName), ['Lowlands', 'Lowlands', 'Lowlands', 'Pinkpop', '2023', 'Rock 1999 Fest'])
   const [g] = festivalGroups([fest({ artist: 'Lowlands 2023', date: '2023-08-18' }), fest({ artist: 'Lowlands', date: '2022-08-19' })], { today })
   assert.equal(g.editions.length, 2); assert.equal(g.name, 'Lowlands'); assert.equal(shareCardContent(g.editions[0]).title, 'My Lowlands 2023')
+})
+
+test('the wristband colours are one readable family and neighbours differ', () => {
+  assert.equal(new Set(BAND_COLOURS).size, 6)
+  for (const c of BAND_COLOURS) assert.ok(contrast('#0c0c14', c) >= 7, c)
+  const lum = BAND_COLOURS.map(c => contrast(c, '#000000'))
+  assert.ok(Math.max(...lum) / Math.min(...lum) < 1.15, 'similar lightness')
 })

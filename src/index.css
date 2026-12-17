@@ -363,7 +363,7 @@ div.st-nav-item { cursor: default; }
 /* Badges: the level record with your pins, what is nearly yours, and a collage above the bar. */
 .st-trophies { padding: 0 20px; display: flex; flex-direction: column; min-height: calc(100dvh - 120px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px)); text-align: center; }
 .st-trophies__about { margin: 8px 0 4px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
-.st-trophies__about b { font: 700 19px 'Kalam', cursive; color: #e2e0ff; }
+.st-trophies__about b { font: 700 clamp(14px, 4.3vw, 17px) 'Kalam', cursive; color: #e2e0ff; }
 .st-trophies__top { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .st-trophies__level { flex: 1; min-width: 0; font: 11px 'DM Mono', monospace; color: var(--text-muted); }
 .st-trophies__level svg { display: block; width: min(200px, 100%); margin: 0 auto 6px; }

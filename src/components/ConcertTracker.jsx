@@ -3380,14 +3380,14 @@ function Collapsible({ title, icon, defaultOpen = true, children, open: controll
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const toggle = onToggle || (() => setInternalOpen(o => !o));
   return (
-    <div style={{ marginBottom: 2 }}>
-      <button type="button" onClick={toggle} aria-expanded={open} style={{
+    <div className="st-fold" style={{ marginBottom: 2 }}>
+      <button type="button" onClick={toggle} aria-expanded={open} className="st-fold__head" style={{
         width: "100%", background: "none", border: "none", borderBottom: "1px solid #23213a", cursor: "pointer",
         display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 46, padding: "6px 0",
       }}>
         <span style={{ display: "flex", alignItems: "center", gap: 10, textAlign: "left", minWidth: 0 }}>
-          <span aria-hidden="true" style={{ width: 10, flex: "none", color: 'var(--text-muted)', fontSize: 17, display: "inline-block", transform: open ? "rotate(90deg)" : "none" }}>›</span>
-          <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 600, lineHeight: 1.35, color: open ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
+          <span aria-hidden="true" className="st-fold__arrow" style={{ width: 10, flex: "none", color: 'var(--text-muted)', fontSize: 17, display: "inline-block", transform: open ? "rotate(90deg)" : "none" }}>›</span>
+          <span className="st-fold__title" style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 600, lineHeight: 1.35, color: open ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
         </span>
         {!open && subtitle && <span style={{ fontFamily: "'DM Mono', monospace", fontSize: 10.5, color: subtitle.color || "#8b89ab", textAlign: "right" }}>{subtitle.label}</span>}
       </button>
@@ -8602,15 +8602,15 @@ function SettingsSection({ title, icon, children, collapsible = false, defaultOp
   return (
     // * A collapsible section is the same object as a Collapsible, so it wears the
     // * same header — Settings had two accordion styles side by side otherwise.
-    <div style={{ marginBottom: compact ? 14 : collapsible ? 12 : 24 }}>
+    <div className="st-fold" style={{ marginBottom: compact ? 14 : collapsible ? 12 : 24 }}>
       {collapsible ? (
-        <button onClick={() => setOpen(o => !o)} style={{
+        <button onClick={() => setOpen(o => !o)} className="st-fold__head" aria-expanded={isOpen} style={{
           width: '100%', background: 'none', border: 'none', borderBottom: '1px solid #23213a', cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 0', minHeight: 46,
         }}>
           <span style={{ display: "flex", alignItems: "center", gap: 10, textAlign: 'left', minWidth: 0 }}>
-            <span aria-hidden="true" style={{ width: 10, flex: 'none', color: 'var(--text-muted)', fontSize: 17, display: 'inline-block', transform: isOpen ? 'rotate(90deg)' : 'none' }}>›</span>
-            <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 600, lineHeight: 1.35, color: isOpen ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
+            <span aria-hidden="true" className="st-fold__arrow" style={{ width: 10, flex: 'none', color: 'var(--text-muted)', fontSize: 17, display: 'inline-block', transform: isOpen ? 'rotate(90deg)' : 'none' }}>›</span>
+            <span className="st-fold__title" style={{ fontFamily: "'Syne', sans-serif", fontSize: 14, fontWeight: 600, lineHeight: 1.35, color: isOpen ? "#e2e0ff" : "#c4c2f0" }}>{title}</span>
           </span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             {!isOpen && subtitle && <span style={{ fontSize: 11, color: subtitle.color || '#8b89ab', fontFamily: "'DM Mono', monospace" }}>{subtitle.label}</span>}
@@ -9727,7 +9727,8 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       })()}
 
       <div className="st-panel">
-      {activeSettingsPage === 'logging' && <>
+      {activeSettingsPage === 'logging' && <div className="st-quiet">
+        <h3 className="st-quiet__head">How shows work</h3>
         <Collapsible title="Show defaults" icon="star" defaultOpen={false} {...sec('g-app')}
           subtitle={{ label: `${local.ratingSystem || 5} stars`, color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
@@ -9802,8 +9803,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           </div>
           </div>
         </Collapsible>
-
-        <h3 style={{ margin: '20px 4px 10px', color: '#c4c2f0', fontSize: 13 }}>Manage categories</h3>
 
         {(() => {
         const GROUPS = [
@@ -9895,26 +9894,16 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
         return (
           <>
-            {/* Health line — tells you whether the page needs attention before you
-                open anything, which eight closed accordions never could. */}
-            {(totals.unsaved > 0 || totals.dupes > 0) ? (
-              <div style={{ display: 'flex', gap: 9, alignItems: 'flex-start', background: '#1a1410', border: '1px solid #4a3a28', borderRadius: 10, padding: '11px 13px', marginBottom: 14 }}>
-                <span style={{ color: '#e0a35f', fontFamily: "'DM Mono', monospace", fontSize: 12, lineHeight: 1.4 }}>!</span>
-                <div style={{ fontSize: 11.5, color: '#e0a35f', lineHeight: 1.55 }}>
-                  <b>{[
-                    totals.unsaved > 0 && `${totals.unsaved} ${totals.unsaved === 1 ? 'value is' : 'values are'} used in your shows but missing from your lists`,
-                    totals.dupes > 0 && `${totals.dupes} possible duplicate${totals.dupes === 1 ? '' : 's'}`,
-                  ].filter(Boolean).join(' · ')}</b>
-                  <br />Open the group marked below to add or merge them.
-                </div>
-              </div>
-            ) : null}
-            {/* Options no show uses yet are normal (most lists start with suggestions), so this is a quiet note, not a warning. */}
-            {totals.unused > 0 && (
-              <div style={{ fontSize: 11.5, color: '#9491b8', lineHeight: 1.55, margin: '0 2px 14px' }}>
-                {totals.unused} {totals.unused === 1 ? 'option' : 'options'} in your lists {totals.unused === 1 ? 'isn’t' : 'aren’t'} used by any show yet.
-              </div>
-            )}
+            {/* A small dot says whether something needs attention; the group's own row says where. */}
+            <h3 className="st-quiet__head">
+              Your categories
+              {(totals.unsaved > 0 || totals.dupes > 0) && (
+                <span title="Used in your shows but missing from your lists, or possibly double">
+                  <i data-keep-colour="" aria-hidden="true" />
+                  {[totals.unsaved > 0 && `${totals.unsaved} to add`, totals.dupes > 0 && `${totals.dupes} double`].filter(Boolean).join(' · ')}
+                </span>
+              )}
+            </h3>
 
             {GROUPS.map(g => {
               const gUnsaved = g.lists.reduce((n, l) => n + analysis[l.key].unsaved.length, 0);
@@ -10089,7 +10078,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           </>
         );
       })()}
-      </>}
+      </div>}
 
       {activeSettingsPage === 'appearance' && <>
         <Collapsible title="Fun & motion" icon="star" defaultOpen={false} {...sec('g-fun')}

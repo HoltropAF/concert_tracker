@@ -427,3 +427,14 @@ div.st-nav-item { cursor: default; }
 .st-links__gap { height: 2px; margin: 5px 0; }
 .st-panel { margin-bottom: 26px; }
 .st-credits > span:first-child { zoom: 0.82; }
+/* You > Shows: two quiet lists with their arrows on the right. */
+.st-quiet__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 10px 2px 2px; font: 400 15px 'Kalam', cursive; color: var(--accent); }
+.st-quiet__head span { font: 10px 'DM Mono', monospace; color: var(--text-muted); }
+.st-quiet__head i { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 9px; background: #fbbf24; }
+.st-quiet .st-fold { margin-bottom: 0 !important; }
+.st-quiet .st-fold__head { min-height: 34px !important; padding: 2px 6px !important; }
+.st-quiet .st-fold__arrow { display: none !important; }
+.st-quiet .st-fold__head::after { content: '›'; flex: none; font-size: 15px; color: var(--accent); }
+.st-quiet .st-fold__head[aria-expanded="true"]::after { rotate: 90deg; }
+.st-quiet .st-fold__head > span:first-child { flex: 1; }
+.st-quiet .st-fold__title { font: 400 13px 'DM Sans', sans-serif !important; }

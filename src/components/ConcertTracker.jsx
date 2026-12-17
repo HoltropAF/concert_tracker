@@ -10958,6 +10958,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const [peek, setPeek] = useState(null) // null | 'upcoming' | 'want'
   const [searchOpen, setSearchOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
+  const [festOpen, setFestOpen] = useState(false)
   useBackButton(() => setPeek(null), peek !== null)
   // * Opens the quick-choice menu before the form; the form reuses the same
   // * chooser in place when a user changes their selection.
@@ -11549,7 +11550,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     <div data-theme-shell="" style={{ ...appShell, backgroundImage: STRIPES }}>
 
       {view === 'home' ? <DayNotifications {...dayControls.props} raised /> : dayControls}
-      {view === 'home' && (
+      {view === 'home' && !(festOpen && bandsView) && (
         <button type="button" onClick={() => setAddFlowStep('type')} aria-label="Add a show" title="Add a show" style={{ position: 'fixed', bottom: 'calc(92px + env(safe-area-inset-bottom, 0px))', right: 'max(16px, calc((100vw - 480px) / 2 + 16px))', zIndex: 80, width: 56, height: 56, borderRadius: '50%', border: 0, background: 'var(--accent)', color: '#0c0c14', fontSize: 34, lineHeight: 1, padding: '0 0 4px', cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.35)' }}>+</button>
       )}
       {seasonsOpen && <SeasonsSheet onClose={() => setSeasonsOpen(false)} birthday={settings.birthday} />}
@@ -11730,7 +11731,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                   </div>
                 )}
                 {(filterStatus.length === 0 || filterStatus.includes('past')) && past.length > 0 && (bandsView
-                  ? <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={updateSetting} onOpen={handleOpenConcert} onNotify={notify} onAdd={() => setAddFlowStep('type')} badges={badges} useBack={useBackButton} />
+                  ? <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={updateSetting} onOpen={handleOpenConcert} onNotify={notify} onAdd={() => setAddFlowStep('type')} badges={badges} useBack={useBackButton} onDetail={setFestOpen} />
                   : <div className="stagger-list">{renderConcertList(past, settings.showListPhotos !== false, false, true)}</div>
                 )}
               </div>

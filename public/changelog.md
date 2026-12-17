@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.1.71 — 17 December 2026
+- A festival page is calmer: a smaller wristband, years as buttons in their own colour, your tags on one line, and days that fold open. The add button is hidden there.
 - The wristband colours for festivals moved from Shows > Fest to Settings > Look.
 - Shows has a calmer top: the title on the left with search, memories and filter icons, a short count line, and underlined type tabs. The search bar, with Sort and Filters inside, opens from the icons; compact view has its own icon.
 - Shows: past shows have a smaller card with a square picture (or the artist's first letter) and a heading for each year. Tags are gone from the card; 💧 stays and online shows get 📺.

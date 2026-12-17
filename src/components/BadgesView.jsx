@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import ModalOverlay from './ModalOverlay'
 import NoteBurst from './NoteBurst'
 import { DIALOG_SCRIM, DIALOG_CARD } from './Dialog'
-import { BADGE_GROUPS, closestToUnlocking, filterBadges, cleanShowcase, tierNamesFor } from '../lib/badges'
+import { BADGE_GROUPS, LEVEL_TITLES, closestToUnlocking, filterBadges, cleanShowcase, tierNamesFor } from '../lib/badges'
 import { drawBadgeImage, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { freshBadgeKeys } from '../hooks/useBadges'
 
@@ -101,6 +101,7 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
   const [sheet, setSheet] = useState(null)
   const [all, setAll] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [info, setInfo] = useState(false)
   const [categories, setCategories] = useState(false)
   const [burst, setBurst] = useState(0)
   useBack(() => setAll(false), all)
@@ -146,7 +147,7 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
             </svg>
             <NoteBurst run={burst} />
           </button>
-          <div>{lv.title} · {badges.earned} of {badges.total}</div>
+          <div className="st-trophies__name">{lv.title} · {badges.earned} of {badges.total}<button type="button" aria-label="About levels and colours" aria-haspopup="dialog" onClick={() => setInfo(true)}><span aria-hidden="true">i</span></button></div>
         </div>
         <div className="st-trophies__pins">
           {[0, 1, 2].map(i => pins[i]
@@ -203,6 +204,27 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
                 <i className="st-go__star" aria-hidden="true">{pinned.includes(x.id) ? '★' : '☆'}</i>
               </button>
             ))}
+          </div>
+        </ModalOverlay>
+      )}
+      {info && (
+        <ModalOverlay label="Levels and colours" onDismiss={() => setInfo(false)} style={DIALOG_SCRIM}>
+          <div className="st-finish">
+            <div className="st-finish__head"><h2>Levels</h2><button type="button" aria-label="Close" onClick={() => setInfo(false)}>×</button></div>
+            <p className="st-levels__note">Badges give XP: common 10, uncommon 20, rare 40, epic 80. A second tier pays double, a third triple.</p>
+            <table className="st-levels">
+              <thead><tr><th>level</th><th>name</th><th>from XP</th></tr></thead>
+              <tbody>
+                {LEVEL_TITLES.map((name, i) => (
+                  <tr key={name} aria-current={Math.min(lv.level, LEVEL_TITLES.length) === i + 1 ? 'true' : undefined}>
+                    <td>{i + 1}{i + 1 === LEVEL_TITLES.length ? '+' : ''}</td><td>{name}</td><td>{25 * (i + 1) * i}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="st-rims" aria-label="Rim colours">
+              {[...Object.entries(TIER_COLOURS), ['one-time', 'var(--accent)'], ['locked', '#3a3a52']].map(([name, colour]) => <li key={name}><i style={{ borderColor: colour }} />{name}</li>)}
+            </ul>
           </div>
         </ModalOverlay>
       )}

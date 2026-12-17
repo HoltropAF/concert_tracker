@@ -11549,9 +11549,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         {view === 'home' ? (
           <div className="st-top">
             <h1 data-fun-logo="">Shows</h1>
-            <button type="button" aria-label="Search shows" aria-expanded={searchOpen || search !== ''} onClick={() => { if (searchOpen || search !== '') { setSearchOpen(false); setSearch('') } else setSearchOpen(true) }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+            <button type="button" aria-label="Search shows" aria-expanded={searchOpen || search !== ''} onClick={() => { if (searchOpen || search !== '') { setSearchOpen(false); setToolsOpen(false); setSearch('') } else setSearchOpen(true) }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
             {concerts.some(c => c.photo && isPastDate(c.date)) && <button type="button" aria-label="Memories" title="Memories" onClick={() => setView('photos')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>}
-            <button type="button" aria-label="Sort, filters and view" aria-expanded={toolsOpen} data-on={sortOrder !== defaultSortId || activeFilterCount > 0 || undefined} onClick={() => setToolsOpen(o => !o)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
+            <button type="button" aria-label="Sort and filters" aria-expanded={toolsOpen} data-on={sortOrder !== defaultSortId || activeFilterCount > 0 || undefined} onClick={() => setToolsOpen(o => !o)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
+            <button type="button" aria-label={compact ? 'Switch to expanded view' : 'Switch to compact view'} title={compact ? 'Switch to expanded view' : 'Switch to compact view'} aria-pressed={compact} data-on={compact || undefined} onClick={() => setCompact(c => !c)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v5H4zM4 14h16v5H4z"/></svg></button>
           </div>
         ) : <div className={inStatsHub ? 'st-year__sr' : undefined} style={{ marginBottom: view === 'settings' ? 2 : 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
           <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
@@ -11608,28 +11609,22 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
           </div>
         )}
 
-        {/* Search opens from the magnifier; sort, filters and compact from the sliders. */}
-        {view === 'home' && (searchOpen || search !== '') && (
+        {/* One bar with Sort and Filters inside, opened by the magnifier or the sliders. */}
+        {view === 'home' && (searchOpen || toolsOpen || search !== '') && (
           <div className="st-search-row st-inset" style={{ padding: '8px 16px 4px', display: 'flex', gap: 8, alignItems: 'center' }}>
             <input aria-label="Search shows..." autoFocus={searchOpen}
               value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search shows..."
               style={{ flex: 1, minWidth: 0, background: '#0c0c14', border: '1px solid #1f1f35', borderRadius: 8, color: '#c4c2f0', padding: '7px 11px', fontFamily: "'DM Sans', sans-serif", fontSize: 13, boxSizing: 'border-box' }}
             />
-          </div>
-        )}
-        {view === 'home' && toolsOpen && (
-          <div style={{ display: 'flex', gap: 8, padding: '8px 16px 4px', flexWrap: 'wrap' }}>
             <button type="button" className="st-pill" onClick={() => { setShowSort(s => !s); setShowFilters(false) }} style={{ background: showSort || sortOrder !== defaultSortId ? '#1a1a30' : 'none', border: `1px solid ${showSort || sortOrder !== defaultSortId ? '#a78bfa' : '#1f1f35'}`, borderRadius: 99, padding: '5px 11px', cursor: 'pointer', color: sortOrder !== defaultSortId ? '#a78bfa' : '#6b6a8f', fontSize: 12, fontFamily: "'DM Mono', monospace", fontWeight: sortOrder !== defaultSortId ? 700 : 400, flexShrink: 0 }}>
               Sort{sortOrder !== defaultSortId ? ` ↕` : ''}
             </button>
             <button type="button" className="st-pill" onClick={() => { setShowFilters(f => !f); setShowSort(false) }} style={{ background: showFilters || activeFilterCount > 0 ? '#1a1a30' : 'none', border: `1px solid ${showFilters || activeFilterCount > 0 ? '#a78bfa' : '#1f1f35'}`, borderRadius: 99, padding: '5px 11px', cursor: 'pointer', color: activeFilterCount > 0 ? '#a78bfa' : '#6b6a8f', fontSize: 12, fontFamily: "'DM Mono', monospace", fontWeight: activeFilterCount > 0 ? 700 : 400, flexShrink: 0 }}>
               {activeFilterCount > 0 ? `Filters (${activeFilterCount})` : 'Filters'}
             </button>
-            <button type="button" className="st-pill" aria-pressed={compact} onClick={() => setCompact(c => !c)} style={{ background: compact ? '#1a1a30' : 'none', border: `1px solid ${compact ? '#a78bfa' : '#1f1f35'}`, borderRadius: 99, padding: '5px 11px', cursor: 'pointer', color: compact ? '#a78bfa' : '#6b6a8f', fontSize: 12 }}>Compact view</button>
           </div>
         )}
-
         {view === 'home' && showSort && (
           <ShowControlSheet title="Sort shows" onClose={()=>setShowSort(false)}>
             {sortOrder !== defaultSortId && <button onClick={resetSort} style={{ marginBottom: 10, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer', fontFamily: "'DM Mono', monospace", padding: 0 }}>↩ back to default</button>}

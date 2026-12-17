@@ -383,7 +383,6 @@ div.st-nav-item { cursor: default; }
 .st-near u { display: block; height: 100%; background: var(--accent); }
 .st-near small { font: 9px 'DM Mono', monospace; color: var(--text-muted); text-align: right; }
 .st-trophies__foot { margin-top: auto; padding-bottom: 28px; }
-.st-trophies__all { min-height: 40px; border: 0; background: none; font: 700 16px 'Kalam', cursive; color: var(--accent); cursor: pointer; }
 .st-collage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; }
 .st-collage button { display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
 .st-collage small { font: 400 10px 'DM Sans', sans-serif; margin-top: 2px; }
@@ -453,8 +452,7 @@ div.st-nav-item { cursor: default; }
 .st-check__add input { flex: 1; min-width: 0; height: 32px; padding: 0 14px; border: 1px solid #2e2e50; border-radius: 99px; background: rgba(167, 139, 250, 0.05); color: #c4c2f0; font: 12px 'DM Sans', sans-serif; }
 .st-check__add button { padding: 0 16px; border: 0; border-radius: 99px; background: #a78bfa; color: #0c0c14; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; }
 .st-check__add button:disabled { opacity: 0.5; cursor: default; }
-.st-quiet__plain .st-fold > div:first-child { display: none !important; }
-/* You > Links: Spotify and the concert sources, open on the page. */
+/* Settings > Links: Spotify and the concert sources, open on the page. */
 .st-outline { flex: none; min-height: 28px; padding: 0 12px; border: 1px solid var(--accent); border-radius: 99px; background: none; color: var(--accent); font: 12px 'DM Sans', sans-serif; cursor: pointer; }
 .st-sources__about { margin: 2px 6px 4px; font: 300 12px/1.5 'DM Sans', sans-serif; color: #b4b1dc; }
 .st-sources__row { display: flex; align-items: center; gap: 10px; min-height: 32px; margin: 0 6px; cursor: pointer; }
@@ -536,7 +534,7 @@ div.st-nav-item { cursor: default; }
 
 /* A festival: band, one meta line, years in their colours, a tag line and days that fold open. */
 .st-fest { padding-bottom: 16px; }
-.st-fest__back, .st-fest__links button, .st-fest__more { border: 0; background: none; color: #a78bfa; cursor: pointer; font: 600 12px 'DM Sans', sans-serif; }
+.st-fest__back, .st-fest__links button { border: 0; background: none; color: #a78bfa; cursor: pointer; font: 600 12px 'DM Sans', sans-serif; }
 .st-fest__back { display: block; padding: 0; margin: 4px 0 8px; min-height: 28px; }
 .st-fest__pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .st-fest__pick button { min-height: 32px; padding: 0 12px; border: 1px solid rgba(167, 139, 250, .35); border-radius: 99px; background: none; color: #9491b8; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; }

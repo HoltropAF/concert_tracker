@@ -1,7 +1,6 @@
 import { Fragment } from 'react'
 import { countdownFor } from '../lib/countdown'
 import { barPalette } from '../lib/barPalette'
-import { SEASON_INFO } from '../lib/seasons'
 
 const svgProps = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, focusable: false }
 
@@ -114,7 +113,7 @@ export function StatsBanner({ items, value, onChange }) {
   )
 }
 
-// * The You page's tabs, in the style of myrecipes Settings. Scrolls sideways when text is large.
+// * The Settings tabs, in the style of myrecipes Settings. Scrolls sideways when text is large.
 export function YouTabs({ tabs, value, onChange }) {
   return (
     <div className="st-binder" role="tablist" aria-label="Settings">
@@ -144,5 +143,3 @@ export function StageLine({ concerts, festivals, next, onNext }) {
     </div>
   )
 }
-
-export { SEASON_INFO }

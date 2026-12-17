@@ -7,9 +7,7 @@ import { drawBadgeImage, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { freshBadgeKeys } from '../hooks/useBadges'
 
 const ringOf = b => TIER_COLOURS[b.tier] || (b.earned ? 'var(--accent)' : '#3a3a52')
-const card = { background: '#17172a', border: '1px solid #2a2750', borderRadius: 14, padding: '12px 14px', marginBottom: 12 }
 const muted = { color: '#9491b8', fontSize: 12, lineHeight: 1.45 }
-const h3 = { margin: '0 0 8px', fontFamily: "'Syne', sans-serif", fontSize: 15, color: '#e2e0ff' }
 
 function Medal({ badge, size = 56 }) {
   const hidden = badge.secret && !badge.earned

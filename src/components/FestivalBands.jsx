@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import ModalOverlay from './ModalOverlay.jsx'
-import { BAND_PALETTES, BAND_TEXT, paletteId, FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, setDayPhoto, setCover, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
+import { BAND_TEXT, paletteId, FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, setDayPhoto, setCover, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
 import { drawFestivalCard, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { localDay } from '../lib/showDay'
 
@@ -10,7 +10,6 @@ import { localDay } from '../lib/showDay'
 const MONO = "'DM Mono', monospace"
 const SYNE = "'Syne', sans-serif"
 const card = { background: '#13131f', border: '1px solid #1f1f35', borderRadius: 12, overflow: 'hidden', marginBottom: 10 }
-const label = { fontSize: 10, fontFamily: MONO, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', margin: '0 0 8px' }
 const chip = { fontSize: 11, fontFamily: MONO, color: '#c4c2f0', background: '#0f0f1a', border: '1px solid #1f1f35', borderRadius: 99, padding: '4px 10px', whiteSpace: 'nowrap' }
 const ghost = { minHeight: 44, padding: '0 14px', borderRadius: 8, border: '1px solid var(--accent)', background: '#1a1a30', color: 'var(--accent)', fontFamily: MONO, fontWeight: 700, fontSize: 12, cursor: 'pointer' }
 const input = { width: '100%', boxSizing: 'border-box', minHeight: 40, background: '#0c0c14', border: '1px solid #2a2750', borderRadius: 8, color: '#e2e0ff', padding: '6px 10px', fontFamily: "'DM Sans', sans-serif", fontSize: 14 }

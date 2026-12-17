@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { FUN_TOGGLES, setFunPref, systemPrefersReducedMotion, buzz } from '../lib/funPrefs'
 import { activeSeasons } from '../lib/seasons'
 import { useFunPrefs } from '../hooks/useFunPrefs'

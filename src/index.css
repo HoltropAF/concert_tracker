@@ -493,19 +493,19 @@ div.st-nav-item { cursor: default; }
 .st-thumb__letter { font: 800 28px 'Syne', sans-serif; color: #e2e0ff; }
 .st-thumb--small .st-thumb__letter { font-size: 14px; }
 .st-thumb__line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 10px 'DM Mono', monospace; color: var(--text-muted); }
-.st-year-head { display: flex; justify-content: space-between; align-items: baseline; margin: 16px -12px 6px; font: 700 14px 'Syne', sans-serif; color: #e2e0ff; }
+.st-year-head { display: flex; justify-content: space-between; align-items: baseline; margin: 16px -4px 6px; font: 700 14px 'Syne', sans-serif; color: #e2e0ff; }
 .st-year-head span { font: 400 10px 'DM Mono', monospace; color: var(--text-muted); }
-.st-card { display: flex; width: calc(100% + 32px); height: 104px; margin: 0 -16px 8px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: rgba(167, 139, 250, .11); text-align: left; cursor: pointer; }
+.st-card { display: flex; width: calc(100% + 16px); height: 104px; margin: 0 -8px 8px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: rgba(167, 139, 250, .11); text-align: left; cursor: pointer; }
 .st-card__info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 11px; }
 .st-card__info > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .st-card__info > .st-card__top { display: flex; align-items: center; gap: 6px; }
-.st-card__top b { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 800 14px/1.3 'Syne', sans-serif; color: #e2e0ff; }
+.st-card__top b { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 800 13px/1.3 'Syne', sans-serif; color: #e2e0ff; }
 .st-card__top span { font-size: 10px; }
 .st-card__top em { font: normal 10px 'DM Mono', monospace; color: #a78bfa; }
 .st-card__top em[data-fave] { color: #facc15; }
 .st-card__tour { font: 700 11px 'DM Sans', sans-serif; color: #a78bfa; }
-.st-card__date { margin-top: 2px; font: 11px 'DM Mono', monospace; color: #b4b1dc; }
+.st-card__date { margin-top: 2px; font: 10px 'DM Mono', monospace; color: #b4b1dc; }
 .st-card__who { font: 11px 'DM Sans', sans-serif; color: #9491b8; }
 .st-card__info > .st-card__tags { display: flex; gap: 4px; margin-top: 4px; }
 .st-card__tags i { flex: none; padding: 0 7px; border: 1px solid rgba(167, 139, 250, .45); border-radius: 99px; font: normal 700 10px/1.5 'DM Sans', sans-serif; color: #c4c2f0; }
-.st-compact-wide { margin-left: -16px; margin-right: -16px; }
+.st-compact-wide { margin-left: -8px; margin-right: -8px; }

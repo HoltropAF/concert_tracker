@@ -191,7 +191,7 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
   ].filter(Boolean)
   const label = review.label
   const zero = period === 'all' ? -1 : label.indexOf('0')
-  const record = <Record disabled={review.shows === 0} onClick={() => setOpen(true)} label={`Play ${period === 'all' ? 'your whole story' : `your ${label} in shows`}`} />
+  const record = <Record disabled={review.shows === 0} onClick={() => setOpen(true)} label={`Play your ${label} in shows`} />
   const recent = years.slice(0, 3)
   const chosenOlder = period !== 'all' && !recent.includes(period)
   const pill = (value, text, on = period === value, extra = {}) => <button key={text} type="button" className="st-pill st-year__pill" aria-pressed={on} onClick={() => go(value)} {...extra}>{text}</button>
@@ -201,10 +201,10 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
       <div className="st-year__head">
         {NOTES.map(([left, top, color, delay, shape], i) => <svg key={i} className="st-note" style={{ left, top, color, animationDelay: `-${delay}s` }} width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">{shape}</svg>)}
         <h2 className={zero < 0 ? 'st-year__long' : undefined}>
-          {zero < 0 ? <>{label}{record}</> : <><span>{label.slice(0, zero)}</span><span className="st-year__sr">0</span>{record}<span>{label.slice(zero + 1)}</span></>}
+          {zero < 0 ? label : <><span>{label.slice(0, zero)}</span><span className="st-year__sr">0</span>{record}<span>{label.slice(zero + 1)}</span></>}
         </h2>
       </div>
-      <p className="st-year__hint">{review.shows === 0 ? `No shows logged for ${label} yet` : `tap the record to play your ${period === 'all' ? 'story' : 'year'}`}</p>
+      {period !== 'all' && <p className="st-year__hint">{review.shows === 0 ? `No shows logged for ${label} yet` : 'tap the record to play your year'}</p>}
       <div className="st-year__pills" role="group" aria-label="Year">
         {recent.map(y => pill(y, String(y)))}
         {years.length > 3 && <button type="button" className="st-pill st-year__pill" aria-haspopup="dialog" aria-pressed={chosenOlder} onClick={() => setOlder(true)}>{chosenOlder ? period : 'older'} ▾</button>}

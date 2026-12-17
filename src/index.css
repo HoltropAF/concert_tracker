@@ -579,3 +579,7 @@ div.st-nav-item { cursor: default; }
 .st-fest__bar > span:last-child { width: 22px; flex: none; text-align: right; }
 .st-fest__bar i { display: block; height: 8px; min-width: 6px; border-radius: 99px; background: #a78bfa; }
 .st-fest__bar[aria-current] { color: #e2e0ff; }
+.st-fest__badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+.st-fest__badges span { display: grid; place-items: center; width: 40px; height: 40px; margin: 0 auto 4px; border: 2px solid; border-radius: 99px; font-size: 18px; }
+.st-fest__badges small { display: block; font: 10px/1.25 'DM Sans', sans-serif; color: #b4b1dc; overflow-wrap: anywhere; }
+.st-fest__badges [data-locked] { opacity: .45; }

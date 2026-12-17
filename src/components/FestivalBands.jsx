@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import ModalOverlay from './ModalOverlay.jsx'
 import { BAND_PALETTES, BAND_TEXT, paletteId, FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
-import { drawFestivalCard, shareCanvas } from '../lib/shareImage'
+import { drawFestivalCard, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { localDay } from '../lib/showDay'
 
 // * Shows > Fest: one wristband per festival, and a festival page with its editions,
@@ -124,7 +124,7 @@ function DaysTab({ edition, stats, entry, onSaveAct, onOpen }) {
 }
 
 // * Three numbers for this edition, a bar per year, then a few lines about it.
-function StatsTab({ edition, stats, compare, buddies }) {
+function StatsTab({ edition, stats, compare, buddies, badges }) {
   const max = Math.max(1, ...compare.map(c => c.acts))
   const best = stats.bestDay ? stats.perDay.find(d => d.day === stats.bestDay) : null
   const friend = [...buddies].sort((a, b) => b.editions - a.editions)[0]
@@ -133,6 +133,9 @@ function StatsTab({ edition, stats, compare, buddies }) {
     best && ['best day', `${stats.days > 1 ? fmtDate(dayDate(edition, best.day), { weekday: 'long' }) + ' ' : ''}★${best.avg}`],
     friend && ['most with', `${friend.name} · ${friend.editions}×`],
   ].filter(Boolean)
+  // * One row of festival badges, the ones you have first.
+  const fest = badges?.list ? badges.list.filter(b => b.group === 'festivals') : []
+  const row = [...fest.filter(b => b.earned), ...fest.filter(b => !b.earned)].slice(0, 4)
   return (
     <div className="st-fest__stats">
       <div className="st-fest__nums">
@@ -149,6 +152,17 @@ function StatsTab({ edition, stats, compare, buddies }) {
       {lines.length > 0 && <>
         <h3>Also</h3>
         <dl className="st-fest__facts">{lines.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      </>}
+      {row.length > 0 && <>
+        <h3>Badges · {fest.filter(b => b.earned).length} of {fest.length}</h3>
+        <div className="st-fest__badges">
+          {row.map(b => (
+            <div key={b.id} data-locked={!b.earned || undefined}>
+              <span aria-hidden="true" data-keep-colour="" style={{ borderColor: b.earned ? (TIER_COLOURS[b.tier] || 'var(--accent)') : '#8b86b5' }}>{b.icon}</span>
+              <small>{b.name}</small>
+            </div>
+          ))}
+        </div>
       </>}
     </div>
   )
@@ -191,7 +205,7 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onNotify }) {
   )
 }
 
-export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, useBack = () => {}, onDetail = () => {}, renderPhoto = () => null }) {
+export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, badges = null, useBack = () => {}, onDetail = () => {}, renderPhoto = () => null }) {
   const today = localDay()
   const groups = useMemo(() => festivalGroups(concerts, { today }), [concerts, today])
   const [openKey, setOpenKey] = useState(null)
@@ -289,7 +303,7 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
           <DaysTab key={edition.id} edition={edition} stats={stats} entry={entry} onOpen={onOpen} onSaveAct={(k, patch) => save(setActDetail(extras, edition.id, k, patch))} />
           <div className="st-fest__links"><button type="button" onClick={() => onOpen(edition)}>Edit line-up ›</button></div>
         </>}
-        {tab === 'stats' && <StatsTab edition={edition} stats={stats} compare={compare} buddies={buddies} />}
+        {tab === 'stats' && <StatsTab edition={edition} stats={stats} compare={compare} buddies={buddies} badges={badges} />}
         {tab === 'memories' && <MemoriesTab edition={edition} stats={stats} entry={entry} colour={colour} onNotify={onNotify}
           onMemory={(day, text) => save(setMemory(extras, edition.id, day, text))} />}
       </div>

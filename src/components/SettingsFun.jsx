@@ -54,7 +54,7 @@ export function SettingsSearch({ onPick }) {
   return (
     <div role="search" style={{ margin: '0 0 12px' }}>
       <input type="search" aria-label="Search settings" placeholder="Search settings…" value={query} onChange={e => setQuery(e.target.value)}
-        style={{ width: '100%', boxSizing: 'border-box', minHeight: 44, background: 'rgba(167,139,250,0.05)', border: '1px solid #2e2e50', borderRadius: 10, color: '#c4c2f0', padding: '8px 12px', fontSize: 16, fontFamily: "'DM Sans', sans-serif" }} />
+        style={{ width: '100%', boxSizing: 'border-box', minHeight: 32, height: 32, background: 'rgba(167,139,250,0.05)', border: '1px solid #2e2e50', borderRadius: 99, color: '#c4c2f0', padding: '0 14px', fontSize: 12, fontFamily: "'DM Sans', sans-serif" }} />
       {query.trim() !== '' && (
         <div role="status" aria-live="polite" style={{ marginTop: 6 }}>
           {results.length === 0

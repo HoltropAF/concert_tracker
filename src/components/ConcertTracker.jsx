@@ -3,6 +3,7 @@ import {apiFetch} from '../lib/api'
 import {pressable} from '../lib/pressable'
 import ShowSchedule from './ShowSchedule'
 import PostShowLog from './PostShowLog'
+import { attendedShows } from '../lib/milestones'
 import {canLogPostShow, recentShowsToLog} from '../lib/postShowLog'
 import HomeBoard from './HomeBoard'
 import { plotColumns, unfinishedShows } from '../lib/homeBoard'
@@ -9652,6 +9653,13 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </div>
       )}
 
+      <SettingsSearch onPick={({ page, section }) => {
+        if (page === 'review') { onOpenReview(); return; }
+        if (page === 'badges') { onOpenBadges(); return; }
+        setOpenSection(section || null);
+        setActiveSettingsPage(page);
+      }} />
+
       <>
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 4, padding: "0 2px" }}>
         <span onClick={onVersionTap} style={{ fontSize: 10, color: unseenReleases.length > 0 ? "var(--accent)" : "#4a4870", fontFamily: "'DM Mono', monospace", flex: 1 }}>
@@ -10598,14 +10606,15 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           </div>
         )}
 
-        <SettingsSearch onPick={({ page, section }) => {
-          if (page === 'review') { onOpenReview(); return; }
-          if (page === 'badges') { onOpenBadges(); return; }
-          setOpenSection(section || null);
-          setActiveSettingsPage(page);
-        }} />
+        {(() => {
+          const been = attendedShows(concerts, localDay())
+          const since = been.map(c => c.date.slice(0, 4)).sort()[0]
+          const tickets = [[been.length, been.length === 1 ? 'show' : 'shows'], [badges?.level?.level ?? 1, 'level'], [since ? '’' + since.slice(2) : '–', 'since']]
+          return <div className="st-mine">{tickets.map(([v, w]) => <div key={w}><b>{v}</b><small>{w}</small></div>)}</div>
+        })()}
 
         <section className="st-links">
+          <div className="st-links__gap" aria-hidden="true" />
           <h2>Quick links</h2>
           <a href="https://github.com/HoltropAF/concert_tracker/issues/new" target="_blank" rel="noopener noreferrer">Report a bug or suggest a feature <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/HoltropAF/concert_tracker" target="_blank" rel="noopener noreferrer">View the repository <span aria-hidden="true">↗</span></a>
@@ -10662,7 +10671,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
             <div className="st-credits" style={{ textAlign: "center", fontSize: 9.5, color: "#a19fbe", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
               <TicketFriend />
               <div>Built by</div>
-              <div style={{ color: "#e2e0ff", fontFamily: "Georgia, serif", fontSize: "1.45rem", lineHeight: 1.15, margin: "4px 0 8px" }}>AnnuhFloor</div>
+              <div style={{ color: "#e2e0ff", fontFamily: "Georgia, serif", fontSize: "1.15rem", lineHeight: 1.15, margin: "2px 0 1px" }}>AnnuhFloor</div>
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 5px" }}>
                 {socialLinks.map(({ href, label }, i) => (
                   <span key={label}>
@@ -10671,7 +10680,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                   </span>
                 ))}
               </div>
-              <p style={{ margin: "9px 0 0", font: "0.83rem/1.6 Georgia, serif" }}>
+              <p style={{ margin: "8px 0 0", font: "0.65rem/1.5 Georgia, serif" }}>
                 Thanks for keeping the good nights.<br />
                 <a href="https://buymeacoffee.com/annuhfloor" target="_blank" rel="noopener noreferrer" style={{ color: "#b8a1fa", textDecoration: "none" }}>Buy me a coffee</a>
               </p>

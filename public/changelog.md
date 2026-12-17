@@ -9,6 +9,7 @@
 - Festival wristbands moved: tap Fest on Shows to see them. Stats has a purple banner to switch between Year and Badges.
 - Badges has a new front page: your level on a record with your pinned badges beside it, what is nearly yours, and a collage of the ones you are working on. All badges are one tap away.
 - Tap a record and notes fly out of it.
+- You: tickets with your shows, level and first year; a smaller settings search at the top; calmer credits.
 - The Year page is new: a spinning record in the year plays your year in review, swipe to change year, and see genres, venue sizes, costs and your highlights.
 - "older" opens a little pop-up with your earlier years.
 

@@ -66,7 +66,7 @@ function Detail({ badge, pinned, canPin, onPin, onShare, onClose }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <Medal badge={badge} size={72} />
           <div style={{ minWidth: 0 }}>
-            <h2 data-initial-focus="" tabIndex={-1} style={{ margin: 0, fontFamily: "'Syne', sans-serif", fontSize: 20, color: '#e2e0ff', overflowWrap: 'anywhere' }}>{hidden ? 'Secret badge' : badge.name}</h2>
+            <h2 data-initial-focus="" tabIndex={-1} style={{ outline: 'none', margin: 0, fontFamily: "'Syne', sans-serif", fontSize: 20, color: '#e2e0ff', overflowWrap: 'anywhere' }}>{hidden ? 'Secret badge' : badge.name}</h2>
             <div style={{ ...muted, fontFamily: "'DM Mono', monospace" }}>{badge.rarityLabel} · {BADGE_GROUPS.find(g => g.id === badge.group)?.label}</div>
           </div>
         </div>
@@ -84,7 +84,7 @@ function Detail({ badge, pinned, canPin, onPin, onShare, onClose }) {
         {badge.earned && <div style={{ ...muted, marginBottom: 12 }}>{badge.xp} XP earned from this badge.</div>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {badge.earned && <button type="button" onClick={onShare} style={{ flex: '1 1 140px', minHeight: 44, borderRadius: 10, border: 0, background: 'var(--accent)', color: '#0c0c14', fontWeight: 700, cursor: 'pointer' }}>Share badge</button>}
-          {badge.earned && <button type="button" onClick={onPin} disabled={!pinned && !canPin} style={{ flex: '1 1 140px', minHeight: 44, borderRadius: 10, border: '1px solid #2e2e50', background: 'none', color: '#c4c2f0', cursor: pinned || canPin ? 'pointer' : 'default', opacity: pinned || canPin ? 1 : 0.5 }}>{pinned ? 'Unpin from showcase' : canPin ? 'Pin to showcase' : 'Showcase is full'}</button>}
+          {badge.earned && <button type="button" onClick={onPin} disabled={!pinned && !canPin} style={{ flex: '1 1 140px', minHeight: 44, borderRadius: 10, border: '1px solid #2e2e50', background: 'none', color: '#c4c2f0', cursor: pinned || canPin ? 'pointer' : 'default', opacity: pinned || canPin ? 1 : 0.5 }}>{pinned ? 'Unpin' : canPin ? 'Pin it' : '3 pins already'}</button>}
           <button type="button" onClick={onClose} style={{ flex: '1 1 100px', minHeight: 44, borderRadius: 10, border: '1px solid #2e2e50', background: 'none', color: '#9491b8', cursor: 'pointer' }}>Close</button>
         </div>
       </div>

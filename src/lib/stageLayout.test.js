@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BUILT_IN, validateLayout, parseLayoutCode, readLayouts, layoutById, spotOf, spotText, suggestLayout, stagePalette, drawList, placePin } from './stageLayout.js'
+import { BUILT_IN, validateLayout, parseLayoutCode, readLayouts, layoutById, spotOf, spotText, suggestLayout, stagePalette, drawList, placePin, layoutAllowed, layoutChoices, layoutIdFor, layoutOf, defaultLayout } from './stageLayout.js'
 import { DEFAULT_SETTINGS } from './data.js'
 import { validateBackup } from './completeBackup.js'
 
@@ -77,4 +77,22 @@ test('placing the pin keeps its whole head inside the drawing', () => {
   assert.deepEqual(placePin(482, 280), { x: 482, y: 280 })
   assert.deepEqual(placePin(-50, 0), { x: 24, y: 64 })
   assert.deepEqual(placePin(2000, 2000), { x: 886, y: 712 })
+})
+
+test('the BTS drawing is only for BTS, the Ziggo Dome ones only for that hall', () => {
+  const bts = { artist: 'BTS', venue: 'Stade de France' }, other = { artist: 'Muse', venue: 'Stade de France' }, ziggo = { artist: 'Muse', venue: 'Ziggo Dome' }
+  assert.equal(layoutAllowed('centre', bts), true); assert.equal(layoutAllowed('centre', other), false)
+  assert.equal(layoutAllowed('ziggo-end', ziggo), true); assert.equal(layoutAllowed('ziggo-end', other), false)
+  assert.equal(defaultLayout(ziggo), 'ziggo-end'); assert.equal(defaultLayout(bts), 'end')
+  assert.equal(layoutIdFor(other, 'centre'), 'end')
+  assert.equal(layoutOf({ ...other, spot: { layout: 'centre', x: 1, y: 2 } }).name, 'End stage')
+  assert.equal(suggestLayout([{ id: 'a', ...bts, date: '2025-01-01', spot: { layout: 'centre', x: 1, y: 1 } }], { id: 'n', ...other }), 'end')
+  const groups = layoutChoices(ziggo, [])
+  assert.equal(groups[0].label, 'For Ziggo Dome')
+  assert.ok(!groups.flatMap(g => g.items).some(i => i.id === 'centre'))
+  assert.equal(layoutChoices(bts, [])[0].label, 'For BTS')
+})
+
+test('every built-in drawing stays inside the picture and is valid', () => {
+  for (const [id, layout] of Object.entries(BUILT_IN)) assert.doesNotThrow(() => validateLayout(JSON.parse(JSON.stringify(layout))), id)
 })

@@ -3,7 +3,7 @@ import Dialog from './Dialog'
 import { planSheet, sheetItems } from '../lib/setlistSheet'
 import { starOf } from '../lib/songOfNight'
 import { drawSetlistSheet, drawSpotImage, sheetMeasure, shareCanvases } from '../lib/shareImage'
-import { layoutById, spotOf, spotText } from '../lib/stageLayout'
+import { layoutOf, spotOf, spotText } from '../lib/stageLayout'
 import { paletteFor } from './StageMap'
 
 // * Share > Setlist sheet: a preview of the night as the taped setlist on stage, then share or save it.
@@ -20,7 +20,7 @@ export default function SetlistSheet({ concert, performers, meta, settings = {},
     const plan = planSheet(sheetItems(performers, { criedSong: concert.criedSong, star: starOf(concert) }), sheetMeasure())
     const pages = plan.pages.map((_, i) => drawSetlistSheet(plan, i, meta))
     const mine = spotOf(concert)
-    if (withSpot && mine) pages.push(drawSpotImage(layoutById(mine.layout, settings.stageLayouts), paletteFor(settings), mine, { artist: meta.artist, where: meta.where, spot: spotText(mine) }))
+    if (withSpot && mine) pages.push(drawSpotImage(layoutOf(concert, settings.stageLayouts), paletteFor(settings), mine, { artist: meta.artist, where: meta.where, spot: spotText(mine) }))
     return pages
   }, [ready, performers, concert, meta, withSpot, settings])
   const urls = useMemo(() => canvases.map(c => c.toDataURL('image/png')), [canvases])

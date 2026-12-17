@@ -88,7 +88,7 @@ import { barPalette } from '../lib/barPalette'
 import { activeSeasonIds } from '../lib/seasonState'
 import CountdownChip from './Countdown'
 import { useSeasonal } from '../hooks/useSeasonal'
-import { EasterEgg, BirthdayField } from './SeasonalExtras'
+import { EasterEgg, BirthdayCard, CompassFriend } from './SeasonalExtras'
 import { clearSeen } from '../lib/seasonalTriggers'
 import SeasonsSheet from './SeasonsSheet'
 import MoodGlow from './MoodGlow'
@@ -146,7 +146,7 @@ const ONBOARDING_STEPS = [
   { icon: '🎤', title: 'Artist pages, your way', body: 'Customize what shows on each artist\u2019s page — stats, photo gallery style, and important dates like birthdays and anniversaries.' },
   { icon: '🎵', title: 'Songs heard live', body: 'Every song from every setlist collects under Library > Songs automatically, sortable by how often you\u2019ve heard it.' },
   { icon: '👉', title: 'Small gestures, big shortcuts', body: 'Swipe or long-press a wishlist show to quickly remove it — no need to open it first.' },
-  { icon: '🧭', title: 'Find your way', body: 'The compass in the middle is Home, with all your music at a glance. Tap + at the top to add a show. Library holds artists, songs, venues and friends, Stats your year, festivals and badges, and You your settings and data.' },
+  { icon: '🧭', title: 'Find your way', body: 'The compass in the middle is Home, with all your music at a glance. Tap the round + on Shows to add a show. Library holds artists, songs, venues and friends, Stats your year, festivals and badges, and You your settings and data.' },
 ];
 
 // * Controlled — ConcertTracker owns `step` so the tour survives a re-render, and
@@ -389,7 +389,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.66'
+const APP_VERSION = '1.1.67'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -2208,7 +2208,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
       companions.length === 0 && { label: "With", value: concert.solo ? "Solo" : "Not recorded", nav: null },
     ].filter(Boolean);
     return (
-      <div onScroll={e => setHeaderElevated(e.currentTarget.scrollTop > 4)} style={{ position: "fixed", inset: 0, background: "#0c0c14", overflowY: "auto", zIndex: 100 }}>
+      <div onScroll={e => setHeaderElevated(e.currentTarget.scrollTop > 4)} style={{ height: "100%", background: "#0c0c14", overflowY: "auto" }}>
         {/* Header */}
         {/* ! This panel is position:fixed inset:0, and the app runs standalone with a
             ! translucent status bar — without the safe-area inset the Share/Edit
@@ -6020,8 +6020,8 @@ function ArtistsView({ concerts, onOpen, onNavigate = () => {}, settings = {}, o
           />
         ) : (
           <div style={{ height: 190, position: "relative", background: bannerPhotoPath ? undefined : "linear-gradient(160deg, #3a2a5c, #7a4a9e)", overflow: "hidden" }}>
-            {bannerPhotoPath && <PhotoImg path={bannerPhotoPath} pos={bannerPos} style={{ width: "100%", height: 230, position: "absolute", top: -20, left: 0, transform: `translateY(${Math.min(bannerScrollY * 0.35, 40)}px)`, willChange: "transform" }} />}
-            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.8) 100%)" }} />
+            {bannerPhotoPath && <PhotoImg path={bannerPhotoPath} pos={bannerPos} style={{ width: "100%", height: "100%", position: "absolute", top: 0, left: 0, transform: `translateY(${Math.min(bannerScrollY * 0.35, 40)}px)`, willChange: "transform" }} />}
+            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0) 40%, rgba(0,0,0,0.75) 100%)" }} />
             {/* ! The app shell's header is hidden while a detail view is open, so these
                 ! controls are the topmost thing on screen — they need the safe-area
                 ! inset the shell header (36px top padding) would otherwise provide,
@@ -10916,7 +10916,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               </div>
             );
           })()}
-          <BirthdayField value={local.birthday} onChange={v => lUpdate('birthday', v)} />
+          <BirthdayCard value={local.birthday} onSave={v => { setLocal(prev => ({ ...prev, birthday: v })); onUpdate('birthday', v) }} />
         </SettingsSection>
 
         {/* Profile edit bottom sheet */}
@@ -10987,6 +10987,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
             {/* Social links — quiet footer credit instead of its own card */}
             <div style={{ textAlign: "center", padding: "10px 0 4px", fontSize: 9.5, color: "#a19fbe", fontFamily: "'DM Mono', monospace", lineHeight: 1.5 }}>
+              <CompassFriend />
               <div>Built by</div>
               <div style={{ color: "#e2e0ff", fontFamily: "Georgia, serif", fontSize: "1.45rem", lineHeight: 1.15, margin: "4px 0 8px" }}>AnnuhFloor</div>
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 5px" }}>
@@ -11136,7 +11137,7 @@ function ShowPreparationChecklist({concert,settings}) {
   return <details style={{marginTop:8,color:'#c4c2f0',fontSize:13}}><summary style={{padding:'10px 0',cursor:'pointer'}}>Ready to go?</summary>{items.map(label=><label key={label} style={{display:'flex',alignItems:'center',gap:10,minHeight:44,color:'#9491b8'}}><input type="checkbox" checked={!!checked[label]} onChange={e=>setChecked(old=>({...old,[label]:e.target.checked}))} style={{accentColor:'#a78bfa'}} />{label}</label>)}</details>
 }
 
-function DayNotifications({ todayShows, memories, birthdays, settings, ticketAccount, now, showToday, setShowToday, onOpen, onArtist }) {
+function DayNotifications({ raised = false, todayShows, memories, birthdays, settings, ticketAccount, now, showToday, setShowToday, onOpen, onArtist }) {
   const [panel, setPanel] = useState(null);
   const count = Number(todayShows.length > 0) + Number(memories.length > 0) + Number(birthdays.length > 0);
   useBackButton(() => setPanel(null), count > 0 && panel !== null);
@@ -11151,7 +11152,7 @@ function DayNotifications({ todayShows, memories, birthdays, settings, ticketAcc
   };
   return <>
     <button type="button" aria-label={count > 1 ? 'Today’s notifications' : todayShows.length ? "Today's shows" : birthdays.length ? 'Birthdays today' : 'On this day'}
-      onClick={choose} style={{position:'fixed',bottom:'calc(84px + env(safe-area-inset-bottom,0px))',right:'max(16px, calc((100vw - 480px) / 2 + 16px))',zIndex:80,border:'1px solid #bba4ed',borderRadius:99,background:'#a78bfa',color:'#0c0c14',minHeight:52,padding:'0 16px',boxShadow:'0 4px 18px #0005',fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:8}}>
+      onClick={choose} style={{position:'fixed',bottom:`calc(${raised ? 158 : 84}px + env(safe-area-inset-bottom,0px))`,right:'max(16px, calc((100vw - 480px) / 2 + 16px))',zIndex:80,border:'1px solid #bba4ed',borderRadius:99,background:'#a78bfa',color:'#0c0c14',minHeight:52,padding:'0 16px',boxShadow:'0 4px 18px #0005',fontWeight:700,cursor:'pointer',display:'flex',alignItems:'center',gap:8}}>
       {count > 1 ? <><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg><span style={{borderRadius:99,background:'#0c0c14',color:'#e2e0ff',fontSize:11,minWidth:20,padding:'2px 4px'}}>{count}</span></>
         : todayShows.length ? '♫ Today' : birthdays.length ? '🎂 Birthdays' : '✧ On this day'}
     </button>
@@ -11815,8 +11816,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
   if (displaySelected) return (
     <div data-theme-shell="" style={appShell}>
-      <div id="content-scroll" style={{ flex: 1, overflowY: 'auto' }}>
-        <div className={selectedExiting ? "slide-out-detail" : "slide-in-detail"} key={displaySelected.id}>
+      <div id="content-scroll" style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+        <div style={{ height: '100%' }} className={selectedExiting ? "slide-out-detail" : "slide-in-detail"} key={displaySelected.id}>
         <ConcertDetail concert={displaySelected} concerts={concerts} onClose={() => setSelected(null)} onSave={handleSave} settings={settings} onUpdateSetting={onUpdateSetting} onUpdateSettings={onUpdateSettings} friends={allFriends} onDelete={deleteWithUndo} onNotify={notify} photosEnabled={!!userEmail} ticketAccount={ticketAccount} performerScope={performerScope} onOpenOther={c => setSelected(c)} onNavigate={({ view: v, artist: a, venue: ve, friendNames }) => { if (v === 'venues' && ve) setVenueReturnConcert(selected); if (v === 'artists' && a) setArtistReturnConcert(selected); setSelected(null); if (v === 'friends') { setPendingFriendSelect(friendNames?.length === 1 ? {name:friendNames[0]} : {names:friendNames||[]}); setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'venues' && ve) setPendingVenueSelect(ve); if (v === 'artists' && a) setPendingArtistSelect(a); } }} allArtists={[...new Set([
           ...concerts.map(c => c.artist),
           ...concerts.flatMap(c => (c.support || []).map(s => getSupportName(s))),
@@ -11833,7 +11834,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   return (
     <div data-theme-shell="" style={appShell}>
 
-      {dayControls}
+      {view === 'home' ? <DayNotifications {...dayControls.props} raised /> : dayControls}
+      {view === 'home' && (
+        <button type="button" onClick={() => setAddFlowStep('type')} aria-label="Add a show" title="Add a show" style={{ position: 'fixed', bottom: 'calc(92px + env(safe-area-inset-bottom, 0px))', right: 'max(16px, calc((100vw - 480px) / 2 + 16px))', zIndex: 80, width: 56, height: 56, borderRadius: '50%', border: 0, background: 'var(--accent)', color: '#0c0c14', fontSize: 34, lineHeight: 1, padding: '0 0 4px', cursor: 'pointer', boxShadow: '0 4px 14px rgba(0,0,0,0.35)' }}>+</button>
+      )}
       {seasonsOpen && <SeasonsSheet onClose={() => setSeasonsOpen(false)} birthday={settings.birthday} />}
 
       {/* Header */}
@@ -11841,9 +11845,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       <div style={{ flexShrink: 0, padding: '36px 16px 0', background: '#0c0c14', borderBottom: '1px solid #0d1a14' }}>
         <div style={{ marginBottom: 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
           <h1 data-fun-logo="" style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
-          {(view === 'home' || isOverview) && (
-            <button type="button" onClick={() => setAddFlowStep('type')} aria-label="Add a show" title="Add a show" style={{ gridColumn: 3, gridRow: 1, width: 44, height: 44, borderRadius: '50%', border: 0, background: 'var(--accent)', color: '#0c0c14', fontSize: 28, lineHeight: 1, padding: '0 0 3px', cursor: 'pointer', justifySelf: 'end' }}>+</button>
-          )}
           {isSummaryHeader && (
             <div style={{ gridColumn: '1 / -1', fontSize: '0.6875rem', color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>
             {allPast.filter(c => c.type !== 'festival').length} concerts · {allPast.filter(c => c.type === 'festival').length} festivals · {combinedShows.filter(c => !isWish(c) && !isPastDate(c.date)).length} upcoming
@@ -11975,11 +11976,12 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
           </ShowControlSheet>
         )}
 
-            {/* * The scroll container already insets everything by 16px, but the header,
+            {/* * The list ends with room for the floating + button.
+                * The scroll container already insets everything by 16px, but the header,
                 * type pills and search row each add another 16 on top of that. Anything
                 * below has to match or the cards hang 16px wider than the search box
                 * they sit under — which is exactly how Artists is laid out. */}
-            <div style={{ padding: '0 16px' }}>
+            <div style={{ padding: '0 16px 96px', flexShrink: 0 }}>
             {concerts.length > 0 && combinedShows.length === 0 && (
               <EmptyState icon="🔍" title="No matches" detail="Nothing fits the current search and filters." actionLabel="Clear filters" onAction={() => { setSearch(''); setFilterYears([]); setFilterType('all'); resetFilters(); resetSort(); }} />
             )}

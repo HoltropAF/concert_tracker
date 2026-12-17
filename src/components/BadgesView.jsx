@@ -93,7 +93,7 @@ function Detail({ badge, pinned, canPin, onPin, onShare, onClose }) {
 
 // * The full Badges page: level, showcase, what is closest to unlocking, then every badge
 // * by category with search and filters. Locked secret badges only ever show "???".
-export default function BadgesView({ badges, embedded = false, showcase = [], onPin = () => {}, onNotify = () => {}, useBack = () => {} }) {
+export default function BadgesView({ badges, embedded = false, showcase = [], onPin = () => {}, onNotify = () => {}, useBack = () => {}, onFull = () => {} }) {
   const heading = useRef(null)
   const [fresh] = useState(() => new Set(freshBadgeKeys))
   const [query, setQuery] = useState('')
@@ -104,6 +104,8 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
   const [picking, setPicking] = useState(false)
   const [burst, setBurst] = useState(0)
   useBack(() => setAll(false), all)
+  // The banner above the page changes while every badge is showing.
+  useEffect(() => { onFull(all); return () => onFull(false) }, [all]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { freshBadgeKeys.clear(); if (!embedded) heading.current?.focus({ preventScroll: true }) }, [embedded])
   const justUnlocked = badge => [...fresh].some(k => k.startsWith(`${badge.id}:`))
   const pinned = useMemo(() => cleanShowcase(showcase, badges.list), [showcase, badges.list])
@@ -121,7 +123,7 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
   const round = 2 * Math.PI * 88
   const pins = pinned.map(byId).filter(Boolean)
   const working = badges.list.filter(x => x.next != null && !(x.secret && !x.earned) && !close.some(y => y.id === x.id))
-    .sort((x, y) => (y.value / y.next) - (x.value / x.next) || x.name.localeCompare(y.name)).slice(0, 6)
+    .sort((x, y) => (y.value / y.next) - (x.value / x.next) || x.name.localeCompare(y.name)).slice(0, 7)
   const earned = badges.list.filter(x => x.earned)
   const detail = sheet && (() => { const x = byId(sheet.id) || sheet; return <Detail badge={x} pinned={pinned.includes(x.id)} canPin={pinned.length < 3} onPin={() => togglePin(x)} onShare={() => share(x)} onClose={() => setSheet(null)} /> })()
 
@@ -170,14 +172,17 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
       )}
 
       <div className="st-trophies__foot">
-        <button type="button" className="st-trophies__all" onClick={() => setAll(true)}>all {badges.total} badges ›</button>
         <div className="st-collage">
           {working.map(x => (
             <button key={x.id} type="button" onClick={() => setSheet(x)} aria-label={`${x.name}: ${x.value} of ${x.next}`}>
-              <Sticker badge={x} size={58} progress={x.value / x.next} />
+              <Sticker badge={x} size={46} progress={x.value / x.next} />
               <small>{x.name}</small>
             </button>
           ))}
+          <button type="button" className="st-collage__more" onClick={() => setAll(true)}>
+            <span aria-hidden="true">›</span>
+            <small>all {badges.total} badges</small>
+          </button>
         </div>
       </div>
 
@@ -201,8 +206,10 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
   )
 
   return (
-    <div style={{ padding: '4px 0 40px' }}>
-      <button type="button" onClick={() => setAll(false)} style={{ minHeight: 44, background: 'none', border: 0, padding: '0 8px 0 0', color: 'var(--accent)', fontSize: 13, cursor: 'pointer' }}>‹ Back</button>
+    <div style={{ padding: '0 0 40px' }} data-no-swipe="">
+      <div className="st-banner st-banner--back">
+        <button type="button" onClick={() => setAll(false)}>‹ Back to overview</button>
+      </div>
 
       <div role="search" style={{ marginBottom: 8 }}>
         <input type="search" aria-label="Search badges" placeholder="Search badges…" value={query} onChange={e => setQuery(e.target.value)} style={{ width: '100%', boxSizing: 'border-box', minHeight: 44, background: '#13131f', border: '1px solid #2e2e50', borderRadius: 10, color: '#c4c2f0', padding: '8px 12px', fontSize: 16 }} />

@@ -91,7 +91,6 @@ import Mascot from './Mascot'
 import { swipeBlocked, swipeDirection, stepIn } from '../lib/swipe'
 import { pickPastShow } from '../lib/surprise'
 import { barPalette } from '../lib/barPalette'
-import CountdownChip from './Countdown'
 import { useSeasonal } from '../hooks/useSeasonal'
 import { EasterEgg, BirthdayCard, TicketFriend } from './SeasonalExtras'
 import { clearSeen } from '../lib/seasonalTriggers'
@@ -1192,13 +1191,13 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
 // * should require opening it, not a stray gesture.
 // * `compact` is forced on for any not-yet-happened show: there is no photo,
 // * rating or setlist to show yet, so the full card would be mostly empty.
-function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showVenue = true, showGenreTags = true, onDelete = null, thumb = false }) {
+function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showVenue = true, onDelete = null }) {
   const saleTime = concert.ticketSaleAt ? new Date(concert.ticketSaleAt).getTime() : NaN;
   const saleStarted = saleTime <= Date.now();
   const past = isPast(concert.date) && !concert.wishlist;
-  const effectiveCompact = compact || (!past && (thumb || !concert.photo));
   const isFestival = concert.type === "festival";
   const online = isOnline(concert);
+  // * The tint behind a card says what it is: online, festival, concert, want to go or upcoming.
   const accentColor = online ? ONLINE_COLOR : isFestival ? "#f472b6" : past ? "#a78bfa" : concert.wishlist ? "#34d399" : "#818cf8";
   const [swipeX, setSwipeX] = useState(0);
   const swipeStart = useRef(null);
@@ -1238,166 +1237,68 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
     swipeStart.current = null;
   };
 
-  // * Shows: past cards carry a square picture, or the artist's first letter without one.
-  const side = thumb && showPhoto;
-  const picture = side && (concert.photo
+  // * A square picture, or the artist's first letter without one.
+  const picture = showPhoto && (concert.photo
     ? <PhotoImg eager path={concert.photo} pos={concert.photoPos} variant="list" style={{ position: 'absolute', inset: 0 }} />
     : <span aria-hidden="true" className="st-thumb__letter">{(concert.artist || '?').trim().charAt(0).toUpperCase()}</span>);
-  const sideStyle = { display: 'flex', alignItems: 'stretch', padding: 0, overflow: 'hidden', border: 0, borderLeft: 0, background: onDelete ? `linear-gradient(${accentColor}24, ${accentColor}24), #15131f` : `${accentColor}24` };
+  const where = showVenue ? (online ? formatOnlineLocation(concert) : [concert.venue, concert.room].filter(Boolean).join(' · ')) : '';
+  const date = concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date) : '';
+  const cried = (concert.tags || []).includes('Cried') && <span title="Cried here">💧</span>;
 
-  if (effectiveCompact) {
-    const card = (
-      <button onClick={() => swipeX === 0 && onOpen(concert)} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} style={{
-        width: "100%", textAlign: "left", background: past ? "#17172a" : concert.wishlist ? "#0d1f16" : "#0f1638",
-        border: `1px solid ${past ? "#1f1f35" : concert.wishlist ? "#1e3a2a" : "#33397a"}`,
-        borderLeft: `3px solid ${accentColor}`,
-        borderRadius: 8, padding: "7px 12px", cursor: "pointer",
-        display: "flex", alignItems: "center", gap: 10,
-        transform: `translateX(${swipeX}px)`, transition: swipeStart.current ? "none" : "transform 0.25s ease",
-        position: "relative",
-        ...(side ? { ...sideStyle, alignItems: 'center', height: 40 } : null),
-      }}>
-        {side && <span className="st-thumb st-thumb--small">{picture}</span>}
-        <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 13, fontWeight: 700, color: "#e2e0ff", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {concert.artist}
-          <WishlistUpdateBadge concert={concert} />
-          {side && <small className="st-thumb__line">{[concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date).replace(past ? / \d{4}$/ : /$^/, '') : null, showVenue ? (online ? formatOnlineLocation(concert) : concert.venue) : null].filter(Boolean).join(' · ')}</small>}
-        </span>
-        {!side && <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
-          {concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date) : ''}
-        </span>}
-        {concert.rating ? (
-          <span style={{ display: "flex", alignItems: "center", gap: 3, flexShrink: 0, marginRight: side ? 10 : 0 }}>
-            {(concert.tags || []).includes('Cried') && <span title="Cried here" style={{ fontSize: 10 }}>💧</span>}
-            <span style={{ color: concert.favorite ? "#facc15" : "#a78bfa", fontSize: 11 }}>{side ? '★' + concert.rating : "★".repeat(Math.min(concert.rating, 10))}</span>
-          </span>
-        ) : concert.wishlist ? (
-          <span style={{ fontSize: 10, color: "#34d399", fontFamily: "'DM Mono', monospace", flexShrink: 0, marginRight: side ? 8 : 0 }}>optional</span>
-        ) : !past ? (
-          <span style={{ fontSize: 10, color: "#818cf8", fontFamily: "'DM Mono', monospace", flexShrink: 0, marginRight: side ? 10 : 0 }}>{side && countdownFor(concert).days > 1 ? `in ${countdownFor(concert).days} days` : side ? countdownFor(concert).kind : 'upcoming'}</span>
-        ) : null}
-        {concert.wishlist && Number.isFinite(saleTime) && (
-          <span title={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} aria-label={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} style={{ fontSize: 11, flexShrink: 0, marginRight: side ? 10 : 0 }}>
-            {saleStarted ? '🎫' : '🔔'}
-          </span>
-        )}
-      </button>
-    );
-    if (!onDelete) return <div className={side ? "st-compact-wide" : undefined} style={{ marginBottom: 4 }}>{card}</div>;
-    return (
-      <div ref={rowRef} className={removing ? "row-leave" : undefined} style={{ position: "relative", marginBottom: 4, borderRadius: 8, overflow: "hidden" }}>
-        <div style={{ position: "absolute", inset: 0, background: "#7f1d3a", display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 14 }}>
-          <button onClick={() => { haptic(20); removeRow(); }} style={{ background: "none", border: "none", color: "#fff", fontSize: 11, minHeight: 44, padding: "0 6px", fontFamily: "'DM Mono', monospace", fontWeight: 700, cursor: "pointer" }}>Remove</button>
-        </div>
-        {card}
-      </div>
-    );
-  }
-
-  if (side) {
-    const where = showVenue ? (online ? formatOnlineLocation(concert) : [concert.venue, concert.room].filter(Boolean).join(' · ')) : '';
+  // * The normal view of a past show.
+  if (past && !compact) {
     const withWho = getFriends(concert).length ? 'with ' + getFriends(concert).join(', ') : concert.solo ? 'solo' : '';
     return (
       <button type="button" className="st-card" style={{ background: `${accentColor}24` }} onClick={() => onOpen(concert)}>
-        <span className="st-thumb">{picture}</span>
+        {picture && <span className="st-thumb">{picture}</span>}
         <span className="st-card__info">
           <span className="st-card__top">
             <b>{concert.artist}</b>
-            {(concert.tags || []).includes('Cried') && <span title="Cried here">💧</span>}
+            {cried}
             {online && <span title="Online">📺</span>}
             {concert.rating ? <em data-fave={concert.favorite || undefined}>{'★'.repeat(Math.min(concert.rating, 10))}</em> : null}
           </span>
           {concert.tour && !isFestival && <span className="st-card__tour">{concert.tour}</span>}
-          <span className="st-card__date">{[formatDate(concert.date), where].filter(Boolean).join(' · ')}</span>
+          <span className="st-card__date">{[date, where].filter(Boolean).join(' · ')}</span>
           <span className="st-card__who">{[!online && concert.city, withWho].filter(Boolean).join(' · ')}</span>
         </span>
       </button>
     );
   }
 
-  const hasPhotoDivider = !!concert.photo;
-  return (
-    <button
-      onClick={() => onOpen(concert)}
-      style={{
-        width: "100%", textAlign: "left", background: past ? "#17172a" : concert.wishlist ? "#0d1f16" : "#0f1638",
-        border: `1px solid ${past ? "#1f1f35" : concert.wishlist ? "#1e3a2a" : "#33397a"}`,
-        borderLeft: `3px solid ${accentColor}`,
-        borderRadius: 12, padding: "8px 10px", cursor: "pointer",
-        transition: "all 0.15s ease", marginBottom: 8, position: "relative"
-      }}
-    >
-      <WishlistUpdateBadge concert={concert} />
-      {hasPhotoDivider && (
-        <>
-          <PhotoImg eager path={concert.photo} pos={concert.photoPos} variant="list" style={{ width: "100%", height: 108, borderRadius: "8px 8px 0 0", marginBottom: 8 }} />
-        </>
-      )}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-            {isFestival && <Badge color="#1a1a30">FEST</Badge>}
-            <span style={{
-              fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 700,
-              color: "#e2e0ff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"
-            }}>{concert.artist}</span>
-            {concert.seenAs && !isFestival && (() => {
-              const cfg = {
-                Support: { bg: "#1a2a3d", color: "#60a5fa" },
-                Guest:   { bg: "#2d2010", color: "#fbbf24" },
-              }[concert.seenAs];
-              return cfg ? (
-                <span style={{ fontSize: 9, fontFamily: "'DM Mono', monospace", fontWeight: 600, letterSpacing: "0.05em", padding: "2px 6px", borderRadius: 99, background: cfg.bg, color: cfg.color, flexShrink: 0 }}>{concert.seenAs.toUpperCase()}</span>
-              ) : null;
-            })()}
-          </div>
-          {concert.tour && !isFestival && (
-            <div style={{ fontSize: 11, color: "#a78bfa", fontWeight: 600, marginBottom: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {concert.tour}
-            </div>
-          )}
-          <div style={{fontSize:11,color:'#9491b8',fontFamily:"'DM Mono', monospace",lineHeight:1.4}}>
-            {formatDate(concert.date)}{concert.endDate && concert.endDate !== concert.date ? ' – '+formatDate(concert.endDate) : ''}
-            {showVenue && (online ? ' · '+formatOnlineLocation(concert) : [concert.venue,concert.room].filter(Boolean).length ? ' · '+[concert.venue,concert.room].filter(Boolean).join(' · ') : '')}
-          </div>
-          {(concert.city || getFriends(concert).length > 0 || concert.solo) && (
-            <div style={{fontSize:11,color:'#9491b8',marginTop:3,lineHeight:1.4}}>
-              {[!online && concert.city,getFriends(concert).length ? 'with '+getFriends(concert).join(', ') : concert.solo ? 'solo' : null].filter(Boolean).join(' · ')}
-            </div>
-          )}
-        </div>
-        <div style={{ textAlign: "right", flexShrink: 0 }}>
-          {concert.rating && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
-              {(concert.tags || []).includes('Cried') && <span title="Cried here" style={{ fontSize: 11 }}>💧</span>}
-              <span style={{ color: concert.favorite ? "#facc15" : "#a78bfa", fontSize: 13 }}>
-                {"★".repeat(Math.min(concert.rating, 10))}
-              </span>
-            </div>
-          )}
-          {!past && (
-            <div style={{ fontSize: 10, color: "#818cf8", fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
-              <CountdownChip concert={concert} />
-            </div>
-          )}
-          {(getSongList(concert.setlist).length > 0 || Object.values(concert.supportSetlists || {}).some(s => getSongList(s).length > 0)) && (
-            <div style={{ fontSize: 17, color: 'var(--text-muted)', marginTop: 4 }}>♪</div>
-          )}
-        </div>
-      </div>
-      {showGenreTags && (concert.favorite || (concert.tags || []).length > 0) && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
-          {concert.favorite && <Badge color="#2a2410" textColor="#facc15">★ all-time fave</Badge>}
-          {(concert.tags || []).map(t => <Badge key={t} color="#1a1030">{t}</Badge>)}
-        </div>
-      )}
-      {showGenreTags && (getGenres(concert).length > 0 || concert.subgenre) && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-          {getGenres(concert).map(g => <Badge key={g} color="#13131f">{g}</Badge>)}
-          {concert.subgenre && <Badge color="#13131f">{concert.subgenre}</Badge>}
-        </div>
-      )}
+  // * The small row: the compact view, upcoming and want to go. The year heading already says the year.
+  const soon = !past && !concert.wishlist ? countdownFor(concert) : null;
+  const card = (
+    <button type="button" onClick={() => swipeX === 0 && onOpen(concert)} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
+      className="st-line" style={{
+        background: onDelete ? `linear-gradient(${accentColor}24, ${accentColor}24), #15131f` : `${accentColor}24`,
+        transform: `translateX(${swipeX}px)`, transition: swipeStart.current ? "none" : "transform 0.25s ease",
+      }}>
+      {picture && <span className="st-thumb st-thumb--small">{picture}</span>}
+      <span className="st-line__who">
+        <b>{concert.artist}<WishlistUpdateBadge concert={concert} /></b>
+        <small>{[past ? date.replace(/ \d{4}$/, '') : date, showVenue ? (online ? formatOnlineLocation(concert) : concert.venue) : null].filter(Boolean).join(' · ')}</small>
+      </span>
+      <span className="st-line__end">
+        {concert.rating ? <>{cried}<span data-fave={concert.favorite || undefined}>★{concert.rating}</span></>
+          : concert.wishlist ? <span data-kind="want">optional</span>
+          : !past ? <span data-kind="soon">{soon.days > 1 ? `in ${soon.days} days` : soon.kind}</span> : null}
+        {concert.wishlist && Number.isFinite(saleTime) && (
+          <span title={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} aria-label={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} style={{ fontSize: 11, flexShrink: 0, marginRight: 0 }}>
+            {saleStarted ? '🎫' : '🔔'}
+          </span>
+        )}
+      </span>
     </button>
+  );
+  if (!onDelete) return <div className="st-line-wrap">{card}</div>;
+  return (
+    <div ref={rowRef} className={removing ? "st-line-wrap row-leave" : "st-line-wrap"} style={{ position: "relative", borderRadius: 9, overflow: "hidden" }}>
+      <div style={{ position: "absolute", inset: 0, background: "#7f1d3a", display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 14 }}>
+        <button onClick={() => { haptic(20); removeRow(); }} style={{ background: "none", border: "none", color: "#fff", fontSize: 11, minHeight: 44, padding: "0 6px", fontFamily: "'DM Mono', monospace", fontWeight: 700, cursor: "pointer" }}>Remove</button>
+      </div>
+      {card}
+    </div>
   );
 }
 
@@ -3364,7 +3265,7 @@ function Collapsible({ title, icon, defaultOpen = true, children, open: controll
 // * Every figure is derived on each render from the raw `concerts` array; nothing
 // * is precomputed or cached. That keeps stats trivially correct after any edit,
 // * at the cost of recomputing the whole library on each keystroke elsewhere.
-// * `statsTab` / `chartGroup` are lifted into ConcertTracker rather than held here
+// * `statsTab` is lifted into ConcertTracker rather than held here
 // * so returning to the tab restores where you were.
 // * Users can hide individual charts, whole chart groups and summary blocks; those
 // * live in settings.hiddenCharts / hiddenChartGroups / hiddenSummaryBlocks.
@@ -3394,12 +3295,10 @@ function OlderYears({ years, concerts, value, onPick, onClose }) {
   )
 }
 
-function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSetting = () => {}, onSaveConcert = () => {}, onSaveConcertQuiet = () => {}, statsTab, setStatsTab, chartGroup, setChartGroup, onOpen = () => {}, onNotify = () => {}, initialSelectedFriend = null, onInitialFriendConsumed = () => {}, onRememberFriend = () => {}, hideTabs = false, fillHeight = false, badges = null, onAddShow = () => {}, onLogShow = () => {}, onLibrary = () => {}, photosEnabled = false, onBadgesFull = () => {} }) {
-  const [chartType, setChartType] = useState('all');
-  const typeMatch = c => chartType === 'all' || c.type === (chartType === 'festivals' ? 'festival' : 'concert');
+function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSetting = () => {}, onSaveConcert = () => {}, onSaveConcertQuiet = () => {}, statsTab, setStatsTab, onOpen = () => {}, onNotify = () => {}, initialSelectedFriend = null, onInitialFriendConsumed = () => {}, onRememberFriend = () => {}, fillHeight = false, badges = null, onAddShow = () => {}, onLogShow = () => {}, onLibrary = () => {}, photosEnabled = false, onBadgesFull = () => {} }) {
   const pastAll = concerts.filter(c => !isWish(c) && isPast(c.date));
-  const concertsT = concerts.filter(c => !isWish(c) && typeMatch(c));
-  const past = pastAll.filter(typeMatch);
+  const concertsT = concerts.filter(c => !isWish(c));
+  const past = pastAll;
 
   // Artists frequency (headliner + support + guest + festival acts)
   const artistCount = {};
@@ -3580,44 +3479,6 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
   const [summaryFavOnly, setSummaryFavOnly] = useRememberedState('StatsView.summaryFavOnly',false);
   const [olderOpen, setOlderOpen] = useState(false);
   useBackButton(() => setOlderOpen(false), olderOpen);
-  const showsChartRef = useRef(null);
-  const [showsChartDims, setShowsChartDims] = useState({ w: 300, h: 200 });
-  useEffect(() => {
-    const el = showsChartRef.current;
-    if (!el) return;
-    const measure = () => {
-      const rect = el.getBoundingClientRect();
-      const w = rect.width || el.offsetWidth;
-      // Use the chartAreaRef height (already bounded by flex layout) as h
-      const areaEl = chartAreaRef.current;
-      const h = areaEl ? Math.max(140, areaEl.getBoundingClientRect().height - 32) : Math.max(140, window.innerHeight * 0.55);
-      setShowsChartDims({ w, h });
-    };
-    // Delay slightly to let layout settle
-    const t = setTimeout(measure, 50);
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    window.addEventListener('resize', measure);
-    return () => { clearTimeout(t); ro.disconnect(); window.removeEventListener('resize', measure); };
-  }, [statsTab, chartGroup]);
-  
-  // Measure available chart height so content never overflows
-  const chartAreaRef = useRef(null);
-  const [chartHeight, setChartHeight] = useState(400);
-  useEffect(() => {
-    if (!fillHeight) return;
-    const update = () => {
-      const el = chartAreaRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.height > 0) setChartHeight(rect.height);
-    };
-    update();
-    const obs = new ResizeObserver(update);
-    if (chartAreaRef.current) obs.observe(chartAreaRef.current);
-    window.addEventListener('resize', update);
-    return () => { obs.disconnect(); window.removeEventListener('resize', update); };
-  }, [fillHeight, statsTab]);
 
   // Chart-groups system (Financial/Year-in-pixels) was retired — see CHART_GROUPS above.
 
@@ -3715,19 +3576,6 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
         );
       })()}
       {!selectedSong && !selectedVenue && <>
-      {/* Tab switcher */}
-      <div style={{ display: "flex", borderBottom: hideTabs ? 0 : "1px solid #0d1a14", marginBottom: 0, alignItems: "stretch" }}>
-        {!hideTabs && [{ id: "summary", label: "Summary" }, { id: "charts", label: "Charts" }, { id: "friends", label: "Friends" }].map(t => (
-          <button key={t.id} onClick={() => setStatsTab(t.id)} style={{
-            flex: 1, background: "none", border: "none", cursor: "pointer",
-            padding: "14px 0 12px", fontFamily: "'Syne', sans-serif", fontSize: 13, fontWeight: 800,
-            color: statsTab === t.id ? "#a78bfa" : "#5a5880",
-            borderBottom: `2px solid ${statsTab === t.id ? "#a78bfa" : "transparent"}`,
-            marginBottom: -1
-          }}>{t.label}</button>
-        ))}
-      </div>
-
       {/* ── SUMMARY ── */}
       {statsTab === "summary" && (
         <div style={{ padding: "16px 16px 0", display: "flex", flexDirection: "column", flex: fillHeight ? 1 : undefined, overflowY: fillHeight ? "auto" : undefined, minHeight: 0 }}>
@@ -9982,13 +9830,10 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
         <h3 className="st-quiet__head">What it shows</h3>
         <Collapsible title="Shows list" icon="card" defaultOpen={false} {...sec('p-cards')}
-          subtitle={{ label: `${[local.showVenueOnCards !== false, local.showGenreTagsOnCards !== false, local.groupByYear !== false].filter(Boolean).length} of 3`, color: 'var(--text-muted)' }}>
+          subtitle={{ label: `${[local.showVenueOnCards !== false, local.groupByYear !== false].filter(Boolean).length} of 2`, color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
             <SettingsRow label="Show venue" sub="Display venue name on cards">
               <SettingsToggle checked={local.showVenueOnCards !== false} onChange={checked => { lUpdate("showVenueOnCards", checked); }} />
-            </SettingsRow>
-            <SettingsRow label="Show genre tags" sub="Tags visible on concert cards">
-              <SettingsToggle checked={local.showGenreTagsOnCards !== false} onChange={checked => { lUpdate("showGenreTagsOnCards", checked); }} />
             </SettingsRow>
             <SettingsRow label="Group by year" sub="Year headers in the list">
               <SettingsToggle checked={local.groupByYear !== false} onChange={checked => { lUpdate("groupByYear", checked); }} />
@@ -10027,7 +9872,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           subtitle={{ label: local.summaryYear && local.summaryYear !== 'all' ? String(local.summaryYear) : 'All time', color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
           <PreferenceBlock
-            label="Summary scope" sub="Default time range on summary page"
+            label="Summary scope" sub="Years shown first on all the music"
             value={local.summaryYear || 'all'}
             options={[{ id: 'all', label: 'All time' }, { id: String(new Date().getFullYear()), label: String(new Date().getFullYear()) }]}
             onChange={v => { lUpdate('summaryYear', v); }}
@@ -10729,7 +10574,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   }
   // * Lifted out of StatsView so the sub-tab and chart group survive tab switches.
   const [statsTab, setStatsTab] = useState(['summary', 'review'].includes(settings.defaultStatsTab) ? settings.defaultStatsTab : 'summary')
-  const [chartGroup, setChartGroup] = useState('activity')
   // --- Shows list search / filter / sort. All of it applies to `filtered` below,
   // --- and only to the Shows tab; the other views do their own filtering.
   const [search, setSearch] = useState('')
@@ -11081,7 +10925,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         ...(filterStatus.includes('upcoming') ? upcoming : []),
         ...(filterStatus.includes('past') ? past : []),
       ]
-  const allPast = combinedShows.filter(c => !isWish(c) && isPastDate(c.date))
   const isSummaryHeader = view === 'stats' && statsTab === 'summary'
   const inLibrary = ['artists', 'songs', 'venues'].includes(view) || (view === 'stats' && statsTab === 'friends')
   // The overview ("all the music") is Home; the Stats tab holds the rest.
@@ -11110,6 +10953,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     setSlide(dir > 0 ? 'st-from-right' : 'st-from-left')
     if (inLibrary) goLibrary(next); else setStatsTab(next)
   }
+  // * All attended shows, whatever the Shows list happens to be filtered on.
+  const attended = concerts.filter(c => !isWish(c) && isPastDate(c.date))
   const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'Settings' : isSummaryHeader ? 'all the music' : 'Stats'
   const renderConcertList = (list, showPhoto, deletable = false, history = false) => {
     if (history && settings.groupByYear !== false && (sortOrder === 'newest' || sortOrder === 'oldest')) {
@@ -11119,8 +10964,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         return (
           <div key={year}>
             <h3 className="st-year-head">{year || 'Unknown'}<span>{items.length} {items.length === 1 ? 'show' : 'shows'}</span></h3>
-            {items.map(c => <ConcertCard key={c.id} concert={c} thumb onOpen={handleOpenConcert} compact={compact} showPhoto={showPhoto}
-              showVenue={settings.showVenueOnCards !== false} showGenreTags={settings.showGenreTagsOnCards !== false} />)}
+            {items.map(c => <ConcertCard key={c.id} concert={c} onOpen={handleOpenConcert} compact={compact} showPhoto={showPhoto}
+              showVenue={settings.showVenueOnCards !== false} />)}
           </div>
         )
       })
@@ -11130,12 +10975,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         <ConcertCard
           key={c.id}
           concert={c}
-          thumb={history}
           onOpen={handleOpenConcert}
           compact={compact}
           showPhoto={showPhoto}
           showVenue={settings.showVenueOnCards !== false}
-          showGenreTags={settings.showGenreTagsOnCards !== false}
           onDelete={deletable ? (concert => deleteWithUndo(concert.id)) : null}
         />
       ))
@@ -11165,7 +11008,6 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
             compact={compact}
             showPhoto={showPhoto}
             showVenue={settings.showVenueOnCards !== false}
-            showGenreTags={settings.showGenreTagsOnCards !== false}
           />
         ))}
       </div>
@@ -11345,7 +11187,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       {seasonsOpen && <SeasonsSheet onClose={() => setSeasonsOpen(false)} birthday={settings.birthday} />}
 
       {/* Header */}
-      {!((view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
+      {!(view === 'photos' || (view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
       <div className={isSummaryHeader ? 'st-stage' : undefined} style={{ flexShrink: 0, padding: isSummaryHeader ? '58px 16px 10px' : inStatsHub ? 0 : '36px 16px 0' }}>
         {inStatsHub && !(badgesFull && statsTab === 'badges') && <StatsBanner value={statsTab} items={[{ id: 'review', label: 'Year' }, { id: 'badges', label: 'Badges' }]} onChange={id => { setSlide(''); setStatsTab(id) }} />}
         {isSummaryHeader && <StageLights />}
@@ -11360,7 +11202,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         ) : <div className={inStatsHub ? 'st-year__sr' : undefined} style={{ marginBottom: view === 'settings' ? 2 : 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
           <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
           {isSummaryHeader && (
-            <StageLine concerts={allPast.filter(c => c.type !== 'festival').length} festivals={allPast.filter(c => c.type === 'festival').length}
+            <StageLine concerts={attended.filter(c => c.type !== 'festival').length} festivals={attended.filter(c => c.type === 'festival').length}
               next={(settings.hiddenSummaryBlocks || []).includes('upnext') ? null : nextShow} onNext={() => nextShow && handleOpenConcert(nextShow)} />
           )}
         </div>}
@@ -11488,7 +11330,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                       <div className="st-pop" tabIndex={-1} data-initial-focus>
                         <div className="st-pop__head"><h2>{title}</h2><button type="button" aria-label="Close" onClick={() => setPeek(null)}>×</button></div>
                         {peek === 'want' && <WishlistCheckAll concerts={concerts} />}
-                        {items.map(c => <ConcertCard key={c.id} concert={c} thumb compact showPhoto={settings.showListPhotos !== false} showVenue={settings.showVenueOnCards !== false}
+                        {items.map(c => <ConcertCard key={c.id} concert={c} compact showPhoto={settings.showListPhotos !== false} showVenue={settings.showVenueOnCards !== false}
                           onOpen={concert => { setPeek(null); handleOpenConcert(concert) }} onDelete={peek === 'want' ? (concert => deleteWithUndo(concert.id)) : null} />)}
                         {items.length === 0 && <p>Nothing here any more.</p>}
                       </div>
@@ -11531,7 +11373,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
             </div>
           </>
         )}
-        {view === 'stats' && <StatsView concerts={concerts} settings={settings} onNavigate={({ view: v, filterType: ft }) => { setView(v); if (ft !== undefined) setFilterType(ft); }} onUpdateSetting={updateSetting} onSaveConcert={handleSave} onSaveConcertQuiet={onSaveConcert} statsTab={statsTab} setStatsTab={setStatsTab} chartGroup={chartGroup} setChartGroup={setChartGroup} onOpen={handleOpenConcert} onNotify={notify} initialSelectedFriend={pendingFriendSelect} onInitialFriendConsumed={() => setPendingFriendSelect(null)} onRememberFriend={(name, tab) => setPendingFriendSelect(name ? { name, tab } : null)} hideTabs fillHeight={statsTab === 'charts' || statsTab === 'summary'} badges={badges} onAddShow={() => setAddFlowStep('type')} onLogShow={c => { setLogOnOpen(true); handleOpenConcert(c) }} onLibrary={() => goLibrary('artists')} photosEnabled={!!userEmail} onBadgesFull={setBadgesFull} />}
+        {view === 'stats' && <StatsView concerts={concerts} settings={settings} onNavigate={({ view: v, filterType: ft }) => { setView(v); if (ft !== undefined) setFilterType(ft); }} onUpdateSetting={updateSetting} onSaveConcert={handleSave} onSaveConcertQuiet={onSaveConcert} statsTab={statsTab} setStatsTab={setStatsTab} onOpen={handleOpenConcert} onNotify={notify} initialSelectedFriend={pendingFriendSelect} onInitialFriendConsumed={() => setPendingFriendSelect(null)} onRememberFriend={(name, tab) => setPendingFriendSelect(name ? { name, tab } : null)} fillHeight={statsTab === 'charts' || statsTab === 'summary'} badges={badges} onAddShow={() => setAddFlowStep('type')} onLogShow={c => { setLogOnOpen(true); handleOpenConcert(c) }} onLibrary={() => goLibrary('artists')} photosEnabled={!!userEmail} onBadgesFull={setBadgesFull} />}
         {view === 'songs' && <SongsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} saveSettings={onUpdateSettings} onLinkSong={handleLinkSongSpotify} onDetailChange={setSongDetailOpen} initialSearch={pendingSongsSearch} onInitialSearchConsumed={() => setPendingSongsSearch(null)} initialSongSelect={pendingSongSelect} onInitialSongSelectConsumed={() => setPendingSongSelect(null)} onBackToOrigin={songReturnArtist ? () => { setView('artists'); setPendingArtistSelect(songReturnArtist); setSongReturnArtist(null); } : null} />}
         {view === 'artists' && <ArtistsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onUpdateSettings={onUpdateSettings} onSaveConcert={handleSave} onDetailChange={setArtistDetailOpen} initialSelectedArtist={pendingArtistSelect} onInitialArtistConsumed={() => setPendingArtistSelect(null)} onBackToOrigin={artistReturnConcert ? () => { setSelected(artistReturnConcert); setArtistReturnConcert(null); } : null} onNotify={notify} onNavigate={({ view: v, search: s, songSelect: ss, fromArtist: fa }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'songs' && s) setPendingSongsSearch(s); if (v === 'songs' && ss) { setPendingSongSelect(ss); setSongReturnArtist(fa); } } }} />}
         {view === 'venues' && <VenuesView concerts={concerts} onDiscover={openDiscoveryDraft} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onDetailChange={setVenueDetailOpen} initialSelectedVenue={pendingVenueSelect} onInitialVenueConsumed={() => setPendingVenueSelect(null)} onBackToOrigin={venueReturnConcert ? () => { setSelected(venueReturnConcert); setVenueReturnConcert(null); } : null} onNavigate={({ view: v }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(v); }} />}

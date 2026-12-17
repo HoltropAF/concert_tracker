@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.1.71 — 17 December 2026
+- Shows has a calmer top: the title on the left with search, memories and filter icons, a short count line, and underlined type tabs. Sort, filters and compact view are behind the filter icon.
 - Shows: past shows have a smaller card with a square picture (or the artist's first letter) and a heading for each year. Tags are gone from the card; 💧 stays and online shows get 📺.
 - Upcoming and Want to go are two small buttons that open in the middle of the screen. Their two open/closed settings are gone.
 - "all the music" has a new top: two stage lights sweep behind the title, and one line shows your concerts, festivals and how many days until the next show. Tap it to open that show.

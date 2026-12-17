@@ -125,21 +125,6 @@ export function YouTabs({ tabs, value, onChange }) {
   )
 }
 
-// * One quiet line on Shows: how many, and what is next (tap it to open that show).
-export function QuietLine({ count, next, onNext, children }) {
-  const c = next ? countdownFor(next) : null
-  const soon = c && c.kind !== 'past'
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 34, fontFamily: "'DM Mono', monospace", fontSize: 11, color: 'var(--text-muted)' }}>
-      <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-        <b style={{ color: 'var(--accent)' }}>{count}</b> {count === 1 ? 'show' : 'shows'}
-        {soon && <> · <button type="button" onClick={onNext} style={{ background: 'none', border: 0, padding: '10px 0', margin: '-10px 0', font: 'inherit', color: c.glow ? '#facc15' : '#c4c2f0', fontWeight: c.glow ? 700 : 400, cursor: 'pointer', textAlign: 'left' }}>{c.glow ? 'Tonight' : `next ${c.text}`}: {next.artist}</button></>}
-      </div>
-      {children}
-    </div>
-  )
-}
-
 // * The top of "all the music": two stage lights that sweep behind the title, a drawn
 // * line, and one line with the totals and how long until the next show.
 export function StageLights() {

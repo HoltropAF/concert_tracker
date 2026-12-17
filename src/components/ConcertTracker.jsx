@@ -86,7 +86,7 @@ import { playful, UNDO_LINES, EGG_LINES } from '../lib/funCopy'
 import { useMilestones } from '../hooks/useMilestones'
 import { useBadges } from '../hooks/useBadges'
 import BadgesView from './BadgesView'
-import { BottomBar, SegmentBar, YouTabs, QuietLine, StageLights, StageLine, StatsBanner, SEASON_INFO } from './AppNav'
+import { BottomBar, SegmentBar, YouTabs, StageLights, StageLine, StatsBanner, SEASON_INFO } from './AppNav'
 import Mascot from './Mascot'
 import { swipeBlocked, swipeDirection, stepIn } from '../lib/swipe'
 import { pickPastShow } from '../lib/surprise'
@@ -10943,6 +10943,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const [showWishlist, setShowWishlist] = useState(true)
   const [showUpcoming, setShowUpcoming] = useState(true)
   const [peek, setPeek] = useState(null) // null | 'upcoming' | 'want'
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(false)
   useBackButton(() => setPeek(null), peek !== null)
   // * Opens the quick-choice menu before the form; the form reuses the same
   // * chooser in place when a user changes their selection.
@@ -11544,13 +11546,20 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       <div className={isSummaryHeader ? 'st-stage' : undefined} style={{ flexShrink: 0, padding: isSummaryHeader ? '58px 16px 10px' : inStatsHub ? 0 : '36px 16px 0' }}>
         {inStatsHub && !(badgesFull && statsTab === 'badges') && <StatsBanner value={statsTab} items={[{ id: 'review', label: 'Year' }, { id: 'badges', label: 'Badges' }]} onChange={id => { setSlide(''); setStatsTab(id) }} />}
         {isSummaryHeader && <StageLights />}
-        <div className={inStatsHub ? 'st-year__sr' : undefined} style={{ marginBottom: view === 'settings' ? 2 : 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
+        {view === 'home' ? (
+          <div className="st-top">
+            <h1 data-fun-logo="">Shows</h1>
+            <button type="button" aria-label="Search shows" aria-expanded={searchOpen || search !== ''} onClick={() => { if (searchOpen || search !== '') { setSearchOpen(false); setSearch('') } else setSearchOpen(true) }}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+            {concerts.some(c => c.photo && isPastDate(c.date)) && <button type="button" aria-label="Memories" title="Memories" onClick={() => setView('photos')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>}
+            <button type="button" aria-label="Sort, filters and view" aria-expanded={toolsOpen} data-on={sortOrder !== defaultSortId || activeFilterCount > 0 || undefined} onClick={() => setToolsOpen(o => !o)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
+          </div>
+        ) : <div className={inStatsHub ? 'st-year__sr' : undefined} style={{ marginBottom: view === 'settings' ? 2 : 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
           <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
           {isSummaryHeader && (
             <StageLine concerts={allPast.filter(c => c.type !== 'festival').length} festivals={allPast.filter(c => c.type === 'festival').length}
               next={(settings.hiddenSummaryBlocks || []).includes('upnext') ? null : nextShow} onNext={() => nextShow && handleOpenConcert(nextShow)} />
           )}
-        </div>
+        </div>}
         {inLibrary && <SegmentBar label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setSlide(''); goLibrary(id) }} />}
       </div>
       )}
@@ -11582,44 +11591,42 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                   </button>
                 );
               })}
-              <QuietLine count={pastAll.length} next={nextShow} onNext={() => nextShow && handleOpenConcert(nextShow)}>
-                {pastAll.some(c => c.photo) && (
-                  <button onClick={() => setView('photos')} aria-label="Memories" title="Memories" style={{ background: 'none', border: 'none', padding: 4, color: 'var(--accent)', cursor: 'pointer', lineHeight: 1, display: 'flex' }}>
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                  </button>
-                )}
-              </QuietLine>
+              <p className="st-top__count">
+                {pastAll.length} {pastAll.length === 1 ? 'show' : 'shows'}
+                {nextShow && countdownFor(nextShow).kind !== 'past' && <> · <button type="button" onClick={() => handleOpenConcert(nextShow)} aria-label={`Next show: ${nextShow.artist}, ${countdownFor(nextShow).text}`}>{countdownFor(nextShow).kind === 'tonight' ? `tonight: ${nextShow.artist}` : countdownFor(nextShow).kind === 'tomorrow' ? 'next tomorrow' : `next in ${countdownFor(nextShow).days} days`}</button></>}
+              </p>
             </div>
           );
         })()}
 
-        {/* Type pills + compact/calendar/add */}
+        {/* Type tabs */}
         {view === 'home' && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', rowGap: 26, gap: 5, padding: '10px 16px 6px', alignItems: 'center' }}>
+          <div className="st-tabs">
             {[['all', 'All'], ['concerts', 'Shows'], ['festivals', 'Fest'], ...(filterType === 'online' || concerts.some(isOnline) ? [['online', 'Online']] : [])].map(([id, label]) => (
-              <button key={id} type="button" className="st-pill" aria-pressed={filterType === id} onClick={() => setFilterType(id)} style={{ background: '#13131f', border: '1px solid #2a2750', color: '#9491b8', cursor: 'pointer' }}>{label}</button>
+              <button key={id} type="button" aria-pressed={filterType === id} onClick={() => setFilterType(id)}>{label}</button>
             ))}
-            <div style={{ flex: 1 }} />
-            <button type="button" className="st-pill" onClick={() => setCompact(c => !c)} style={{ background: compact ? '#1a1a30' : 'none', border: `1px solid ${compact ? '#a78bfa' : '#1f1f35'}`, borderRadius: 99, padding: '5px 11px', cursor: 'pointer', color: compact ? '#a78bfa' : '#6b6a8f', fontSize: 13, flexShrink: 0, lineHeight: 1 }} title={compact ? 'Switch to expanded view' : 'Switch to compact view'}>
-              {compact ? '▤' : '☰'}
-            </button>
           </div>
         )}
 
-        {/* Search + sort + filters */}
-        {view === 'home' && (
-          <div className="st-search-row st-inset" style={{ padding: '8px 16px 10px', display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input aria-label="Search shows..."
+        {/* Search opens from the magnifier; sort, filters and compact from the sliders. */}
+        {view === 'home' && (searchOpen || search !== '') && (
+          <div className="st-search-row st-inset" style={{ padding: '8px 16px 4px', display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input aria-label="Search shows..." autoFocus={searchOpen}
               value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search shows..."
               style={{ flex: 1, minWidth: 0, background: '#0c0c14', border: '1px solid #1f1f35', borderRadius: 8, color: '#c4c2f0', padding: '7px 11px', fontFamily: "'DM Sans', sans-serif", fontSize: 13, boxSizing: 'border-box' }}
             />
+          </div>
+        )}
+        {view === 'home' && toolsOpen && (
+          <div style={{ display: 'flex', gap: 8, padding: '8px 16px 4px', flexWrap: 'wrap' }}>
             <button type="button" className="st-pill" onClick={() => { setShowSort(s => !s); setShowFilters(false) }} style={{ background: showSort || sortOrder !== defaultSortId ? '#1a1a30' : 'none', border: `1px solid ${showSort || sortOrder !== defaultSortId ? '#a78bfa' : '#1f1f35'}`, borderRadius: 99, padding: '5px 11px', cursor: 'pointer', color: sortOrder !== defaultSortId ? '#a78bfa' : '#6b6a8f', fontSize: 12, fontFamily: "'DM Mono', monospace", fontWeight: sortOrder !== defaultSortId ? 700 : 400, flexShrink: 0 }}>
               Sort{sortOrder !== defaultSortId ? ` ↕` : ''}
             </button>
             <button type="button" className="st-pill" onClick={() => { setShowFilters(f => !f); setShowSort(false) }} style={{ background: showFilters || activeFilterCount > 0 ? '#1a1a30' : 'none', border: `1px solid ${showFilters || activeFilterCount > 0 ? '#a78bfa' : '#1f1f35'}`, borderRadius: 99, padding: '5px 11px', cursor: 'pointer', color: activeFilterCount > 0 ? '#a78bfa' : '#6b6a8f', fontSize: 12, fontFamily: "'DM Mono', monospace", fontWeight: activeFilterCount > 0 ? 700 : 400, flexShrink: 0 }}>
               {activeFilterCount > 0 ? `Filters (${activeFilterCount})` : 'Filters'}
             </button>
+            <button type="button" className="st-pill" aria-pressed={compact} onClick={() => setCompact(c => !c)} style={{ background: compact ? '#1a1a30' : 'none', border: `1px solid ${compact ? '#a78bfa' : '#1f1f35'}`, borderRadius: 99, padding: '5px 11px', cursor: 'pointer', color: compact ? '#a78bfa' : '#6b6a8f', fontSize: 12 }}>Compact view</button>
           </div>
         )}
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.1.71 — 17 December 2026
+- The wristband colours for festivals moved from Shows > Fest to Settings > Look.
 - Shows has a calmer top: the title on the left with search, memories and filter icons, a short count line, and underlined type tabs. The search bar, with Sort and Filters inside, opens from the icons; compact view has its own icon.
 - Shows: past shows have a smaller card with a square picture (or the artist's first letter) and a heading for each year. Tags are gone from the card; 💧 stays and online shows get 📺.
 - Upcoming and Want to go are two small buttons that open in the middle of the screen. Their two open/closed settings are gone.

@@ -529,3 +529,7 @@ div.st-nav-item { cursor: default; }
 .st-tabs button[aria-pressed="true"] { border-bottom-color: #a78bfa; color: #e2e0ff; }
 .st-peek { gap: 20px; margin: 4px 0 0; }
 .st-peek button { flex: none; min-height: 28px; padding: 0; border: 0; border-radius: 0; font-size: 12px; }
+.st-swatch { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 1px solid #2a2750; border-radius: 99px; background: none; color: #b4b1dc; font: 300 12px 'DM Sans', sans-serif; cursor: pointer; }
+.st-swatch[aria-checked="true"] { border-color: #a78bfa; color: #e2e0ff; }
+.st-swatch > span { display: flex; overflow: hidden; border-radius: 99px; }
+.st-swatch i { width: 8px; height: 12px; }

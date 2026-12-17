@@ -244,22 +244,6 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onTag, onNotify 
   )
 }
 
-// * Three colour families for the wristbands; the choice is saved with your settings.
-function PalettePicker({ value, onPick }) {
-  return (
-    <div role="radiogroup" aria-label="Wristband colours" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-      <span style={{ ...label, margin: '0 4px 0 0' }}>Wristband colours</span>
-      {Object.entries(BAND_PALETTES).map(([id, p]) => (
-        <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onPick(id)}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40, padding: '0 10px', borderRadius: 99, cursor: 'pointer', background: value === id ? '#1a1a30' : 'none', border: `1px solid ${value === id ? 'var(--accent)' : '#1f1f35'}`, color: '#e2e0ff', fontFamily: MONO, fontSize: 11 }}>
-          <span data-keep-colour="" aria-hidden="true" style={{ display: 'flex', borderRadius: 99, overflow: 'hidden' }}>{p.colours.slice(0, 3).map(c => <i key={c} style={{ width: 9, height: 14, background: c }} />)}</span>
-          {p.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, badges = null, useBack = () => {} }) {
   const today = localDay()
   const groups = useMemo(() => festivalGroups(concerts, { today }), [concerts, today])
@@ -303,7 +287,6 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
             </button>
           )
         })}
-        <PalettePicker value={palette} onPick={id => onUpdateSetting('wristbandColours', id)} />
       </div>
     )
   }

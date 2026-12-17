@@ -1,4 +1,5 @@
 import ModalOverlay from './ModalOverlay.jsx';
+import {BAND_PALETTES, paletteId} from '../lib/festivals'
 import {countdownFor} from '../lib/countdown'
 import {apiFetch} from '../lib/api'
 import {pressable} from '../lib/pressable'
@@ -10154,6 +10155,18 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               />
             );
           })()}
+          </div>
+        </Collapsible>
+
+        <Collapsible title="Wristband colours" icon="palette" defaultOpen={false} {...sec('p-bands')}
+          subtitle={{ label: BAND_PALETTES[paletteId(local.wristbandColours)].label, color: 'var(--text-muted)' }}>
+          <div role="radiogroup" aria-label="Wristband colours" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {Object.entries(BAND_PALETTES).map(([id, p]) => (
+              <button key={id} type="button" role="radio" aria-checked={paletteId(local.wristbandColours) === id} className="st-swatch" onClick={() => lUpdate('wristbandColours', id)}>
+                <span data-keep-colour="" aria-hidden="true">{p.colours.slice(0, 3).map(c => <i key={c} style={{ background: c }} />)}</span>
+                {p.label}
+              </button>
+            ))}
           </div>
         </Collapsible>
 

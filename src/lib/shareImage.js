@@ -1,3 +1,4 @@
+import { fitLines } from './textWrap.js'
 // * Draws shareable images with the plain canvas API (no extra library) and hands them to
 // * the phone's share sheet, or downloads them. Nothing is uploaded anywhere.
 
@@ -134,20 +135,29 @@ export function drawFestivalCard(content, colour = '#f472b6') {
   const w = 1080, h = 1350, pad = 80, ink = '#0c0c14'
   const canvas = newCanvas(w, h), ctx = canvas.getContext('2d')
   ctx.fillStyle = colour; ctx.fillRect(0, 0, w, h)
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(pad, pad, w - pad * 2, 190)
+  const font = size => `800 ${size}px 'Syne', 'DM Sans', system-ui, sans-serif`
+  const measure = (s, size) => { ctx.font = font(size); return ctx.measureText(s).width }
+  // The band: the whole name, on as many lines as it needs, with the year on its own line under it.
+  const name = fitLines(content.name, w - pad * 2 - 120, [84, 72, 62, 52], 2, measure)
+  const step = name.size * 1.15, band = Math.max(190, name.lines.length * step + 130)
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(pad, pad, w - pad * 2, band)
   ctx.fillStyle = 'rgba(0,0,0,0.12)'
-  for (let x = pad + 14; x < w - pad - 14; x += 24) ctx.fillRect(x, pad, 8, 190)
-  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(pad, pad, 22, 190); ctx.fillRect(w - pad - 22, pad, 22, 190)
+  for (let x = pad + 14; x < w - pad - 14; x += 24) ctx.fillRect(x, pad, 8, band)
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(pad, pad, 22, band); ctx.fillRect(w - pad - 22, pad, 22, band)
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = ink
-  ctx.font = "800 84px 'Syne', 'DM Sans', system-ui, sans-serif"
-  ctx.fillText(fit(ctx, content.name, w - pad * 2 - 380), pad + 60, pad + 98)
-  ctx.textAlign = 'right'; ctx.font = "600 56px 'DM Mono', ui-monospace, monospace"
-  ctx.fillText(String(content.year), w - pad - 60, pad + 98)
-  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
-  ctx.font = "800 100px 'Syne', 'DM Sans', system-ui, sans-serif"
-  ctx.fillText(fit(ctx, content.title, w - pad * 2), pad, 560)
+  ctx.font = font(name.size)
+  const top = pad + (band - name.lines.length * step - 60) / 2
+  name.lines.forEach((line, i) => ctx.fillText(line, pad + 60, top + step * (i + 0.5)))
+  ctx.font = "600 48px 'DM Mono', ui-monospace, monospace"
+  ctx.fillText(String(content.year), pad + 60, top + name.lines.length * step + 36)
+  ctx.textBaseline = 'alphabetic'
+  const title = fitLines(content.title, w - pad * 2, [100, 86, 74, 62], 2, measure)
+  ctx.font = font(title.size)
+  let y = pad + band + 150
+  for (const line of title.lines) { ctx.fillText(line, pad, y); y += title.size * 1.15 }
+  const listTop = y + 40
   ctx.font = "700 54px 'DM Sans', system-ui, sans-serif"
-  content.top.forEach((name, i) => ctx.fillText(fit(ctx, `${i + 1}. ${name}`, w - pad * 2), pad, 700 + i * 96))
+  content.top.forEach((act, i) => ctx.fillText(fit(ctx, `${i + 1}. ${act}`, w - pad * 2), pad, listTop + i * 90))
   ctx.font = "500 38px 'DM Mono', ui-monospace, monospace"; ctx.globalAlpha = 0.8
   ctx.fillText(fit(ctx, content.footer, w - pad * 2), pad, h - 90)
   ctx.globalAlpha = 1

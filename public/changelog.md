@@ -3,6 +3,9 @@
 ## 1.1.65 — 17 December 2026
 - A new bottom bar: a tinted bar with a line on top, the words Shows, Library, Stats and You under the icons, and a compass in the raised middle button (it still adds a show).
 - The bar follows your colours: its tint, line, active tab and compass change with the accent and the colour theme, in dark and light mode, and stay readable in every combination.
+- Long festival names are no longer cut off on the wristbands: the name wraps (and the year moves below it) in the list, on the festival page and on the share picture.
+- The festival page lists the acts like a setlist, one line each; tap an act for its note, rating and time and stage. "Who went with you" is now a row of name chips; tap one for the years.
+- "Festivals" in the Stats segments no longer breaks onto two lines on small phones.
 
 ## 1.1.64 — 16 December 2026
 - Badges moved to Stats: the Stats segments are now Summary, Year, Bands and Badges, and You no longer has a Badges tab. The Settings search and the medal in the strip open the new place.

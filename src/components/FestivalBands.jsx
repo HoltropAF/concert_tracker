@@ -17,11 +17,15 @@ const fmtDate = (iso, opts) => { const d = new Date(`${String(iso).slice(0, 10)}
 const dayDate = (edition, day) => { const d = new Date(`${edition.date.slice(0, 10)}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + day - 1); return d.toISOString().slice(0, 10) }
 const stars = n => n > 0 ? '★'.repeat(Math.min(5, Math.round(n))) : ''
 
+// * The wristband. The name is never cut off: long names are a step smaller and wrap, the band grows
+// * with them, and on a narrow screen or with large text the year moves under the name.
 export function Band({ name, year, colour, height = 58, small = false }) {
+  const long = String(name).length > 16
+  const size = small ? (long ? 11 : 12) : height > 70 ? (long ? 19 : 22) : (long ? 15 : 17)
   return (
-    <div data-keep-colour="" style={{ position: 'relative', height, borderRadius: small ? 7 : 10, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: small ? '0 14px 0 16px' : '0 22px', backgroundColor: colour, backgroundImage: 'repeating-linear-gradient(90deg, rgba(0,0,0,0.09) 0 2px, transparent 2px 6px)', color: '#0c0c14', boxShadow: 'inset 6px 0 0 rgba(0,0,0,0.18), inset -6px 0 0 rgba(0,0,0,0.18)' }}>
-      <span style={{ fontFamily: SYNE, fontWeight: 800, fontSize: small ? 12 : height > 70 ? 22 : 17, lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{name}</span>
-      <span style={{ fontFamily: MONO, fontSize: small ? 10 : 12, background: 'rgba(255,255,255,0.55)', borderRadius: 6, padding: '2px 7px', flex: 'none' }}>{year}</span>
+    <div data-keep-colour="" style={{ position: 'relative', minHeight: height, borderRadius: small ? 7 : 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', alignContent: 'center', gap: small ? '2px 8px' : '4px 10px', padding: small ? '5px 14px 5px 16px' : '10px 22px', boxSizing: 'border-box', width: '100%', backgroundColor: colour, backgroundImage: 'repeating-linear-gradient(90deg, rgba(0,0,0,0.09) 0 2px, transparent 2px 6px)', color: '#0c0c14', boxShadow: 'inset 6px 0 0 rgba(0,0,0,0.18), inset -6px 0 0 rgba(0,0,0,0.18)', textAlign: 'left' }}>
+      <span style={{ flex: '1 1 7em', fontFamily: SYNE, fontWeight: 800, fontSize: `${size / 16}rem`, lineHeight: 1.2, minWidth: 0, overflowWrap: 'anywhere' }}>{name}</span>
+      <span style={{ fontFamily: MONO, fontSize: `${(small ? 10 : 12) / 16}rem`, background: 'rgba(255,255,255,0.55)', borderRadius: 6, padding: '2px 7px', flex: 'none', marginLeft: 'auto' }}>{year}</span>
     </div>
   )
 }
@@ -37,7 +41,8 @@ function Segments({ value, onChange }) {
   )
 }
 
-function ActRow({ act, entry, editing, onToggle, onSave, stages }) {
+// * One tight line per act, like a setlist. Tapping it opens the note, rating and the editor.
+function ActRow({ act, number, entry, editing, onToggle, onSave, stages }) {
   const k = actKey(act)
   const detail = entry.acts[k] || {}
   const [draft, setDraft] = useState(detail)
@@ -45,16 +50,18 @@ function ActRow({ act, entry, editing, onToggle, onSave, stages }) {
   return (
     <div style={{ borderBottom: '1px solid #1a1a24' }}>
       <button type="button" onClick={() => { setDraft(detail); onToggle() }} aria-expanded={editing}
-        style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'flex-start', textAlign: 'left', minHeight: 48, padding: '10px 12px', background: 'none', border: 0, color: '#e2e0ff', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif" }}>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: 'block', fontFamily: SYNE, fontWeight: 700, fontSize: 14, overflowWrap: 'anywhere' }}>{act.name}</span>
-          {meta && <span style={{ display: 'block', fontFamily: MONO, fontSize: 10.5, color: 'var(--text-muted)', marginTop: 1 }}>{meta}</span>}
-          {detail.note && <span style={{ display: 'block', fontSize: 12, color: '#c4c2f0', marginTop: 4, lineHeight: 1.4 }}>{detail.note}</span>}
-        </span>
-        <span style={{ fontSize: 12, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{act.highlight && <span style={{ color: '#f472b6' }} aria-label="favourite">♥ </span>}{stars(Number(act.rating))}</span>
+        style={{ display: 'flex', width: '100%', gap: 8, alignItems: 'baseline', textAlign: 'left', minHeight: 36, padding: '8px 12px', background: 'none', border: 0, color: '#e2e0ff', cursor: 'pointer', fontFamily: "'DM Sans', sans-serif", fontSize: 13.5, lineHeight: 1.35 }}>
+        <span aria-hidden="true" style={{ width: 18, flex: 'none', fontFamily: MONO, fontSize: 10.5, color: 'var(--text-muted)' }}>{number}</span>
+        <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{act.name}{meta && <span style={{ fontFamily: MONO, fontSize: 10.5, color: 'var(--text-muted)' }}>{'  '}{meta}</span>}</span>
+        {detail.note && <span aria-label="has a note" style={{ fontSize: 11, color: 'var(--text-muted)' }}>✎</span>}
+        {act.highlight && <span style={{ color: '#f472b6' }} aria-label="favourite">♥</span>}
       </button>
       {editing && (
         <div style={{ padding: '0 12px 12px', display: 'grid', gap: 8 }}>
+          {(Number(act.rating) > 0 || detail.note) && <div style={{ fontSize: 12.5, color: '#c4c2f0', lineHeight: 1.45 }}>
+            {Number(act.rating) > 0 && <div style={{ color: 'var(--accent)' }}>{stars(Number(act.rating))}</div>}
+            {detail.note}
+          </div>}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <label style={{ flex: '1 1 110px', fontSize: 10, fontFamily: MONO, color: 'var(--text-muted)' }}>Time
               <input type="time" value={draft.time || ''} onChange={e => setDraft({ ...draft, time: e.target.value })} style={{ ...input, marginTop: 3 }} />
@@ -95,7 +102,7 @@ function DaysTab({ edition, stats, entry, onSaveAct, onOpen }) {
             </div>
             <div style={card}>
               {sorted.length === 0 && <div style={{ padding: 12, fontSize: 12, color: 'var(--text-muted)' }}>No acts on this day.</div>}
-              {sorted.map(a => <ActRow key={actKey(a)} act={a} entry={entry} stages={stages} editing={editing === actKey(a)} onToggle={() => setEditing(editing === actKey(a) ? null : actKey(a))} onSave={onSaveAct} />)}
+              {sorted.map((a, i) => <ActRow key={actKey(a)} number={i + 1} act={a} entry={entry} stages={stages} editing={editing === actKey(a)} onToggle={() => setEditing(editing === actKey(a) ? null : actKey(a))} onSave={onSaveAct} />)}
             </div>
           </div>
         )
@@ -116,6 +123,32 @@ function Bars({ rows, max }) {
         </div>
       ))}
     </div>
+  )
+}
+
+// * Who went with you: one row of name chips with how often; tap one for the years.
+function Buddies({ buddies }) {
+  const [open, setOpen] = useState(null)
+  const chosen = buddies.find(b => b.name === open)
+  return (
+    <>
+      <div style={label}>Who went with you</div>
+      {buddies.length === 0
+        ? <div style={{ ...card, padding: 12, fontSize: 12.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>Tag friends on the festival and they appear here.</div>
+        : <div style={{ marginBottom: 10 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {buddies.map(b => (
+              <button key={b.name} type="button" aria-expanded={open === b.name} onClick={() => setOpen(open === b.name ? null : b.name)}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40, padding: '3px 10px 3px 4px', borderRadius: 99, cursor: 'pointer', background: open === b.name ? '#1a1a30' : '#13131f', border: `1px solid ${open === b.name ? 'var(--accent)' : '#1f1f35'}`, color: '#e2e0ff', fontSize: 13, fontFamily: "'DM Sans', sans-serif", maxWidth: '100%' }}>
+                <span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: '50%', flex: 'none', display: 'grid', placeItems: 'center', background: '#2a2450', fontFamily: SYNE, fontWeight: 800, fontSize: 12 }}>{b.name.slice(0, 1).toUpperCase()}</span>
+                <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{b.name}</span>
+                <span style={{ fontFamily: MONO, fontSize: 11, color: 'var(--accent)' }}>{b.editions}×</span>
+              </button>
+            ))}
+          </div>
+          {chosen && <div role="note" style={{ fontFamily: MONO, fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.6, padding: '8px 4px 0' }}>Went together {chosen.editions}×: {chosen.years.join(', ')}{chosen.streak > 1 ? ` · ${chosen.streak} years in a row` : ''}</div>}
+        </div>}
+    </>
   )
 }
 
@@ -149,18 +182,7 @@ function StatsTab({ group, edition, stats, compare, buddies, badges }) {
           </div>
         </div>
       )}
-      <div style={label}>Who went with you</div>
-      {buddies.length === 0
-        ? <div style={{ ...card, padding: 12, fontSize: 12.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>Tag friends on the festival and they appear here.</div>
-        : <div style={card}>{buddies.map(b => (
-          <div key={b.name} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid #1a1a24', minHeight: 48 }}>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <b style={{ display: 'block', fontFamily: SYNE, fontSize: 14, overflowWrap: 'anywhere' }}>{b.name}</b>
-              <span style={{ fontFamily: MONO, fontSize: 10.5, color: 'var(--text-muted)' }}>{b.years.join(', ')}{b.streak > 1 ? ` · ${b.streak} in a row` : ''}</span>
-            </span>
-            <span style={{ ...chip, color: 'var(--accent)', background: '#1a1a30' }}>went together {b.editions}×</span>
-          </div>
-        ))}</div>}
+      <Buddies buddies={buddies} />
       {shown.length > 0 && (
         <>
           <div style={label}>Festival badges · {fest.filter(b => b.earned).length} of {fest.length}</div>

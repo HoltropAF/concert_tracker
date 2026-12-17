@@ -19,10 +19,9 @@ import {showsToday, anniversaryShows, birthdaysToday, showCountdown, localDay, p
 import TicketFiles, { OfflineTicketLibrary, TicketFileSheet } from './TicketFiles'
 import {clearOfflineTickets, listTicketFiles, pruneExpiredTickets} from '../lib/ticketFiles'
 import ShowControlSheet from './ShowControlSheet'
-import ReferenceComparison from './ReferenceComparison'
 import ArtistPhotoSearch from './ArtistPhotoSearch'
 import {createBackStack} from '../lib/backStack'
-import {NavigationMemory,useRememberedState,useChangedValue} from './NavigationMemory'
+import {NavigationMemory,useRememberedState,useChangedValue,useForget} from './NavigationMemory'
 import PerformanceDetails from './PerformanceDetails'
 import ArtistMembers from './ArtistMembers'
 import ShowMemberLineups from './ShowMemberLineups'
@@ -392,7 +391,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.71'
+const APP_VERSION = '1.1.72'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -1191,7 +1190,7 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
 // * should require opening it, not a stray gesture.
 // * `compact` is forced on for any not-yet-happened show: there is no photo,
 // * rating or setlist to show yet, so the full card would be mostly empty.
-function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showVenue = true, onDelete = null, underYear = false }) {
+function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showVenue = true, onDelete = null, underYear = false, fallback = null }) {
   const saleTime = concert.ticketSaleAt ? new Date(concert.ticketSaleAt).getTime() : NaN;
   const saleStarted = saleTime <= Date.now();
   const past = isPast(concert.date) && !concert.wishlist;
@@ -1238,8 +1237,9 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
   };
 
   // * A square picture, or the artist's first letter without one.
-  const picture = showPhoto && (concert.photo
-    ? <PhotoImg eager path={concert.photo} pos={concert.photoPos} variant="list" style={{ position: 'absolute', inset: 0 }} />
+  const shot = concert.photo ? { path: concert.photo, pos: concert.photoPos } : fallback;
+  const picture = showPhoto && (shot
+    ? <PhotoImg eager path={shot.path} pos={shot.pos} variant="list" style={{ position: 'absolute', inset: 0 }} />
     : <span aria-hidden="true" className="st-thumb__letter">{(concert.artist || '?').trim().charAt(0).toUpperCase()}</span>);
   const where = showVenue ? (online ? formatOnlineLocation(concert) : [concert.venue, concert.room].filter(Boolean).join(' · ')) : '';
   const date = concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date) : '';
@@ -1779,10 +1779,11 @@ function normalizeConcertForm(concert) {
 // * this artist — which can't be computed from one row.
 // * `onNavigate` / `onOpenOther` hand control back up to ConcertTracker so tapping
 // * an artist, venue or friend here can switch tabs; this component never routes.
-function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {}, onUpdateSetting = null, onUpdateSettings = null, friends = [], onDelete, onNotify = () => {}, allArtists = [], photosEnabled = false, ticketAccount = 'guest', performerScope = 'all', startLog = false, startTab = 'general', onNavigate = () => {}, onOpenOther = null }) {
+function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSave, settings = {}, onUpdateSetting = null, onUpdateSettings = null, friends = [], onDelete, onNotify = () => {}, allArtists = [], photosEnabled = false, ticketAccount = 'guest', performerScope = 'all', startLog = false, startTab = 'general', onNavigate = () => {}, onOpenOther = null }) {
   useBackButton(onClose);
   const merchCategories = settings.merchCategories || ["T-shirt","Hoodie","Crewneck","Tote bag","Poster","Hat / Cap","Other"];
   const [editing, setEditing] = useState(false);
+  useEffect(() => { onEditing?.(editing); return () => onEditing?.(false) }, [editing]);
   const [editorTab, setEditorTab] = useState('show');
   const [showReceipt, setShowReceipt] = useState(false);
   const [shareMenu, setShareMenu] = useState(false);
@@ -2125,7 +2126,7 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
 
           {/* Tabs */}
           {!concert.wishlist && <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
-            {(concert.wishlist ? [['general', 'Overview'], ['updates', 'Updates']] : !past ? [['general','General'],['timetable','Timetable'],['tickets','Tickets'],['financial','Costs']] : [['general', 'General'], ['financial', 'Financial'], ...(past && (!isFestival || (concert.acts || []).length > 0) ? [['setlist', isFestival ? 'Lineup' : 'Setlist']] : [])]).map(([id, label]) => (
+            {(concert.wishlist ? [['general', 'Overview'], ['updates', 'Updates']] : !past ? [['general','General'],['timetable','Timetable'],['tickets','Tickets'],['financial','Costs']] : [['general', 'General'], ['financial', 'Financial'], ...(past && (!isFestival || (concert.acts || []).length > 0) ? [['setlist', isFestival ? 'Lineup' : 'Setlist']] : []), ['memories', 'Memories']]).map(([id, label]) => (
               <button key={id} onClick={() => setDetailTab(id)} style={{ flex: 1, background: detailTab === id ? "#1a1a30" : "none", border: `1px solid ${detailTab === id ? "#a78bfa" : "#1f1f35"}`, borderRadius: 8, padding: "7px 0", fontSize: 12, fontWeight: detailTab === id ? 700 : 400, color: detailTab === id ? "#a78bfa" : "#6b6a8f", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>{label}</button>
             ))}
           </div>}
@@ -2136,9 +2137,14 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           </>}
           {!concert.wishlist && past && detailTab === 'general' && (
           <>
-          {/* The picture; tap it for the venue drawing with your pin */}
-          <SpotCard concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting}
-            photo={concert.photo ? <PhotoImg path={concert.photo} pos={concert.photoPos} variant="detail" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 12 }} /> : null} />
+          {/* The picture; in person, tap it for the venue drawing with your pin. Without its own, the artist's. */}
+          {(() => {
+            const key = Object.keys(settings.artistPhotos || {}).find(name => name.toLowerCase() === (concert.artist || '').toLowerCase());
+            const shot = concert.photo ? { path: concert.photo, pos: concert.photoPos } : key && settings.artistPhotos[key] ? { path: settings.artistPhotos[key], pos: settings.artistPhotoPos?.[key] } : null;
+            const picture = shot ? <PhotoImg path={shot.path} pos={shot.pos} variant="detail" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 12 }} /> : null;
+            if (online) return picture && <div style={{ aspectRatio: '16 / 9', marginBottom: 14 }}>{picture}</div>;
+            return <SpotCard concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} photo={picture} />;
+          })()}
 
           <MoodGlow path={concert.photo || (typeof settings.artistPhotos?.[concert.artist] === 'string' ? settings.artistPhotos[concert.artist] : null)} />
           {ticketSaleBlock}
@@ -2289,18 +2295,37 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           )}
 
           {/* Notes */}
-          {!concert.wishlist && past && detailTab === 'general' && concert.notes && (
-            <div style={detailCard}>
-              {sec("Notes")}
-              <div style={{ color: "#c4c2f0", fontSize: 13, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{concert.notes}</div>
-            </div>
-          )}
 
-          {!concert.wishlist && past && detailTab === 'general' && !concert.notes && (
-            <div style={{ textAlign: "center", color: "#2e2e4a", fontSize: 12, fontFamily: "'DM Mono', monospace", padding: "24px 0" }}>no notes added</div>
-          )}
-
-          {past && detailTab === 'general' && <ReferenceComparison key={concert.id} concert={concert} onSave={onSave} />}
+          {/* Memories: your notes, the moments you marked and the night's playlist */}
+          {!concert.wishlist && past && detailTab === 'memories' && (() => {
+            const star = starOf(concert);
+            const starName = typeof star === 'string' ? star : star?.name;
+            return (
+              <>
+                <div style={detailCard}>
+                  {sec("Notes")}
+                  {concert.notes
+                    ? <div style={{ color: "#c4c2f0", fontSize: 13, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{concert.notes}</div>
+                    : <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>No notes yet. Tap Edit to write some.</div>}
+                </div>
+                {(starName || concert.criedSong) && (
+                  <div style={detailCard}>
+                    {sec("Moments")}
+                    {starName && <div style={{ color: "#c4c2f0", fontSize: 13, lineHeight: 1.8 }}>★ Song of the night: <b>{starName}</b>{star?.note ? ` · ${star.note}` : ''}</div>}
+                    {concert.criedSong && <div style={{ color: "#c4c2f0", fontSize: 13, lineHeight: 1.8 }}>💧 Cried at: <b>{concert.criedSong}</b></div>}
+                  </div>
+                )}
+                {hasSheet && (
+                  savedPlaylist(concert) ? (
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+                      <a href={savedPlaylist(concert).url} target="_blank" rel="noopener noreferrer" style={{ flex: '1 1 130px', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, border: '1px solid #1DB954', background: '#1DB954', color: '#08160d', fontFamily: "'DM Mono', monospace", fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>Open playlist</a>
+                      <button type="button" onClick={() => setPlaylistOpen(true)} style={{ flex: '1 1 130px', minHeight: 44, borderRadius: 10, border: '1px solid #1DB954', background: 'none', color: '#1DB954', fontFamily: "'DM Mono', monospace", fontSize: 12, cursor: 'pointer' }}>Update playlist</button>
+                    </div>
+                  ) : <button type="button" onClick={() => setPlaylistOpen(true)} style={{ display: 'block', width: '100%', minHeight: 44, marginBottom: 14, borderRadius: 10, border: '1px solid #1DB954', background: 'none', color: '#1DB954', fontFamily: "'DM Mono', monospace", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Make a Spotify playlist of this night</button>
+                )}
+              </>
+            );
+          })()}
 
           {/* Acts — festivals */}
           {detailTab === 'setlist' && isFestival && (concert.acts || []).length > 0 && (
@@ -2424,14 +2449,6 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
                   )}
                 </div>
                 {startTimes && <div style={{ fontFamily: "'DM Mono', monospace", fontSize: 11, color: 'var(--text-muted)', margin: '0 0 10px' }}>{startTimes}</div>}
-                {hasSheet && (
-                  savedPlaylist(concert) ? (
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-                      <a href={savedPlaylist(concert).url} target="_blank" rel="noopener noreferrer" style={{ flex: '1 1 130px', minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 10, border: '1px solid #1DB954', background: '#1DB954', color: '#08160d', fontFamily: "'DM Mono', monospace", fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>Open playlist</a>
-                      <button type="button" onClick={() => setPlaylistOpen(true)} style={{ flex: '1 1 130px', minHeight: 44, borderRadius: 10, border: '1px solid #1DB954', background: 'none', color: '#1DB954', fontFamily: "'DM Mono', monospace", fontSize: 12, cursor: 'pointer' }}>Update playlist</button>
-                    </div>
-                  ) : <button type="button" onClick={() => setPlaylistOpen(true)} style={{ display: 'block', width: '100%', minHeight: 44, marginBottom: 14, borderRadius: 10, border: '1px solid #1DB954', background: 'none', color: '#1DB954', fontFamily: "'DM Mono', monospace", fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>Make a Spotify playlist of this night</button>
-                )}
                 {(() => {
                   const formatMs = ms => { const m = Math.round(ms / 60000); const h = Math.floor(m / 60); return h > 0 ? `${h}h ${m % 60}m` : `${m}m`; };
                   // A partial sum is only useful as a lower bound if most of the show
@@ -3131,6 +3148,10 @@ function ConcertDetail({ concert, concerts = [], onClose, onSave, settings = {},
           return (
             <div style={{ marginBottom: 24 }}>
               <div style={labelStyle}>Setlist</div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36, marginBottom: 8, fontSize: 13, color: '#c4c2f0', cursor: 'pointer' }}>
+                <input type="checkbox" checked={!!form.djSet} onChange={e => update('djSet', e.target.checked)} style={{ width: 18, height: 18, accentColor: '#a78bfa' }} />
+                DJ set, no setlist
+              </label>
               {unassigned.length > 0 && <details style={{ color: '#9491b8', fontSize: 12, marginBottom: 10 }}>
                 <summary>Guest songs to assign</summary>
                 <p>Add the song if needed, then open it and select its guest.</p>
@@ -10601,6 +10622,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const [searchOpen, setSearchOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
   const [festOpen, setFestOpen] = useState(false)
+  const [navKey, setNavKey] = useState(0)
+  const editingRef = useRef(false)
+  const forget = useForget()
   useBackButton(() => setPeek(null), peek !== null)
   // * Opens the quick-choice menu before the form; the form reuses the same
   // * chooser in place when a user changes their selection.
@@ -10957,6 +10981,10 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // * All attended shows, whatever the Shows list happens to be filtered on.
   const attended = concerts.filter(c => !isWish(c) && isPastDate(c.date))
   const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'Settings' : isSummaryHeader ? 'all the music' : 'Stats'
+  const artistPicture = name => {
+    const key = Object.keys(settings.artistPhotos || {}).find(k => k.toLowerCase() === String(name || '').toLowerCase())
+    return key && settings.artistPhotos[key] ? { path: settings.artistPhotos[key], pos: settings.artistPhotoPos?.[key] } : null
+  }
   const renderConcertList = (list, showPhoto, deletable = false, history = false) => {
     if (history && settings.groupByYear !== false && (sortOrder === 'newest' || sortOrder === 'oldest')) {
       const years = [...new Set(list.map(c => (c.date || '').slice(0, 4)))]
@@ -10965,7 +10993,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         return (
           <div key={year}>
             <h3 className="st-year-head">{year || 'Unknown'}<span>{items.length} {items.length === 1 ? 'show' : 'shows'}</span></h3>
-            {items.map(c => <ConcertCard key={c.id} concert={c} underYear onOpen={handleOpenConcert} compact={compact} showPhoto={showPhoto}
+            {items.map(c => <ConcertCard key={c.id} concert={c} fallback={artistPicture(c.artist)} underYear onOpen={handleOpenConcert} compact={compact} showPhoto={showPhoto}
               showVenue={settings.showVenueOnCards !== false} />)}
           </div>
         )
@@ -10976,6 +11004,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         <ConcertCard
           key={c.id}
           concert={c}
+          fallback={artistPicture(c.artist)}
           onOpen={handleOpenConcert}
           compact={compact}
           showPhoto={showPhoto}
@@ -11073,17 +11102,33 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     handleOpenConcert(show)
     notify('The needle chose this one')
   }
+  const activeTab = view === 'home' ? 'shows' : inLibrary ? 'library' : view === 'settings' ? 'you' : isOverview ? 'home' : view === 'stats' ? 'stats' : null
+  // * A tap first closes whatever lies on top (a show, adding a show). Tapping the tab you
+  // * are already on goes back to its start. Returns false when you keep editing instead.
+  const tapTab = (id, restart) => {
+    if (editingRef.current && !window.confirm('Leave without saving your changes?')) return false
+    editingRef.current = false
+    const covered = !!selected || !!addFlowStep || showAdd
+    setSelected(null); setLogOnOpen(false); setAddFlowStep(null); setShowAdd(null); setPeek(null)
+    if (!covered && activeTab === id) { restart(); setNavKey(k => k + 1) }
+    return true
+  }
+  const restartShows = () => {
+    if (festOpen && bandsView) { forget(['Fest.']); return }
+    setFilterType('all'); setSearch(''); setSearchOpen(false); setToolsOpen(false)
+  }
+  const restartLibrary = () => forget(['ArtistsView.selected', 'ArtistsView.artistTab', 'ArtistsView.enteredVia', 'SongsView.selected', 'SongsView.enteredVia', 'VenuesView.selected', 'VenuesView.venueDetailTab', 'VenuesView.enteredVia', 'FriendsView.selected', 'FriendsView.friendScope', 'FriendsView.friendTab'])
   const BottomNav = () => (
     <BottomBar
       onHold={needlePick}
       spin={canPlay('animations') && getFunPrefs().celebrations}
       colours={barPalette(ACCENT_PRESETS[themed.accentColor]?.hex || ACCENT_PRESETS.violet.hex, { light: !!themed.lightMode, theme: themed.colorTheme || 'purple' })}
-      active={view === 'home' ? 'shows' : inLibrary ? 'library' : view === 'settings' ? 'you' : isOverview ? 'home' : view === 'stats' ? 'stats' : null}
-      onShows={() => setView('home')}
-      onLibrary={() => { if (libraryLast === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(libraryLast); }}
-      onHome={() => { setSelected(null); setView('stats'); setStatsTab('summary'); }}
-      onStats={() => { setView('stats'); if (!['review', 'badges'].includes(statsTab)) setStatsTab('review'); }}
-      onYou={() => setView('settings')}
+      active={activeTab}
+      onShows={() => { if (tapTab('shows', restartShows)) setView('home') }}
+      onLibrary={() => { if (!tapTab('library', restartLibrary)) return; if (libraryLast === 'friends') { setView('stats'); setStatsTab('friends') } else setView(libraryLast) }}
+      onHome={() => { if (tapTab('home', () => {})) { setView('stats'); setStatsTab('summary') } }}
+      onStats={() => { if (!tapTab('stats', () => { setStatsTab('review'); setBadgesFull(false) })) return; setView('stats'); if (!['review', 'badges'].includes(statsTab)) setStatsTab('review') }}
+      onYou={() => { if (tapTab('you', () => setYouPage('account'))) setView('settings') }}
     />
   )
 
@@ -11165,7 +11210,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     <div data-theme-shell="" style={appShell}>
       <div id="content-scroll" style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <div style={{ height: '100%' }} className={selectedExiting ? "slide-out-detail" : "slide-in-detail"} key={displaySelected.id}>
-        <ConcertDetail concert={displaySelected} concerts={concerts} startLog={logOnOpen} onClose={() => { setLogOnOpen(false); setSelected(null) }} onSave={handleSave} settings={settings} onUpdateSetting={onUpdateSetting} onUpdateSettings={onUpdateSettings} friends={allFriends} onDelete={deleteWithUndo} onNotify={notify} photosEnabled={!!userEmail} ticketAccount={ticketAccount} performerScope={performerScope} onOpenOther={c => setSelected(c)} onNavigate={({ view: v, artist: a, venue: ve, friendNames }) => { if (v === 'venues' && ve) setVenueReturnConcert(selected); if (v === 'artists' && a) setArtistReturnConcert(selected); setSelected(null); if (v === 'friends') { setPendingFriendSelect(friendNames?.length === 1 ? {name:friendNames[0]} : {names:friendNames||[]}); setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'venues' && ve) setPendingVenueSelect(ve); if (v === 'artists' && a) setPendingArtistSelect(a); } }} allArtists={[...new Set([
+        <ConcertDetail onEditing={on => { editingRef.current = on }} concert={displaySelected} concerts={concerts} startLog={logOnOpen} onClose={() => { setLogOnOpen(false); setSelected(null) }} onSave={handleSave} settings={settings} onUpdateSetting={onUpdateSetting} onUpdateSettings={onUpdateSettings} friends={allFriends} onDelete={deleteWithUndo} onNotify={notify} photosEnabled={!!userEmail} ticketAccount={ticketAccount} performerScope={performerScope} onOpenOther={c => setSelected(c)} onNavigate={({ view: v, artist: a, venue: ve, friendNames }) => { if (v === 'venues' && ve) setVenueReturnConcert(selected); if (v === 'artists' && a) setArtistReturnConcert(selected); setSelected(null); if (v === 'friends') { setPendingFriendSelect(friendNames?.length === 1 ? {name:friendNames[0]} : {names:friendNames||[]}); setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'venues' && ve) setPendingVenueSelect(ve); if (v === 'artists' && a) setPendingArtistSelect(a); } }} allArtists={[...new Set([
           ...concerts.map(c => c.artist),
           ...concerts.flatMap(c => (c.support || []).map(s => getSupportName(s))),
           ...concerts.flatMap(c => (c.acts || []).map(a => a.name || '').filter(Boolean)),
@@ -11213,7 +11258,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
       {/* Content */}
       <div id="content-scroll" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd} style={{ flex: 1, overflowY: view === 'stats' && (statsTab === 'charts' || statsTab === 'summary') ? 'hidden' : 'auto', overflowX: 'hidden', padding: view === 'stats' && (statsTab === 'charts' || statsTab === 'summary') ? '0' : '0 16px', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-        <div key={`${view}-${inStatsHub ? statsTab : ''}`} className={slide || 'tab-fade-in'} style={{ display: 'flex', flexDirection: 'column', flex: view === 'settings' ? '1 0 auto' : 1, minHeight: 0 }}>
+        <div key={`${view}-${inStatsHub ? statsTab : ''}-${navKey}`} className={slide || 'tab-fade-in'} style={{ display: 'flex', flexDirection: 'column', flex: view === 'settings' ? '1 0 auto' : 1, minHeight: 0 }}>
         {view === 'home' && (
           <>
             {concerts.length === 0 && (
@@ -11331,7 +11376,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                       <div className="st-pop" tabIndex={-1} data-initial-focus>
                         <div className="st-pop__head"><h2>{title}</h2><button type="button" aria-label="Close" onClick={() => setPeek(null)}>×</button></div>
                         {peek === 'want' && <WishlistCheckAll concerts={concerts} />}
-                        {items.map(c => <ConcertCard key={c.id} concert={c} compact showPhoto={settings.showListPhotos !== false} showVenue={settings.showVenueOnCards !== false}
+                        {items.map(c => <ConcertCard key={c.id} concert={c} fallback={artistPicture(c.artist)} compact showPhoto={settings.showListPhotos !== false} showVenue={settings.showVenueOnCards !== false}
                           onOpen={concert => { setPeek(null); handleOpenConcert(concert) }} onDelete={peek === 'want' ? (concert => { setPeek(null); deleteWithUndo(concert.id) }) : null} />)}
                         {items.length === 0 && <p>Nothing here any more.</p>}
                       </div>

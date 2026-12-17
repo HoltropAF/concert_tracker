@@ -252,75 +252,75 @@ export const BADGES = [
   ladder('busy-year', 'shows', 'Busy year', '📆', 'busiestYear', T5(5, 10, 15, 20, 30), 'attending many shows in one calendar year (5, 10, 15, 20, 30)', 'in a year', 'uncommon'),
   ladder('busy-month', 'shows', 'Busy month', '🗓️', 'busiestMonth', T3(3, 5, 8), 'attending many shows in one month (3, 5, 8)', 'in a month', 'uncommon'),
   ladder('every-month', 'shows', 'Every month', '🔄', 'monthsInYear', T3(6, 9, 12), 'attending a show in many different months of one year (6, 9, 12)', 'months', 'rare'),
-  ladder('long-haul', 'shows', 'Long haul', '🧭', 'yearsSinceFirst', T3(1, 5, 10), 'still logging years after your first show (1, 5, 10 years)', 'years', 'uncommon'),
-  ladder('midweek', 'shows', 'Midweek magic', '🌙', 'midweek', T3(5, 15, 30), 'going out on a Monday to Thursday (5, 15, 30)', 'shows'),
-  ladder('weekender', 'shows', 'Weekender', '🎉', 'weekender', T3(5, 15, 30), 'going out on a Friday, Saturday or Sunday (5, 15, 30)', 'shows'),
+  ladder('long-haul', 'shows', 'Long haul', '🧭', 'yearsSinceFirst', T5(1, 5, 10, 15, 20), 'still logging years after your first show (1, 5, 10, 15, 20 years)', 'years', 'uncommon'),
+  ladder('midweek', 'shows', 'Midweek magic', '🌙', 'midweek', T5(5, 15, 30, 50, 100), 'going out on a Monday to Thursday (5, 15, 30, 50, 100)', 'shows'),
+  ladder('weekender', 'shows', 'Weekender', '🎉', 'weekender', T5(5, 15, 30, 50, 100), 'going out on a Friday, Saturday or Sunday (5, 15, 30, 50, 100)', 'shows'),
   // Festivals
   flag('first-festival', 'festivals', 'First festival', '🎪', 'festivals', 'attending a festival', 'common'),
   ladder('festival-regular', 'festivals', 'Festival regular', '🏕️', 'festivals', T5(3, 5, 10, 15, 25), 'attending festivals (3, 5, 10, 15, 25)', 'festivals', 'uncommon'),
   flag('festival-marathon', 'festivals', 'Festival marathon', '🏃', 'longFestival', 'attending a festival that lasts 3 days or more'),
-  ladder('lineup-lover', 'festivals', 'Lineup lover', '🎸', 'lineupActs', T3(10, 25, 50), 'adding acts to the lineup of your festivals (10, 25, 50)', 'acts'),
-  ladder('festival-years', 'festivals', 'Festival years', '📅', 'festivalYears', T3(2, 3, 5), 'attending a festival in different years (2, 3, 5)', 'years', 'uncommon'),
+  ladder('lineup-lover', 'festivals', 'Lineup lover', '🎸', 'lineupActs', T5(10, 25, 50, 100, 250), 'adding acts to the lineup of your festivals (10, 25, 50, 100, 250)', 'acts'),
+  ladder('festival-years', 'festivals', 'Festival years', '📅', 'festivalYears', T5(2, 3, 5, 8, 10), 'attending a festival in different years (2, 3, 5, 8, 10)', 'years', 'uncommon'),
   flag('summer-fest', 'festivals', 'Summer festival', '☀️', 'summerFest', 'attending a festival between June and August'),
   flag('festival-abroad', 'festivals', 'Festival abroad', '🌍', 'festivalAbroad', 'attending a festival outside your default country (set it in Settings)', 'rare'),
-  ladder('festival-streak', 'festivals', 'Festival streak', '🔁', 'festivalStreak', T3(2, 3, 5), 'going to the same festival in consecutive years (2, 3, 5)', 'years in a row', 'rare'),
+  ladder('festival-streak', 'festivals', 'Festival streak', '🔁', 'festivalStreak', T5(2, 3, 5, 8, 10), 'going to the same festival in consecutive years (2, 3, 5, 8, 10)', 'years in a row', 'rare'),
   ladder('big-festival-day', 'festivals', 'Big festival day', '🎶', 'bigFestivalDay', T3(5, 10, 15), 'adding the acts you saw on one festival day (5, 10, 15)', 'acts', 'uncommon'),
   flag('festival-camper', 'festivals', 'Camper', '⛺', 'camper', 'marking a festival as one you camped at', 'common'),
   flag('festival-mud', 'festivals', 'Mud award', '🌧️', 'mudFestival', 'marking a festival as a muddy one', 'uncommon'),
-  ladder('festival-days', 'festivals', 'Festival days', '🌅', 'festivalDays', T3(3, 10, 20), 'spending days at festivals (3, 10, 20)', 'days'),
+  ladder('festival-days', 'festivals', 'Festival days', '🌅', 'festivalDays', T5(3, 10, 20, 40, 75), 'spending days at festivals (3, 10, 20, 40, 75)', 'days'),
   // Artists
   ladder('many-voices', 'artists', 'Many voices', '🎤', 'artists', T5(10, 25, 50, 100, 200), 'seeing different artists (10, 25, 50, 100, 200)', 'artists'),
-  ladder('same-artist', 'artists', 'Same artist, again', '💜', 'sameArtist', T3(3, 5, 10), 'seeing the same artist again and again (3, 5, 10 times)', 'times', 'uncommon'),
+  ladder('same-artist', 'artists', 'Same artist, again', '💜', 'sameArtist', T5(3, 5, 10, 15, 25), 'seeing the same artist again and again (3, 5, 10, 15, 25 times)', 'times', 'uncommon'),
   flag('encore', 'artists', 'Encore', '🔁', 'artistsTwice', 'seeing an artist for a second time', 'common'),
-  ladder('repeat-fan', 'artists', 'Repeat fan', '🌟', 'artistsTwice', T3(3, 10, 25), 'seeing several artists more than once (3, 10, 25)', 'artists', 'uncommon'),
+  ladder('repeat-fan', 'artists', 'Repeat fan', '🌟', 'artistsTwice', T5(3, 10, 25, 50, 100), 'seeing several artists more than once (3, 10, 25, 50, 100)', 'artists', 'uncommon'),
   ladder('new-artists-year', 'artists', 'Fresh ears', '👂', 'newArtistsYear', T3(5, 10, 20), 'seeing new artists in one year (5, 10, 20)', 'new artists', 'uncommon'),
-  ladder('opening-act', 'artists', 'Opening act', '🎺', 'supportSeen', T3(1, 5, 10), 'seeing an artist as a support act or guest (1, 5, 10)', 'shows'),
+  ladder('opening-act', 'artists', 'Opening act', '🎺', 'supportSeen', T5(1, 5, 10, 25, 50), 'seeing an artist as a support act or guest (1, 5, 10, 25, 50)', 'shows'),
   ladder('genre-hopper', 'artists', 'Genre hopper', '🎸', 'genres', T3(3, 6, 10), 'seeing shows in different genres (3, 6, 10)', 'genres'),
   ladder('subgenre-hopper', 'artists', 'Sound explorer', '🔊', 'subgenres', T3(5, 10, 20), 'seeing shows in different subgenres (5, 10, 20)', 'subgenres', 'uncommon'),
   ladder('language-hopper', 'artists', 'Many tongues', '🗣️', 'languages', T3(2, 4, 6), 'seeing artists who sing in different languages (2, 4, 6)', 'languages', 'rare'),
   ladder('loyal-years', 'artists', 'Loyal over the years', '⏳', 'loyalYears', T3(2, 3, 5), 'seeing the same artist in different years (2, 3, 5)', 'years', 'rare'),
-  ladder('genre-fan', 'artists', 'Genre fan', '🎼', 'genreFan', T3(5, 10, 25), 'seeing many shows in your favourite genre (5, 10, 25)', 'shows'),
+  ladder('genre-fan', 'artists', 'Genre fan', '🎼', 'genreFan', T5(5, 10, 25, 50, 100), 'seeing many shows in your favourite genre (5, 10, 25, 50, 100)', 'shows'),
   // Venues and cities
   ladder('venue-explorer', 'venues', 'Venue explorer', '🏟️', 'venues', T5(3, 10, 25, 50, 100), 'seeing shows at different venues (3, 10, 25, 50, 100)', 'venues'),
   ladder('city-hopper', 'venues', 'City hopper', '🏙️', 'cities', T5(3, 10, 25, 50, 100), 'seeing shows in different cities (3, 10, 25, 50, 100)', 'cities', 'uncommon'),
   ladder('passport', 'venues', 'Passport stamps', '🛂', 'countries', T5(2, 5, 10, 15, 25), 'seeing shows in different countries (2, 5, 10, 15, 25)', 'countries', 'uncommon'),
   ladder('home-venue', 'venues', 'Home venue', '🏠', 'homeVenue', T5(3, 5, 10, 20, 40), 'going back to the same venue (3, 5, 10, 20, 40 times)', 'visits', 'uncommon'),
-  ladder('home-city', 'venues', 'Home town', '🏡', 'cityHome', T3(5, 10, 25), 'seeing many shows in one city (5, 10, 25)', 'shows'),
-  ladder('club-night', 'venues', 'Club night', '🍺', 'smallVenue', T3(1, 5, 10), 'seeing a show at a small venue (1, 5, 10)', 'shows'),
-  ladder('big-night', 'venues', 'Big night', '🏟', 'bigVenue', T3(1, 5, 10), 'seeing a show in an arena or stadium (1, 5, 10)', 'shows'),
+  ladder('home-city', 'venues', 'Home town', '🏡', 'cityHome', T5(5, 10, 25, 50, 100), 'seeing many shows in one city (5, 10, 25, 50, 100)', 'shows'),
+  ladder('club-night', 'venues', 'Club night', '🍺', 'smallVenue', T5(1, 5, 10, 25, 50), 'seeing a show at a small venue (1, 5, 10, 25, 50)', 'shows'),
+  ladder('big-night', 'venues', 'Big night', '🏟', 'bigVenue', T5(1, 5, 10, 25, 50), 'seeing a show in an arena or stadium (1, 5, 10, 25, 50)', 'shows'),
   ladder('every-size', 'venues', 'Every size', '📏', 'venueSizes', T3(2, 3, 5), 'seeing shows at venues of different sizes (2, 3, 5)', 'sizes', 'rare'),
   ladder('new-venues-year', 'venues', 'New rooms', '🚪', 'newVenuesYear', T3(3, 5, 10), 'visiting new venues in one year (3, 5, 10)', 'new venues', 'uncommon'),
   // Travel
   ladder('on-the-road', 'travel', 'On the road', '🚆', 'km', T5(250, 1000, 2500, 5000, 10000), 'travelling between your venues in a straight line (250, 1,000, 2,500, 5,000, 10,000 km)', 'km', 'uncommon'),
   ladder('far-hop', 'travel', 'Far hop', '✈️', 'farHop', T3(100, 500, 1000), 'a long journey from one show to the next (100, 500, 1,000 km)', 'km', 'rare'),
-  ladder('abroad', 'travel', 'Abroad', '🌐', 'abroad', T3(1, 5, 15), 'seeing shows outside your default country (1, 5, 15; set it in Settings)', 'shows', 'uncommon'),
+  ladder('abroad', 'travel', 'Abroad', '🌐', 'abroad', T5(1, 5, 15, 30, 50), 'seeing shows outside your default country (1, 5, 15, 30, 50; set it in Settings)', 'shows', 'uncommon'),
   flag('border-crosser', 'travel', 'Border crosser', '🛃', 'borderCrosser', 'going from a show in one country straight to a show in another', 'rare'),
-  ladder('at-home', 'travel', 'Front row at home', '🛋️', 'online', T3(1, 5, 10), 'attending online shows (1, 5, 10)', 'shows'),
+  ladder('at-home', 'travel', 'Front row at home', '🛋️', 'online', T5(1, 5, 10, 25, 50), 'attending online shows (1, 5, 10, 25, 50)', 'shows'),
   // Songs and setlists
   ladder('setlist-keeper', 'songs', 'Setlist keeper', '📝', 'setlists', T5(1, 10, 25, 50, 100), 'saving the setlist of shows (1, 10, 25, 50, 100)', 'setlists'),
   ladder('songs-logged', 'songs', 'Song collector', '🎵', 'songsLogged', T5(50, 250, 500, 1000, 2500), 'logging songs heard live (50, 250, 500, 1,000, 2,500)', 'songs', 'uncommon'),
   ladder('unique-songs', 'songs', 'Different songs', '🎧', 'uniqueSongs', T5(25, 100, 250, 500, 1000), 'hearing different songs live (25, 100, 250, 500, 1,000)', 'songs', 'rare'),
   ladder('song-repeat', 'songs', 'Sing-along classic', '🔂', 'songRepeat', T3(3, 5, 10), 'hearing the same song live at different shows (3, 5, 10 times)', 'times', 'rare'),
   ladder('long-set', 'songs', 'Long set', '⏱️', 'longSet', T3(20, 30, 40), 'a show with a long setlist (20, 30, 40 songs)', 'songs', 'uncommon'),
-  ladder('singalong', 'songs', 'Sing-along night', '🎙️', 'singalong', T3(1, 5, 10), 'shows with 20 or more songs logged (1, 5, 10)', 'shows'),
+  ladder('singalong', 'songs', 'Sing-along night', '🎙️', 'singalong', T5(1, 5, 10, 25, 50), 'shows with 20 or more songs logged (1, 5, 10, 25, 50)', 'shows'),
   // Ratings and notes
   ladder('critic', 'ratings', 'Critic', '⭐', 'rated', T5(1, 10, 25, 50, 100), 'rating your shows (1, 10, 25, 50, 100)', 'ratings'),
   ladder('perfect-score', 'ratings', 'Perfect score', '🌟', 'perfect', T5(1, 5, 10, 25, 50), 'giving shows the top rating (1, 5, 10, 25, 50)', 'top ratings', 'uncommon'),
   ladder('storyteller', 'ratings', 'Storyteller', '📖', 'notes', T5(1, 10, 25, 50, 100), 'writing a note on shows (1, 10, 25, 50, 100)', 'notes'),
   ladder('photographer', 'ratings', 'Photographer', '📷', 'photos', T5(1, 10, 25, 50, 100), 'adding a photo to shows (1, 10, 25, 50, 100)', 'photos'),
-  ladder('all-time-favourites', 'ratings', 'All-time favourites', '💛', 'favourites', T3(1, 5, 10), 'marking shows as all-time favourites (1, 5, 10)', 'favourites', 'uncommon'),
-  ladder('cried-here', 'ratings', 'Cried here', '💧', 'cried', T3(1, 3, 10), 'tagging a show "Cried" (1, 3, 10)', 'shows', 'uncommon'),
-  ladder('tagger', 'ratings', 'Tag keeper', '🏷️', 'tagged', T3(5, 25, 50), 'adding tags to shows (5, 25, 50)', 'shows'),
-  ladder('full-memory', 'ratings', 'Full memory', '🧠', 'fullMemory', T3(1, 10, 25), 'shows with a rating, photo, note and setlist (1, 10, 25)', 'shows', 'rare'),
+  ladder('all-time-favourites', 'ratings', 'All-time favourites', '💛', 'favourites', T5(1, 5, 10, 25, 50), 'marking shows as all-time favourites (1, 5, 10, 25, 50)', 'favourites', 'uncommon'),
+  ladder('cried-here', 'ratings', 'Cried here', '💧', 'cried', T5(1, 3, 10, 25, 50), 'tagging a show "Cried" (1, 3, 10, 25, 50)', 'shows', 'uncommon'),
+  ladder('tagger', 'ratings', 'Tag keeper', '🏷️', 'tagged', T5(5, 25, 50, 100, 250), 'adding tags to shows (5, 25, 50, 100, 250)', 'shows'),
+  ladder('full-memory', 'ratings', 'Full memory', '🧠', 'fullMemory', T5(1, 10, 25, 50, 100), 'shows with a rating, photo, note and setlist (1, 10, 25, 50, 100)', 'shows', 'rare'),
   ladder('fair-judge', 'ratings', 'Fair judge', '⚖️', 'fairJudge', T3(3, 4, 5), 'using different ratings, not only the same one (3, 4, 5 different)', 'ratings', 'uncommon'),
   // Friends
   ladder('better-together', 'friends', 'Better together', '🤝', 'withFriends', T5(1, 10, 25, 50, 100), 'adding friends to shows (1, 10, 25, 50, 100)', 'shows'),
   ladder('crew', 'friends', 'Concert crew', '👯', 'friends', T5(3, 10, 20, 40, 80), 'going with different friends (3, 10, 20, 40, 80)', 'friends', 'uncommon'),
   ladder('best-friend', 'friends', 'Best concert buddy', '🫶', 'bestFriend', T5(3, 5, 10, 25, 50), 'going to many shows with the same friend (3, 5, 10, 25, 50)', 'shows', 'uncommon'),
   ladder('flying-solo', 'friends', 'Flying solo', '🧍', 'solo', T5(1, 5, 10, 25, 50), 'marking shows as solo (1, 5, 10, 25, 50)', 'solo shows'),
-  ladder('group-night', 'friends', 'Group night', '🎊', 'groupNight', T3(1, 5, 10), 'shows with 4 or more friends (1, 5, 10)', 'shows', 'uncommon'),
-  ladder('plus-one', 'friends', 'Plus one', '👫', 'plusOne', T3(5, 15, 30), 'shows with exactly one friend (5, 15, 30)', 'shows'),
-  ladder('festival-friends', 'friends', 'Festival friends', '🧑‍🤝‍🧑', 'festivalFriends', T3(1, 3, 10), 'festivals with friends (1, 3, 10)', 'festivals'),
+  ladder('group-night', 'friends', 'Group night', '🎊', 'groupNight', T5(1, 5, 10, 25, 50), 'shows with 4 or more friends (1, 5, 10, 25, 50)', 'shows', 'uncommon'),
+  ladder('plus-one', 'friends', 'Plus one', '👫', 'plusOne', T5(5, 15, 30, 50, 100), 'shows with exactly one friend (5, 15, 30, 50, 100)', 'shows'),
+  ladder('festival-friends', 'friends', 'Festival friends', '🧑‍🤝‍🧑', 'festivalFriends', T5(1, 3, 10, 20, 30), 'festivals with friends (1, 3, 10, 20, 30)', 'festivals'),
   ladder('new-friends-year', 'friends', 'New faces', '🙋', 'newFriendsYear', T3(2, 5, 10), 'going out with new friends in one year (2, 5, 10)', 'new friends', 'uncommon'),
   // Streaks and dates
   ladder('every-year', 'streaks', 'Every year', '🔁', 'yearRun', T5(2, 3, 5, 8, 10), 'attending at least one show in each of several years in a row (2, 3, 5, 8, 10)', 'years', 'uncommon'),
@@ -336,9 +336,9 @@ export const BADGES = [
   flag('friday-13', 'streaks', 'Friday the 13th', '🕯️', 'friday13', 'attending a show on a Friday the 13th', 'rare'),
   flag('birthday-week', 'streaks', 'Birthday week', '🎈', 'birthdayWeek', 'attending a show within 3 days of your birthday (set it in Settings > Profile)', 'rare'),
   // Collector
-  ladder('wishlist-dreamer', 'collector', 'Wishlist dreamer', '💭', 'wishlist', T3(3, 10, 25), 'keeping shows on your wishlist (3, 10, 25)', 'wishlist shows'),
+  ladder('wishlist-dreamer', 'collector', 'Wishlist dreamer', '💭', 'wishlist', T5(3, 10, 25, 50, 100), 'keeping shows on your wishlist (3, 10, 25, 50, 100)', 'wishlist shows'),
   ladder('planner', 'collector', 'Planner', '🗓️', 'upcoming', T3(1, 3, 5), 'having shows coming up (1, 3, 5)', 'upcoming', 'common'),
-  ladder('map-maker', 'collector', 'Map maker', '📍', 'mapMaker', T3(5, 15, 30), 'having venues with a map position (5, 15, 30)', 'venues', 'uncommon'),
+  ladder('map-maker', 'collector', 'Map maker', '📍', 'mapMaker', T5(5, 15, 30, 50, 100), 'having venues with a map position (5, 15, 30, 50, 100)', 'venues', 'uncommon'),
   flag('safety-net', 'collector', 'Safety net', '🛟', 'safetyNet', 'making a complete backup or an export'),
   flag('profile-complete', 'collector', 'Know thyself', '🪪', 'profileComplete', 'adding your name and birthday to your profile'),
   flag('spotify-linked', 'collector', 'Connected', '🔗', 'spotify', 'connecting Spotify'),
@@ -394,13 +394,14 @@ export function evaluateBadges(concerts, options = {}) {
 }
 
 // * Levels: level L starts at 25 * L * (L - 1) XP (50, 150, 300, 500...).
-export const LEVEL_TITLES = ['Newcomer', 'Ticket holder', 'Regular', 'Front row', 'Crowd favourite', 'Backstage pass', 'Road crew', 'Headliner', 'Tour veteran', 'Legend', 'Hall of famer', 'Living legend']
+// * Each name covers a few levels; the number is the first level that carries it.
+export const LEVEL_BANDS = [[1, 'Newcomer'], [4, 'Ticket holder'], [7, 'Front row'], [11, 'Backstage pass'], [16, 'Headliner'], [21, 'Living legend']]
 export function levelFor(xp) {
   const safe = Math.max(0, Number(xp) || 0)
   let level = 1
   while (safe >= 25 * (level + 1) * level) level += 1
   const start = 25 * level * (level - 1), end = 25 * (level + 1) * level
-  return { level, title: LEVEL_TITLES[Math.min(level, LEVEL_TITLES.length) - 1], xp: safe, into: safe - start, needed: end - start, fraction: (safe - start) / (end - start) }
+  return { level, title: LEVEL_BANDS.findLast(([from]) => level >= from)[1], xp: safe, into: safe - start, needed: end - start, fraction: (safe - start) / (end - start) }
 }
 
 // * Started-but-unfinished badges, closest to their next tier first. Secret badges that

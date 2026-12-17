@@ -307,7 +307,7 @@ div.st-nav-item { cursor: default; }
 .st-board__dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 4px 0 8px; }
 .st-board__dots i { width: 6px; height: 6px; border-radius: 9px; background: #4a4470; transition: width 0.3s; }
 .st-board__dots i.on { width: 16px; background: var(--accent); }
-.st-goes { flex: none; margin-top: auto; padding-bottom: 24px; }
+.st-goes { flex: none; margin-top: auto; padding-bottom: 46px; }
 .st-go { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 4px 2px; border: 0; border-bottom: 1px solid #2a2750; background: none; color: #e2e0ff; text-align: left; cursor: pointer; }
 .st-go svg { flex: none; }
 .st-go span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -513,11 +513,11 @@ div.st-nav-item { cursor: default; }
 .st-pop:focus { outline: none; }
 
 /* Shows: title on the left with its tools, a count line and underlined type tabs. */
-.st-top { display: flex; align-items: center; gap: 6px; padding: 0 16px; }
+.st-top { display: flex; align-items: center; gap: 0; padding: 0 16px; }
 .st-top h1 { flex: 1; min-width: 0; margin: 0; font: 800 28px/1.1 'Syne', sans-serif; color: #e2e0ff; }
-.st-top button { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 99px; background: none; color: var(--accent); cursor: pointer; }
+.st-top button { flex: none; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 99px; background: none; color: var(--accent); cursor: pointer; }
 .st-top button[aria-expanded="true"], .st-top button[data-on] { background: rgba(167, 139, 250, .18); }
-.st-top svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.st-top svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .st-top__count { margin: -2px 0 8px; padding: 0; font: 11px 'DM Mono', monospace; color: var(--text-muted); }
 .st-top__count button { padding: 6px 0; margin: -6px 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .st-tabs { display: flex; gap: 20px; padding: 4px 16px 6px; }

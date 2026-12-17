@@ -27,3 +27,9 @@ test('unfinished: past shows missing something; a festival needs no setlist', ()
   assert.deepEqual(unfinishedShows(shows, { isPast }).map(x => x.missing), [['rating']])
   assert.deepEqual(unfinishedShows(shows, { isPast, photos: true }).map(x => x.missing), [['rating', 'photo']])
 })
+
+test('a DJ set has no setlist to finish', () => {
+  const show = { id: 'dj', date: '2020-01-01', type: 'concert', rating: 4, djSet: true }
+  assert.deepEqual(unfinishedShows([show], { isPast: () => true }), [])
+  assert.equal(unfinishedShows([{ ...show, djSet: false }], { isPast: () => true }).length, 1)
+})

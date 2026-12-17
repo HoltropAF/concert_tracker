@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.72 — 17 December 2026
+- Fewer level names, each covering a few levels. Many badges now go up to platinum and diamond; what you earned stays.
+- All badge cards are the same size.
+- A show has a Memories tab with your notes, your moments and the Spotify playlist. The setlist comparison is gone from General.
+- Tick "DJ set, no setlist" and that show no longer waits under Finish your shows.
+- The bottom buttons work from a show page too. Tapping the tab you are on takes you back to its start.
+- Cards and online shows use the artist picture when a show has none of its own.
+- Smaller icons on Shows, a plainer "Tap" on the picture, and the shortcuts on all the music sit clear of the compass.
+
 ## 1.1.71 — 17 December 2026
 - A festival page is calmer: the year sits on the wristband with arrows, and General, Line-up, Stats and Memories are tabs. Line-up shows one day at a time, grouped by stage. Stats is three numbers, a bar per year and a few facts, with one row of your festival badges; tap one to see what it is for. Memories is a timeline: a sentence and a photo for each day, with the share card below. Pick which day photo shows on General. General shows the photo and the basics, including your tags. The add button is hidden there.
 - The wristband colours for festivals moved from Shows > Fest to Settings > Look.

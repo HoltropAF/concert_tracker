@@ -29,3 +29,9 @@ export function useRememberedState(key,initial){
   }
   return [value,set]
 }
+
+// * Forget the remembered choices that start with one of these, so a tab opens at its start again.
+export function useForget(){
+  const memory=useContext(Context)
+  return prefixes=>{for(const key of [...(memory?.keys()||[])])if(prefixes.some(p=>key.startsWith(p)))memory.delete(key)}
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Dialog from './Dialog'
 import StageMap from './StageMap'
-import { BUILT_IN, VIEW, layoutById, parseLayoutCode, readLayouts, spotOf, spotText, suggestLayout } from '../lib/stageLayout'
+import { VIEW, layoutById, layoutChoices, layoutIdFor, parseLayoutCode, readLayouts, spotOf, spotText, suggestLayout } from '../lib/stageLayout'
 
 // * "Where you were": a small drawing on the show, and the pop-up to drop, move or remove your pin,
 // * pick the layout and add a new layout from a code.
@@ -13,7 +13,7 @@ const main = { ...ghost, border: 0, background: 'var(--accent)', color: '#0c0c14
 function Editor({ concert, concerts, settings, onSave, onUpdateSetting, onClose }) {
   const existing = spotOf(concert)
   const added = readLayouts(settings.stageLayouts)
-  const [layoutId, setLayoutId] = useState(existing?.layout || suggestLayout(concerts, concert))
+  const [layoutId, setLayoutId] = useState(existing ? layoutIdFor(concert, existing.layout) : suggestLayout(concerts, concert))
   const [pin, setPin] = useState(existing && existing.x != null ? { x: existing.x, y: existing.y } : null)
   const [block, setBlock] = useState(existing?.block || '')
   const [row, setRow] = useState(existing?.row || '')
@@ -35,13 +35,12 @@ function Editor({ concert, concerts, settings, onSave, onUpdateSetting, onClose 
       setLayoutId(id); setCode(''); setCodeMessage(`Added "${parsed.name}".`)
     } catch (e) { setCodeMessage(e.message || 'That layout code does not work.') }
   }
-  const removeLayout = () => { onUpdateSetting('stageLayouts', added.filter(l => l.id !== layoutId)); setLayoutId('end') }
+  const removeLayout = () => { onUpdateSetting('stageLayouts', added.filter(l => l.id !== layoutId)); setLayoutId(layoutIdFor(concert, null)) }
   return (
     <Dialog title="Where you were" onClose={onClose}>
       <label style={{ display: 'block', fontSize: 10, fontFamily: MONO, color: 'var(--text-muted)', margin: '6px 0 8px' }}>Layout
         <select value={layoutId} onChange={e => setLayoutId(e.target.value)} style={field}>
-          {Object.entries(BUILT_IN).map(([id, l]) => <option key={id} value={id}>{l.name}</option>)}
-          {added.map(l => <option key={l.id} value={l.id}>{l.layout.name}</option>)}
+          {layoutChoices(concert, settings.stageLayouts).map(group => <optgroup key={group.label} label={group.label}>{group.items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>)}
         </select>
       </label>
       <StageMap layout={layout} settings={settings} spot={pin} onPick={setPin} onRemove={() => setPin(null)} />
@@ -70,6 +69,11 @@ function Editor({ concert, concerts, settings, onSave, onUpdateSetting, onClose 
 // * The show's picture turns into the venue drawing with your pin and back again. With Reduce
 // * Motion (or Animations off) the two cross-fade instead of turning.
 const CSS = `
+@keyframes st-hint-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes st-hint-float{0%,100%{transform:none}50%{transform:translateY(-3px)}}
+.st-hint{animation:st-hint-in 1.2s ease .5s both,st-hint-float 4.5s ease-in-out 1.7s infinite}
+:root[data-motion="reduced"] .st-hint{animation:none}
+@media (prefers-reduced-motion:reduce){.st-hint{animation:none}}
 .st-face [role="button"]{pointer-events:auto}
 .st-face{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:12px;overflow:hidden;visibility:hidden;transform:rotateY(90deg);transition:transform .18s ease-in,visibility 0s .18s,opacity .25s}
 .st-face[data-on]{visibility:visible;transform:rotateY(0);transition:transform .18s ease-out .18s,visibility 0s .18s,opacity .25s}
@@ -83,7 +87,7 @@ export default function SpotCard({ concert, concerts = [], settings = {}, onSave
   const [open, setOpen] = useState(false)
   const [map, setMap] = useState(false)
   const spot = spotOf(concert)
-  const layout = layoutById(spot?.layout || suggestLayout(concerts, concert), settings.stageLayouts)
+  const layout = layoutById(spot ? layoutIdFor(concert, spot.layout) : suggestLayout(concerts, concert), settings.stageLayouts)
   const can = !!onSave && !!onUpdateSetting
   return (
     <div style={{ position: 'relative', aspectRatio: `${VIEW.w} / ${VIEW.h}`, marginBottom: 14 }}>
@@ -103,7 +107,7 @@ export default function SpotCard({ concert, concerts = [], settings = {}, onSave
       <button type="button" onClick={() => setMap(v => !v)} aria-pressed={map} aria-label={map ? 'Show the picture' : spot ? `Show where you were${spotText(spot) ? `: ${spotText(spot)}` : ''}` : 'Show the venue drawing'}
         style={{ position: 'absolute', inset: 0, width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', borderRadius: 12 }}>
       </button>
-      <span aria-hidden="true" style={{ ...pill, position: 'absolute', right: 8, bottom: 8, zIndex: 2, pointerEvents: 'none' }}>{map ? '⇄ Picture' : '📍 Where you were'}</span>
+      <span key={map ? 'back' : 'front'} aria-hidden="true" className="st-hint" style={{ ...pill, position: 'absolute', right: 8, bottom: 8, zIndex: 2, pointerEvents: 'none' }}>{map ? '📷 Tap for photo' : '📍 Tap for venue'}</span>
       {map && can && <button type="button" onClick={() => setOpen(true)} style={{ ...pill, position: 'absolute', right: 8, top: 8, zIndex: 2, minHeight: 36, border: '1px solid #56507a', cursor: 'pointer' }}>{spot ? 'Edit pin' : 'Add your pin'}</button>}
       {open && <Editor concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} onClose={() => setOpen(false)} />}
     </div>

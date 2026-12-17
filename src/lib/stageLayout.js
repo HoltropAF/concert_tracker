@@ -1,6 +1,8 @@
 // * "Where you were": venue drawings described as small data, never as markup. A layout is
 // * validated strictly (known keys only, numbers inside the 910 x 715 drawing, short texts),
 // * turned into plain shapes by drawList, and those are painted by our own SVG and canvas code.
+import { VENUE_LAYOUTS } from './stageVenues.js'
+
 export const VIEW = { w: 910, h: 715, cx: 455, cy: 357 }
 export const MAX_CODE = 8000
 
@@ -28,7 +30,31 @@ export const BUILT_IN = {
       { type: 'text', x: 462, y: 363, text: 'STAGE' },
     ],
   },
+  ...VENUE_LAYOUTS,
 }
+
+// * Who a built-in drawing is for. Without an entry it suits any show.
+const ONLY = { centre: { artist: /^bts$/i }, 'ziggo-end': { venue: /ziggo\s*dome/i }, 'ziggo-runway': { venue: /ziggo\s*dome/i } }
+export function layoutAllowed(id, concert) {
+  const rule = Object.hasOwn(ONLY, id) ? ONLY[id] : null
+  if (!rule) return true
+  return rule.artist ? rule.artist.test(String(concert?.artist || '').trim()) : rule.venue.test(String(concert?.venue || ''))
+}
+export const defaultLayout = concert => layoutAllowed('ziggo-end', concert) ? 'ziggo-end' : 'end'
+
+// * The choices for one show, the ones made for its venue or artist first.
+export function layoutChoices(concert, added) {
+  const mine = Object.keys(ONLY).filter(id => layoutAllowed(id, concert))
+  const groups = []
+  const venue = mine.filter(id => ONLY[id].venue), artist = mine.filter(id => ONLY[id].artist)
+  if (venue.length) groups.push({ label: `For ${String(concert.venue).trim()}`, items: venue.map(id => ({ id, name: BUILT_IN[id].name })) })
+  if (artist.length) groups.push({ label: `For ${String(concert.artist).trim()}`, items: artist.map(id => ({ id, name: BUILT_IN[id].name })) })
+  groups.push({ label: 'General', items: [...Object.keys(BUILT_IN).filter(id => !Object.hasOwn(ONLY, id)).map(id => ({ id, name: BUILT_IN[id].name })), ...readLayouts(added).map(l => ({ id: l.id, name: l.layout.name }))] })
+  return groups
+}
+
+// * The drawing a show is shown on: its chosen one, or the default when that one is not for it.
+export const layoutIdFor = (concert, id) => id && layoutAllowed(id, concert) ? id : defaultLayout(concert)
 
 // ---- strict validation ----
 const fail = why => { throw new Error(why) }
@@ -39,17 +65,20 @@ const word = (v, max, what) => (typeof v === 'string' && v.trim() && v.length <=
 const list = (v, max, what) => v === undefined ? [] : (Array.isArray(v) && v.length <= max) ? v : fail(`${what} must be a list of at most ${max}`)
 const X = (v, what) => num(v, 0, VIEW.w, what), Y = (v, what) => num(v, 0, VIEW.h, what)
 
+const POINTS = (v, what) => (Array.isArray(v) && v.length >= 3 && v.length <= 24) ? v.map(p => (Array.isArray(p) && p.length === 2) ? [X(p[0], `${what} x`), Y(p[1], `${what} y`)] : fail(`${what} needs pairs of x and y`)) : fail(`${what} must be 3 to 24 points`)
+
 const SHAPES = {
+  poly: s => ({ points: POINTS(s.points, 'points') }),
   rect: s => ({ x: X(s.x, 'x'), y: Y(s.y, 'y'), w: num(s.w, 1, VIEW.w, 'w'), h: num(s.h, 1, VIEW.h, 'h'), r: num(s.r ?? 0, 0, 200, 'r') }),
   circle: s => ({ cx: X(s.cx, 'cx'), cy: Y(s.cy, 'cy'), r: num(s.r, 1, 300, 'r') }),
   line: s => ({ x1: X(s.x1, 'x1'), y1: Y(s.y1, 'y1'), x2: X(s.x2, 'x2'), y2: Y(s.y2, 'y2'), w: num(s.w ?? 18, 2, 80, 'w'), ...(s.cap ? { cap: true } : {}) }),
-  text: s => ({ x: X(s.x, 'x'), y: Y(s.y, 'y'), text: word(s.text, 24, 'text'), ...(s.dark ? { dark: true } : {}) }),
+  text: s => ({ x: X(s.x, 'x'), y: Y(s.y, 'y'), text: word(s.text, 24, 'text'), ...(s.dark ? { dark: true } : {}), ...(s.size === undefined ? {} : { size: num(s.size, 10, 48, 'size') }) }),
 }
-const SHAPE_KEYS = { rect: ['x', 'y', 'w', 'h', 'r'], circle: ['cx', 'cy', 'r'], line: ['x1', 'y1', 'x2', 'y2', 'w', 'cap'], text: ['x', 'y', 'text', 'dark'] }
+const SHAPE_KEYS = { poly: ['points'], rect: ['x', 'y', 'w', 'h', 'r'], circle: ['cx', 'cy', 'r'], line: ['x1', 'y1', 'x2', 'y2', 'w', 'cap'], text: ['x', 'y', 'text', 'dark', 'size'] }
 
 export function validateLayout(raw) {
   const o = plain(raw, 'The layout')
-  only(o, ['v', 'name', 'tiers', 'standing', 'stage'], 'The layout')
+  only(o, ['v', 'name', 'tiers', 'blocks', 'standing', 'stage'], 'The layout')
   if (o.v !== 1) fail('The layout needs "v": 1')
   const triple = (v, what) => (Array.isArray(v) && v.length === 3) ? [num(v[0], 10, 455, `${what} width`), num(v[1], 10, 357, `${what} height`), num(v[2], 0, 250, `${what} corner`)] : fail(`${what} must be [halfWidth, halfHeight, corner]`)
   const tiers = list(o.tiers, 6, 'tiers').map(t => {
@@ -59,18 +88,21 @@ export function validateLayout(raw) {
     const colours = t.colours === undefined ? [0, 1, 2] : (Array.isArray(t.colours) && t.colours.length === 3) ? t.colours.map(c => Math.round(num(c, 0, 5, 'colour'))) : fail('colours must be three numbers from 0 to 5')
     return { outer, inner, colours }
   })
-  const standing = list(o.standing, 8, 'standing').map(s => {
-    plain(s, 'A standing area'); only(s, ['x', 'y', 'w', 'h', 'r', 'label'], 'A standing area')
-    return { ...SHAPES.rect(s), ...(s.label === undefined ? {} : { label: word(s.label, 24, 'label') }) }
-  })
+  // A block or floor is either a rectangle or a list of points.
+  const area = (s, what, extra) => {
+    plain(s, what); only(s, ['x', 'y', 'w', 'h', 'r', 'points', 'label', ...extra], what)
+    return { ...(s.points === undefined ? SHAPES.rect(s) : { points: POINTS(s.points, 'points') }), ...(s.label === undefined ? {} : { label: word(s.label, 24, 'label') }) }
+  }
+  const blocks = list(o.blocks, 90, 'blocks').map(s => ({ ...area(s, 'A seat block', ['tone']), tone: Math.round(num(s.tone ?? 1, 0, 5, 'tone')) }))
+  const standing = list(o.standing, 8, 'standing').map(s => area(s, 'A standing area', []))
   const stage = list(o.stage, 40, 'stage').map(s => {
     plain(s, 'A stage piece')
-    if (!Object.hasOwn(SHAPES, s.type)) fail('A stage piece needs "type": rect, circle, line or text')
+    if (!Object.hasOwn(SHAPES, s.type)) fail('A stage piece needs "type": rect, circle, line, poly or text')
     only(s, ['type', 'cut', ...SHAPE_KEYS[s.type]], 'A stage piece')
     return { type: s.type, ...SHAPES[s.type](s), ...(s.cut ? { cut: true } : {}) }
   })
   if (!stage.length) fail('The layout needs at least one stage piece')
-  return { v: 1, name: word(o.name, 40, 'name'), tiers, standing, stage }
+  return { v: 1, name: word(o.name, 40, 'name'), tiers, blocks, standing, stage }
 }
 
 // * The pasted "layout code": JSON, with an optional code fence around it.
@@ -92,6 +124,8 @@ export function readLayouts(raw) {
   return out
 }
 export const layoutById = (id, added) => Object.hasOwn(BUILT_IN, id) ? BUILT_IN[id] : readLayouts(added).find(l => l.id === id)?.layout || BUILT_IN.end
+// * The layout to draw for a show (a drawing made for someone else is never used).
+export const layoutOf = (concert, added) => layoutById(layoutIdFor(concert, spotOf(concert)?.layout), added)
 
 export function spotOf(concert) {
   const s = concert?.spot
@@ -108,7 +142,9 @@ export function suggestLayout(concerts, concert) {
   const used = (Array.isArray(concerts) ? concerts : []).filter(c => c && c.id !== concert?.id && spotOf(c)).sort((a, b) => String(b.date).localeCompare(String(a.date)))
   const tour = key(concert?.tour) && used.find(c => key(c.tour) === key(concert.tour) && key(c.artist) === key(concert.artist))
   const venue = key(concert?.venue) && used.find(c => key(c.venue) === key(concert.venue))
-  return spotOf(tour || venue || null)?.layout || 'end'
+  // A drawing only carries over to a show it is meant for.
+  const found = [tour, venue].map(c => spotOf(c)?.layout).find(id => id && layoutAllowed(id, concert))
+  return found || defaultLayout(concert)
 }
 
 // * The map pin, drawn with its tip at 0,0 (the stored point). Placing it keeps the whole head
@@ -145,7 +181,7 @@ const centred = ([w, h, r]) => roundRect(VIEW.cx - w, VIEW.cy - h, 2 * w, 2 * h,
 export function drawList(layout, palette) {
   const out = []
   const { cx, cy } = VIEW
-  layout.tiers.forEach((t, i) => {
+  ;(layout.tiers || []).forEach((t, i) => {
     const clip = { id: `ring${i}`, d: centred(t.outer) + centred(t.inner) }
     const [W, H, R] = t.outer, [w, h] = t.inner, [corner, long, short] = t.colours
     out.push({ clip, d: roundRect(cx - W, cy - H, 2 * W, 2 * H, 0), fill: palette.tones[corner] })
@@ -157,18 +193,31 @@ export function drawList(layout, palette) {
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) for (let n = 0; n <= 3; n++) { const a = n * Math.PI / 6; lines += `M${cx + sx * (W - R)} ${cy + sy * (H - R)}l${Math.round(sx * Math.cos(a) * 400)} ${Math.round(sy * Math.sin(a) * 400)}` }
     out.push({ clip, d: lines, stroke: palette.background, width: 3 })
   })
+  const shape = s => s.points ? `M${s.points.map(p => p.join(' ')).join('L')}Z` : roundRect(s.x, s.y, s.w, s.h, s.r)
+  const middle = s => s.points ? [0, 1].map(k => Math.round(s.points.reduce((sum, p) => sum + p[k], 0) / s.points.length)) : [s.x + s.w / 2, s.y + s.h / 2]
+  for (const s of layout.blocks || []) {
+    const fill = palette.tones[s.tone]
+    // A round-cornered edge in the block's own colour softens the corners.
+    out.push({ d: shape(s), fill, stroke: fill, width: 6, join: 'round' })
+    if (s.label) { const [x, y] = middle(s); out.push({ text: s.label, x, y: y + 8, size: s.label.length > 3 ? 18 : 24, fill: [1, 2, 5].includes(s.tone) ? '#ffffff' : '#15101a' }) }
+  }
   for (const s of layout.standing) {
-    out.push({ d: roundRect(s.x, s.y, s.w, s.h, s.r), fill: palette.standing })
-    if (s.label) out.push({ text: s.label, x: s.x + s.w / 2, y: s.y + s.h - 24, fill: palette.words })
+    out.push({ d: shape(s), fill: palette.standing, stroke: palette.words, width: 2, join: 'round' })
+    if (s.label) {
+      // The word sits near the front edge of a rectangle, away from the stage pieces.
+      const [x, y] = s.points ? [middle(s)[0], Math.max(...s.points.map(p => p[1])) - 22] : [s.x + s.w / 2, s.y + s.h - 24]
+      out.push({ text: s.label, x, y, size: 22, fill: palette.words })
+    }
   }
   for (const s of layout.stage) {
     const fill = s.cut ? palette.background : palette.stage
     if (s.type === 'rect') out.push({ d: roundRect(s.x, s.y, s.w, s.h, s.r), fill })
+    else if (s.type === 'poly') out.push({ d: shape(s), fill, stroke: fill, width: 6, join: 'round' })
     else if (s.type === 'circle') out.push({ d: circle(s.cx, s.cy, s.r), fill })
     else if (s.type === 'line') {
       out.push({ d: `M${s.x1} ${s.y1}L${s.x2} ${s.y2}`, stroke: fill, width: s.w })
       if (s.cap) { const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) || 1, ex = (s.x2 - s.x1) / len, ey = (s.y2 - s.y1) / len; out.push({ d: `M${Math.round(s.x2 - ex * 30)} ${Math.round(s.y2 - ey * 30)}L${s.x2} ${s.y2}`, stroke: fill, width: s.w + 10 }) }
-    } else out.push({ text: s.text, x: s.x, y: s.y, fill: s.dark ? palette.onStage : s.text === 'STANDING' ? palette.words : palette.stage })
+    } else out.push({ text: s.text, x: s.x, y: s.y, size: s.size, fill: s.dark ? palette.onStage : s.text === 'STANDING' ? palette.words : palette.stage })
   }
   return out
 }

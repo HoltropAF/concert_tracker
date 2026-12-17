@@ -223,11 +223,11 @@ export function drawSpotImage(layout, palette, spot, meta) {
   for (const s of drawList(layout, palette)) {
     ctx.save()
     if (s.clip) ctx.clip(new Path2D(s.clip.d), 'evenodd')
-    if (s.text !== undefined) { ctx.fillStyle = s.fill; ctx.textAlign = 'center'; ctx.font = '800 16px system-ui, sans-serif'; ctx.fillText(s.text, s.x, s.y) }
+    if (s.text !== undefined) { ctx.fillStyle = s.fill; ctx.textAlign = 'center'; ctx.font = `800 ${s.size || 16}px system-ui, sans-serif`; ctx.fillText(s.text, s.x, s.y) }
     else {
       const path = new Path2D(s.d)
       if (s.fill) { ctx.fillStyle = s.fill; ctx.fill(path) }
-      if (s.stroke) { ctx.strokeStyle = s.stroke; ctx.lineWidth = s.width; ctx.stroke(path) }
+      if (s.stroke) { ctx.strokeStyle = s.stroke; ctx.lineWidth = s.width; ctx.lineJoin = s.join || 'miter'; ctx.stroke(path) }
     }
     ctx.restore()
   }

@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/shows.jpg" alt="The Shows tab: the round + button, the next show and badge progress, upcoming shows on top and the bottom bar with the compass in the middle" width="140">
+  <img src="docs/readme/shows.jpg" alt="The Shows tab: the floating + button, the next show and badge progress, upcoming shows on top and the bottom bar with the compass in the middle" width="140">
   <img src="docs/readme/show-detail.jpg" alt="BTS, ARIRANG World Tour at Stade de France, 18 July 2026: the picture turned into the centre-stage drawing, with a map pin in the standing area" width="140">
   <img src="docs/readme/artist.jpg" alt="The Stray Kids artist page: times seen, your rating, country, debut year and fandom, what tickets and merch cost, a banner on top and a photo of the group" width="140">
   <img src="docs/readme/venues.jpg" alt="Library with the Venues segment: a map of everywhere you have been" width="140">
@@ -44,7 +44,7 @@ All you need is a browser and an email address.
 
 1. Open **[settracker-theta.vercel.app](https://settracker-theta.vercel.app/)**
 2. Enter your email, tap **Email me a link**, and tap the link in your inbox
-3. Tap the round **+** at the top to add your first show
+3. Tap the round **+** at the bottom right of Shows to add your first show
 
 Just looking? Tap **Try the demo** on the first screen instead; no account needed. To keep the app on your phone, choose **Add to Home screen** from your browser's menu.
 

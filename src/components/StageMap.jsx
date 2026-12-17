@@ -41,8 +41,8 @@ export default function StageMap({ layout, settings, spot, onPick = null, onRemo
         onPointerDown={onPick ? down : undefined} onPointerMove={onPick ? e => { if (dragging.current) at(e) } : undefined} onPointerUp={stop} onPointerCancel={stop} onKeyDown={onPick ? keys : undefined} style={{ display: 'block', width: '100%', cursor: onPick ? 'crosshair' : 'default', touchAction: onPick ? 'none' : 'auto' }}>
         <defs>{clips.map(c => <clipPath key={c.id} id={id + c.id}><path d={c.d} clipRule="evenodd" /></clipPath>)}</defs>
         {shapes.map((s, i) => s.text !== undefined
-          ? <text key={i} x={s.x} y={s.y} fill={s.fill} textAnchor="middle" style={{ fontFamily: 'system-ui, sans-serif', fontWeight: 800, fontSize: 16 }}>{s.text}</text>
-          : <path key={i} d={s.d} fill={s.fill || 'none'} stroke={s.stroke} strokeWidth={s.width} clipPath={s.clip ? `url(#${id}${s.clip.id})` : undefined} />)}
+          ? <text key={i} x={s.x} y={s.y} fill={s.fill} textAnchor="middle" style={{ fontFamily: 'system-ui, sans-serif', fontWeight: 800, fontSize: s.size || 16 }}>{s.text}</text>
+          : <path key={i} d={s.d} fill={s.fill || 'none'} stroke={s.stroke} strokeWidth={s.width} strokeLinejoin={s.join} clipPath={s.clip ? `url(#${id}${s.clip.id})` : undefined} />)}
         {pin && (
           <g data-pin="" transform={`translate(${pin.x} ${pin.y})`}>
             <path d={PIN.path} fill={palette.pin} stroke={palette.pinEdge} strokeWidth="4" strokeLinejoin="round" />

@@ -43,7 +43,7 @@ All you need is a browser and an email address.
 
 1. Open **[settracker-theta.vercel.app](https://settracker-theta.vercel.app/)**
 2. Enter your email, tap **Email me a link**, and tap the link in your inbox
-3. Tap the round music-note button in the middle of the bottom bar to add your first show
+3. Tap the round compass button in the middle of the bottom bar to add your first show
 
 Just looking? Tap **Try the demo** on the first screen instead; no account needed. To keep the app on your phone, choose **Add to Home screen** from your browser's menu.
 

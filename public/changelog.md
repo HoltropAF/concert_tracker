@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.65 — 17 December 2026
+- A new bottom bar: a tinted bar with a line on top, the words Shows, Library, Stats and You under the icons, and a compass in the raised middle button (it still adds a show).
+- The bar follows your colours: its tint, line, active tab and compass change with the accent and the colour theme, in dark and light mode, and stay readable in every combination.
+
 ## 1.1.64 — 16 December 2026
 - Badges moved to Stats: the Stats segments are now Summary, Year, Bands and Badges, and You no longer has a Badges tab. The Settings search and the medal in the strip open the new place.
 - The show page no longer draws an "Admit one" ticket picture.

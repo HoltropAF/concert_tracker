@@ -84,6 +84,7 @@ import { useMilestones } from '../hooks/useMilestones'
 import { useBadges } from '../hooks/useBadges'
 import BadgesView from './BadgesView'
 import { BottomBar, SegmentBar, YouTabs, InfoStrip, SEASON_INFO } from './AppNav'
+import { barPalette } from '../lib/barPalette'
 import { activeSeasonIds } from '../lib/seasonState'
 import CountdownChip from './Countdown'
 import { useSeasonal } from '../hooks/useSeasonal'
@@ -382,7 +383,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.64'
+const APP_VERSION = '1.1.65'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -11753,6 +11754,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
   const BottomNav = () => (
     <BottomBar
+      colours={barPalette(ACCENT_PRESETS[themed.accentColor]?.hex || ACCENT_PRESETS.violet.hex, { light: !!themed.lightMode, theme: themed.colorTheme || 'purple' })}
       active={view === 'home' ? 'shows' : inLibrary ? 'library' : view === 'settings' ? 'you' : view === 'stats' ? 'stats' : null}
       onShows={() => setView('home')}
       onLibrary={() => { if (libraryLast === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(libraryLast); }}

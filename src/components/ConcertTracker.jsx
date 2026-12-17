@@ -1330,7 +1330,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
         <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 13, fontWeight: 700, color: "#e2e0ff", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {concert.artist}
           <WishlistUpdateBadge concert={concert} />
-          {side && <small className="st-thumb__line">{[formatDate(concert.date), showVenue ? (online ? formatOnlineLocation(concert) : concert.venue) : null].filter(Boolean).join(' · ')}</small>}
+          {side && <small className="st-thumb__line">{[formatDate(concert.date).replace(/ \d{4}$/, ''), showVenue ? (online ? formatOnlineLocation(concert) : concert.venue) : null].filter(Boolean).join(' · ')}</small>}
         </span>
         {!side && <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>
           {concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date) : ''}
@@ -1352,7 +1352,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
         )}
       </button>
     );
-    if (!onDelete) return <div style={{ marginBottom: 4 }}>{card}</div>;
+    if (!onDelete) return <div className={side ? "st-compact-wide" : undefined} style={{ marginBottom: 4 }}>{card}</div>;
     return (
       <div ref={rowRef} className={removing ? "row-leave" : undefined} style={{ position: "relative", marginBottom: 4, borderRadius: 8, overflow: "hidden" }}>
         <div style={{ position: "absolute", inset: 0, background: "#7f1d3a", display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 14 }}>
@@ -1363,7 +1363,43 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
     );
   }
 
-  const hasPhotoDivider = !!concert.photo && !side;
+  if (side) {
+    // * One tag line: what does not fit is counted as +N, so every card keeps its shape.
+    const tags = showGenreTags ? [
+      isFestival && 'Fest', concert.seenAs && !isFestival && concert.seenAs !== 'Headliner' && concert.seenAs,
+      ...(concert.tags || []).filter(t => t === 'Cried'),
+      [concert.setlist, ...Object.values(concert.supportSetlists || {})].some(set => getSongList(set).some(song => song?.unreleasedAtShow)) && 'Unreleased',
+      concert.favorite && '★ fave', ...(concert.tags || []).filter(t => t !== 'Cried'),
+      ...getGenres(concert), concert.subgenre,
+    ].filter(Boolean) : [];
+    // Rough pill widths in px; the line holds about 250, less on a narrow phone.
+    let room = 228, shown = 0;
+    const pill = tag => String(tag).length * 5.6 + 20;
+    while (shown < tags.length && room >= pill(tags[shown])) { room -= pill(tags[shown]); shown++; }
+    const where = showVenue ? (online ? formatOnlineLocation(concert) : [concert.venue, concert.room].filter(Boolean).join(' · ')) : '';
+    const withWho = getFriends(concert).length ? 'with ' + getFriends(concert).join(', ') : concert.solo ? 'solo' : '';
+    return (
+      <button type="button" className="st-card" onClick={() => onOpen(concert)}>
+        <span className="st-thumb">{picture}</span>
+        <span className="st-card__info">
+          <span className="st-card__top">
+            <b>{concert.artist}</b>
+            {(concert.tags || []).includes('Cried') && <span title="Cried here">💧</span>}
+            {concert.rating ? <em data-fave={concert.favorite || undefined}>{'★'.repeat(Math.min(concert.rating, 10))}</em> : null}
+          </span>
+          {concert.tour && !isFestival && <span className="st-card__tour">{concert.tour}</span>}
+          <span className="st-card__date">{[formatDate(concert.date), where].filter(Boolean).join(' · ')}</span>
+          <span className="st-card__who">{[!online && concert.city, withWho].filter(Boolean).join(' · ')}</span>
+          {tags.length > 0 && <span className="st-card__tags">
+            {tags.slice(0, shown).map(t => <i key={t}>{t}</i>)}
+            {tags.length > shown && <i>+{tags.length - shown}</i>}
+          </span>}
+        </span>
+      </button>
+    );
+  }
+
+  const hasPhotoDivider = !!concert.photo;
   return (
     <button
       onClick={() => onOpen(concert)}
@@ -1372,12 +1408,9 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
         border: `1px solid ${past ? "#1f1f35" : concert.wishlist ? "#1e3a2a" : "#33397a"}`,
         borderLeft: `3px solid ${accentColor}`,
         borderRadius: 12, padding: "8px 10px", cursor: "pointer",
-        transition: "all 0.15s ease", marginBottom: 8, position: "relative",
-        ...(side ? sideStyle : null),
+        transition: "all 0.15s ease", marginBottom: 8, position: "relative"
       }}
     >
-      {side && <span className="st-thumb">{picture}</span>}
-      <div className={side ? 'st-side' : undefined}>
       <WishlistUpdateBadge concert={concert} />
       {hasPhotoDivider && (
         <>
@@ -1390,7 +1423,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
             {isFestival && <Badge color="#1a1a30">FEST</Badge>}
             <span style={{
               fontFamily: "'Syne', sans-serif", fontSize: 15, fontWeight: 700,
-              color: "#e2e0ff", whiteSpace: side ? "normal" : "nowrap", overflow: "hidden", textOverflow: "ellipsis"
+              color: "#e2e0ff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"
             }}>{concert.artist}</span>
             {concert.seenAs && !isFestival && (() => {
               const cfg = {
@@ -1417,7 +1450,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
             </div>
           )}
         </div>
-        <div className="st-card__end" style={{ textAlign: "right", flexShrink: 0 }}>
+        <div style={{ textAlign: "right", flexShrink: 0 }}>
           {concert.rating && (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
               {(concert.tags || []).includes('Cried') && <span title="Cried here" style={{ fontSize: 11 }}>💧</span>}
@@ -1448,7 +1481,6 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
           {concert.subgenre && <Badge color="#13131f">{concert.subgenre}</Badge>}
         </div>
       )}
-      </div>
     </button>
   );
 }

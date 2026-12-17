@@ -89,7 +89,7 @@ import { BottomBar, SegmentBar, YouTabs, StageLights, StageLine, StatsBanner } f
 import Mascot from './Mascot'
 import { swipeBlocked, swipeDirection, stepIn } from '../lib/swipe'
 import { pickPastShow } from '../lib/surprise'
-import { barPalette } from '../lib/barPalette'
+import { barPalette, lookTheme, THEME_DEG } from '../lib/barPalette'
 import { useSeasonal } from '../hooks/useSeasonal'
 import { EasterEgg, BirthdayCard, TicketFriend } from './SeasonalExtras'
 import { clearSeen } from '../lib/seasonalTriggers'
@@ -649,11 +649,10 @@ function hueRotateRGB([r, g, b], deg) {
 // Given a settings object, returns a function that maps a "target dark-theme
 // color" to the source color that will actually render as that target once
 // the user's current light-mode/theme filter is applied.
-const THEME_HUE_ROTATE = { purple: 0, blue: -50, green: -145, red: 90, orange: 130 }; // degrees; mono uses grayscale, not invertible meaningfully
 function colorForDisplayFilter(settings) {
   const lightMode = !!settings.lightMode;
   const isMono = settings.colorTheme === 'mono';
-  const themeDeg = isMono ? 0 : (THEME_HUE_ROTATE[settings.colorTheme] ?? 0); // hue is meaningless under grayscale, but lightMode's lightness-flip still needs compensating
+  const themeDeg = isMono ? 0 : (THEME_DEG[lookTheme(settings)] ?? 0); // hue is meaningless under grayscale, but lightMode's lightness-flip still needs compensating
   return targetHex => {
     if (!lightMode && !themeDeg) return targetHex; // no filter active, no compensation needed
     let c = hexToRgb(targetHex);
@@ -10569,8 +10568,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // * The accent colour is published as a CSS custom property rather than threaded
   // * through props, because it's read from stylesheet rules as well as inline styles.
   useEffect(() => {
-    document.documentElement.style.setProperty('--accent', ACCENT_PRESETS[themed.accentColor]?.hex || ACCENT_PRESETS.violet.hex)
-    document.documentElement.style.setProperty('--settracker-accent', ACCENT_PRESETS[themed.accentColor]?.hex || ACCENT_PRESETS.violet.hex)
+    // * The colour theme filter does the recolouring, so what is drawn stays violet.
+    document.documentElement.style.setProperty('--accent', ACCENT_PRESETS.violet.hex)
+    document.documentElement.style.setProperty('--settracker-accent', ACCENT_PRESETS.violet.hex)
   }, [themed.accentColor])
   // * Milestone confetti (1st/10th/25th/50th/100th show, first festival, first perfect
   // * rating): see hooks/useMilestones. Fires once per account on this device.
@@ -10765,8 +10765,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     }
   }, [selected])
 
-  const THEME_FILTER = { purple:'', blue:'hue-rotate(-50deg)', green:'hue-rotate(-145deg)', red:'hue-rotate(90deg)', orange:'hue-rotate(130deg)', mono:'grayscale(1)' };
-  const themeFilter = THEME_FILTER[themed.colorTheme] ?? '';
+  const look = lookTheme(themed);
+  const themeFilter = look === 'mono' ? 'grayscale(1)' : THEME_DEG[look] ? `hue-rotate(${THEME_DEG[look]}deg)` : '';
   // Light mode reuses the same filter trick as color themes, rather than a
   // ground-up light palette: invert(1) + hue-rotate(180deg) flips dark<->light
   // while roughly preserving hue (the same technique "force dark mode" browser
@@ -11057,6 +11057,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       'hue-rotate(-145deg)': 'hue-rotate(145deg)',
       'hue-rotate(90deg)': 'hue-rotate(-90deg)',
       'hue-rotate(130deg)': 'hue-rotate(-130deg)',
+      'hue-rotate(75deg)': 'hue-rotate(-75deg)',
+      'hue-rotate(142deg)': 'hue-rotate(-142deg)',
+      'hue-rotate(32deg)': 'hue-rotate(-32deg)',
       'grayscale(1)': 'grayscale(1) invert(1) grayscale(1) invert(1)',
     }
     // Cancel the parent filter chain for images/map-tiles: reverse order,
@@ -11122,7 +11125,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     <BottomBar
       onHold={needlePick}
       spin={canPlay('animations') && getFunPrefs().celebrations}
-      colours={barPalette(ACCENT_PRESETS[themed.accentColor]?.hex || ACCENT_PRESETS.violet.hex, { light: !!themed.lightMode, theme: themed.colorTheme || 'purple' })}
+      colours={barPalette(ACCENT_PRESETS.violet.hex, { light: !!themed.lightMode, theme: look })}
       active={activeTab}
       onShows={() => { if (tapTab('shows', restartShows)) setView('home') }}
       onLibrary={() => { if (!tapTab('library', restartLibrary)) return; if (libraryLast === 'friends') { setView('stats'); setStatsTab('friends') } else setView(libraryLast) }}

@@ -334,7 +334,7 @@ export const BADGES = [
   flag('leap-day', 'streaks', 'Leap day', '🐸', 'leapDay', 'attending a show on 29 February', 'epic'),
   flag('new-years-eve', 'streaks', 'Countdown night', '🥂', 'newYearsEve', 'attending a show on 31 December', 'rare'),
   flag('friday-13', 'streaks', 'Friday the 13th', '🕯️', 'friday13', 'attending a show on a Friday the 13th', 'rare'),
-  flag('birthday-week', 'streaks', 'Birthday week', '🎈', 'birthdayWeek', 'attending a show within 3 days of your birthday (set it in You > Profile)', 'rare'),
+  flag('birthday-week', 'streaks', 'Birthday week', '🎈', 'birthdayWeek', 'attending a show within 3 days of your birthday (set it in Settings > Profile)', 'rare'),
   // Collector
   ladder('wishlist-dreamer', 'collector', 'Wishlist dreamer', '💭', 'wishlist', T3(3, 10, 25), 'keeping shows on your wishlist (3, 10, 25)', 'wishlist shows'),
   ladder('planner', 'collector', 'Planner', '🗓️', 'upcoming', T3(1, 3, 5), 'having shows coming up (1, 3, 5)', 'upcoming', 'common'),

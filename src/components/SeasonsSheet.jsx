@@ -11,7 +11,7 @@ const PREVIEW = {
   snow: () => {}, newyear: () => emitFun('fireworks'), valentine: () => emitFun('hearts'), halloween: () => emitFun('bat'),
   summer: () => emitFun('wristbands'), kingsday: () => emitFun('toast', { message: SEASON_LINES.kingsday }),
   sinterklaas: () => emitFun('toast', { message: SEASON_LINES.sinterklaas }),
-  easter: () => emitFun('toast', { message: 'The egg hides at the bottom of You > Profile. Tap it when you find it.' }),
+  easter: () => emitFun('toast', { message: 'The egg hides at the bottom of Settings > Profile. Tap it when you find it.' }),
   birthday: () => fun.confetti({ count: 100 }),
 }
 const DAY = 86400000
@@ -63,7 +63,7 @@ export default function SeasonsSheet({ onClose, birthday }) {
   rows.forEach(r => { r.note = windowText(r.status) + (r.status.active ? (r.status.endsIn === 0 ? ' · ends today' : ` · ends in ${dayWord(r.status.endsIn)}`) : '') })
   const bs = birthdayStatus(birthday, now)
   if (bs) rows.push({ id: 'birthday', icon: '🎂', label: 'Birthday', status: bs, note: `Your birthday: ${windowText(bs)}` })
-  else rows.push({ id: 'birthday', icon: '🎂', label: 'Birthday', status: { active: false, startsIn: 0, noDate: true }, note: 'Not set. Add it in You > Profile.' })
+  else rows.push({ id: 'birthday', icon: '🎂', label: 'Birthday', status: { active: false, startsIn: 0, noDate: true }, note: 'Not set. Add it in Settings > Profile.' })
   rows.sort((a, b) => (b.status.active ? 1 : 0) - (a.status.active ? 1 : 0) || (a.status.noDate ? 1 : 0) - (b.status.noDate ? 1 : 0) || a.status.startsIn - b.status.startsIn)
   return (
     <ModalOverlay label="Seasonal touches" onDismiss={onClose} style={DIALOG_SCRIM}>

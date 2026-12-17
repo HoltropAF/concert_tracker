@@ -77,7 +77,7 @@ import FunLayer from './FunLayer'
 import ToastHost from './Toast'
 import EmptyArt, { artFor } from './EmptyArt'
 import { buzz, canPlay, getFunPrefs, setFunPref } from '../lib/funPrefs'
-import { FunSettings, SettingsSearch } from './SettingsFun'
+import { FunSettings } from './SettingsFun'
 import { useFunPrefs } from '../hooks/useFunPrefs'
 import { createTapCounter } from '../lib/eggs'
 import { fun, onFun, emitFun } from '../lib/funBus'
@@ -6950,7 +6950,7 @@ function SongsView({ concerts, onOpen, settings, saveSettings, onLinkSong, onDet
                 <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: '50%', border: '1px solid #3a3466', color: 'var(--text-muted)', display: 'grid', placeItems: 'center', fontSize: 13, fontFamily: "'DM Sans', sans-serif" }}>i</span>
               </button>
             </div>
-            {showSpotifyInfo && <div role="note" style={{ margin: '6px 0 0', padding: '10px 12px', background: '#13131f', border: '1px solid #1f1f35', borderRadius: 10, fontSize: 12.5, lineHeight: 1.55, color: '#c4c2f0' }}>{settings.spotifyAccessToken ? 'Spotify is connected. Tap "Link to Spotify" under a song to match it with its Spotify track.' : 'To link songs to Spotify, connect Spotify in You > Links first. Then a "Link to Spotify" button appears under each song.'}</div>}
+            {showSpotifyInfo && <div role="note" style={{ margin: '6px 0 0', padding: '10px 12px', background: '#13131f', border: '1px solid #1f1f35', borderRadius: 10, fontSize: 12.5, lineHeight: 1.55, color: '#c4c2f0' }}>{settings.spotifyAccessToken ? 'Spotify is connected. Tap "Link to Spotify" under a song to match it with its Spotify track.' : 'To link songs to Spotify, connect Spotify in Settings > Links first. Then a "Link to Spotify" button appears under each song.'}</div>}
             {(visibleTotals.shows > 0 || totalArtists > 0) && (
               <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 4 }}>
                 across {visibleTotals.shows} show{visibleTotals.shows !== 1 ? 's' : ''}{totalArtists > 0 ? `, ${totalArtists} artist${totalArtists !== 1 ? 's' : ''}` : ''}
@@ -8597,6 +8597,16 @@ function SettingsSectionIcon({ id }) {
   return <span style={{ width: 14, height: 14, display: "inline-flex", flexShrink: 0 }}>{svg}</span>;
 }
 
+// * One line on Settings > Data; its controls open underneath.
+function DataRow({ label, value = '', children }) {
+  return (
+    <details className="st-row">
+      <summary><span>{label}</span><em>{value}</em></summary>
+      <div className="st-row__body">{children}</div>
+    </details>
+  );
+}
+
 function SettingsSection({ title, icon, children, collapsible = false, defaultOpen = true, subtitle = null, compact = false }) {
   const [open, setOpen] = useState(defaultOpen);
   const isOpen = !collapsible || open;
@@ -8727,7 +8737,7 @@ const TagManager = ({ items, onRemove, input, onInput, onAdd, placeholder }) => 
 // ! settings into `next` or they will wipe every unrelated preference.
 // * The XLSX library is imported lazily via loadXlsx() — it is large and most
 // * sessions never open import/export.
-function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveConcert, onSaveConcertQuiet = () => {}, onDeleteConcert, onSignOut, userEmail, librarySync, onNotify = () => {}, onThemePreview = () => {}, badges = null, onOpenBadges = () => {}, onOpenReview = () => {}, page = null, onPage = null }) {
+function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveConcert, onSaveConcertQuiet = () => {}, onDeleteConcert, onSignOut, userEmail, librarySync, onNotify = () => {}, onThemePreview = () => {}, badges = null, onOpenBadges = () => {}, onOpenReview = () => {}, page = null, onPage = null, onImportAI = null }) {
   // * While Settings is open its own update line is enough, so the floating update bar steps aside.
   useEffect(() => {
     document.body.dataset.settingsOpen = '1';
@@ -8906,6 +8916,11 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   })();
 
   // * Called by every export path so the status above stays honest.
+  const [ticketCount, setTicketCount] = useState(null);
+  const lastBackup = settings.lastBackupAt ? new Date(settings.lastBackupAt) : null;
+  const backupDays = lastBackup ? Math.floor((Date.now() - lastBackup.getTime()) / 86400000) : null;
+  const backupLabel = backupDays === null ? 'never' : backupDays <= 0 ? 'today' : backupDays === 1 ? 'yesterday' : `${backupDays} days ago`;
+
   const recordExport = (scope = exportScope, count = concerts.length) => {
     if (scope !== 'all') return;
     onUpdate('lastExportAt', new Date().toISOString());
@@ -9653,13 +9668,6 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </div>
       )}
 
-      <SettingsSearch onPick={({ page, section }) => {
-        if (page === 'review') { onOpenReview(); return; }
-        if (page === 'badges') { onOpenBadges(); return; }
-        setOpenSection(section || null);
-        setActiveSettingsPage(page);
-      }} />
-
       <>
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 4, padding: "0 2px" }}>
         <span onClick={onVersionTap} style={{ fontSize: 10, color: unseenReleases.length > 0 ? "var(--accent)" : "#4a4870", fontFamily: "'DM Mono', monospace", flex: 1 }}>
@@ -10267,21 +10275,14 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           <ConcertSearchSettings settings={local} onChange={value => lUpdate("concertSearchSources", value)} />
       </div>}
 
-      {activeSettingsPage === 'offline' && <div className="st-quiet">
-        <h3 className="st-quiet__head">On this device</h3>
-        <div className="st-quiet__plain">
-        <SettingsSection title="Sync & saved tickets" icon="data">
-          {librarySync && <p style={{color:'#9491b8',fontSize:12}}>
-            {librarySync.pending ? `${librarySync.pending} waiting to sync` : !librarySync.online ? 'Offline' : !librarySync.connected ? 'Reconnecting' : librarySync.error ? 'Library refresh unavailable' : librarySync.syncing ? 'Checking for changes…' : 'Library up to date'}
-            {librarySync.connected && (librarySync.pending > 0 || librarySync.error) &&
-              <button type="button" disabled={librarySync.syncing} onClick={librarySync.retry} style={{marginLeft:8}}>Sync now</button>}
-          </p>}
-          <OfflineTicketLibrary account={userEmail || 'guest'} concerts={concerts} />
-        </SettingsSection>
-        </div>
-
-        <h3 className="st-quiet__head">Your data</h3>
-        <SettingsSection title="Photos & storage" icon="data" collapsible defaultOpen={false}>
+      {activeSettingsPage === 'offline' && <div className="st-data">
+        <h3 className="st-data__head">Your data</h3>
+        {librarySync && userEmail !== 'guest' && <DataRow label="Sync" value={librarySync.pending ? `${librarySync.pending} waiting` : !librarySync.online ? 'offline' : !librarySync.connected ? 'reconnecting' : librarySync.error ? 'not available' : librarySync.syncing ? 'checking…' : 'up to date'}>
+          <p className="st-data__note">Changes made without internet wait here and are sent when you are back online.</p>
+          {librarySync.connected && (librarySync.pending > 0 || librarySync.error) &&
+            <button type="button" className="st-outline" disabled={librarySync.syncing} onClick={librarySync.retry}>Sync now</button>}
+        </DataRow>}
+        <DataRow label="Photos" value={storageInfo ? `${storageInfo.files.length} files · ${formatBytes(storageInfo.used)}` : 'not checked'}>
           {librarySync && <OfflinePhotos concerts={concerts} settings={settings} online={librarySync.online} />}
           <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, overflow: "hidden" }}>
 
@@ -10348,48 +10349,17 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
             )}
 
           </div>
-        </SettingsSection>
-
-        <SettingsSection title="Backup & import" icon="data" collapsible defaultOpen={false} subtitle={backupAge.subtitle}>
-          <CompleteBackup concerts={concerts} settings={settings} onSaveConcert={onSaveConcertQuiet} onUpdateAll={onUpdateAll} userEmail={userEmail} />
-          <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, overflow: "hidden" }}>
-
-            {/* Last export — the single most useful line this section can carry.
-                Goes amber once it's stale, so the collapsed header is worth a glance. */}
-            <div style={{ padding: "12px 16px", borderBottom: "1px solid #1f1f35", display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ width: 8, height: 8, borderRadius: "50%", background: backupAge.color, flexShrink: 0 }} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12, color: "#e2e0ff", fontWeight: 600 }}>{backupAge.title}</div>
-                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>{backupAge.detail}</div>
-              </div>
-            </div>
-
-            {/* What an export actually contains — "download a copy" of what, exactly. */}
-            <div style={{ padding: "12px 16px", borderBottom: "1px solid #1f1f35" }}>
-              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginBottom: 7 }}>In your library</div>
-              <div style={{ display: "flex", height: 7, borderRadius: 4, background: "#16162a", overflow: "hidden" }}>
-                {dataBreakdown.filter(d => d.n > 0).map(d => (
-                  <div key={d.k} style={{ width: `${(d.n / dataBreakdown.reduce((s, x) => s + x.n, 0)) * 100}%`, background: d.c }} />
-                ))}
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "5px 11px", marginTop: 7, fontFamily: "'DM Mono', monospace", fontSize: 9, color: 'var(--text-muted)' }}>
-                {dataBreakdown.filter(d => d.n > 0).map(d => (
-                  <span key={d.k}><span style={{ display: "inline-block", width: 7, height: 7, borderRadius: 2, background: d.c, marginRight: 4 }} />{d.n} {d.k}</span>
-                ))}
-              </div>
-              {photoCount > 0 && (
-                <div style={{ marginTop: 9, padding: "8px 10px", background: "#1a1410", border: "1px solid #4a3a28", borderRadius: 8, fontFamily: "'DM Mono', monospace", fontSize: 9.5, color: "#e0a35f", lineHeight: 1.5 }}>
-                  ! {photoCount === 1 ? 'Your photo is' : `Your ${photoCount} photos are`} stored separately and {photoCount === 1 ? 'is' : 'are'} <b>not</b> included in an export.
-                </div>
-              )}
-            </div>
-
+        </DataRow>
+        <DataRow label="Download a backup" value={`last: ${backupLabel}`}>
+          <CompleteBackup part="download" concerts={concerts} settings={settings} onSaveConcert={onSaveConcertQuiet} onUpdateAll={onUpdateAll} userEmail={userEmail} onDownloaded={() => { onUpdate('lastBackupAt', new Date().toISOString()); recordExport('all', concerts.length) }} />
+        </DataRow>
+        <DataRow label="Restore a backup">
+          <CompleteBackup part="restore" concerts={concerts} settings={settings} onSaveConcert={onSaveConcertQuiet} onUpdateAll={onUpdateAll} userEmail={userEmail} />
+        </DataRow>
+        <DataRow label="Export a spreadsheet" value="xlsx">
             {/* Export */}
             <div style={{ padding: "14px 16px", borderBottom: "1px solid #1f1f35" }}>
-              <div style={{ marginBottom: 10 }}>
-                <div style={{ color: "#c4c2f0", fontSize: 12, fontFamily: "'DM Sans', sans-serif", fontWeight: 700 }}>Export</div>
-                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>Export concert records. Settings and photo files are not included.</div>
-              </div>
+              <p className="st-data__note">Your show records as a file. Settings and photo files are not included.</p>
               {/* Scope — everything, or a slice worth sharing on its own. */}
               <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 10 }}>
                 {[
@@ -10422,15 +10392,15 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               )}
             </div>
 
+        </DataRow>
+        <DataRow label="Import from a file or AI">
             {/* Import */}
             <div style={{ padding: "14px 16px" }}>
               <input type="file" accept=".json" id="import-json" onChange={handleFileImport} style={{ display: "none" }} />
               <input type="file" accept=".csv" id="import-csv" onChange={handleFileImport} style={{ display: "none" }} />
               <input type="file" accept=".xlsx" id="import-xlsx" onChange={handleXlsxImport} style={{ display: "none" }} />
-              <div style={{ marginBottom: 10 }}>
-                <div style={{ color: "#c4c2f0", fontSize: 12, fontFamily: "'DM Sans', sans-serif", fontWeight: 700 }}>Import</div>
-                <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 2 }}>Load concerts from a file</div>
-              </div>
+              {onImportAI && <button type="button" className="st-outline st-data__ai" onClick={onImportAI}>Import from an AI ›</button>}
+              <p className="st-data__note">Or load concerts from a file.</p>
               <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
                 <button onClick={() => document.getElementById('import-xlsx').click()} style={{ flex: 1, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "#1a1a30", border: "1px solid #a78bfa", color: "#a78bfa", fontFamily: "'DM Mono', monospace", fontWeight: 700 }}>↑ XLSX</button>
                 <button onClick={() => document.getElementById('import-json').click()} style={{ flex: 1, padding: "9px", borderRadius: 8, fontSize: 12, cursor: "pointer", background: "none", border: "1px solid #2e2e50", color: "#c4c2f0", fontFamily: "'DM Mono', monospace" }}>↑ JSON</button>
@@ -10522,14 +10492,24 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                 )}
               </div>
             )}
-          </div>
-        </SettingsSection>
+        </DataRow>
+        <DataRow label="Saved tickets" value={ticketCount ?? ''}>
+          <OfflineTicketLibrary account={userEmail || 'guest'} concerts={concerts} onCount={setTicketCount} />
+        </DataRow>
 
-        <SettingsSection title="Delete all data" icon="data" collapsible defaultOpen={false}>
+        <h3 className="st-data__head">Privacy</h3>
+        <p className="st-data__privacy">Your shows, settings and photos are saved in your own account, with a copy on this device. As a guest, everything stays in this browser. Ticket files never leave this device.</p>
+
+        <details className="st-data__advanced">
+          <summary>Advanced</summary>
+          <div className="st-data__danger">
+            <b>Danger zone</b>
+            <details>
+              <summary>Delete all data</summary>
           <div style={{ background: "#13131f", border: "1px solid #4a2828", borderRadius: 12, overflow: "hidden" }}>
             <div style={{ padding: "13px 16px", background: "#1a1214" }}>
               <div style={{ fontSize: 11.5, color: "#c4c2f0", lineHeight: 1.55, marginBottom: 10 }}>
-                Deletes {concerts.length} show{concerts.length === 1 ? '' : 's'}{photoCount > 0 ? `, ${photoCount} photo${photoCount === 1 ? '' : 's'}` : ''} and every setting. This cannot be undone — export first.
+                Deletes {concerts.length} show{concerts.length === 1 ? '' : 's'}{photoCount > 0 ? `, ${photoCount} photo${photoCount === 1 ? '' : 's'}` : ''} and every setting. This cannot be undone — download a backup first.
               </div>
               <input aria-label="type DELETE to confirm"
                 value={deleteConfirm}
@@ -10550,7 +10530,9 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               >{deleteBusy ? 'Deleting…' : 'Delete everything'}</button>
             </div>
           </div>
-        </SettingsSection>
+            </details>
+          </div>
+        </details>
       </div>}
 
       {activeSettingsPage === 'account' && <>
@@ -11286,7 +11268,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     setSlide(dir > 0 ? 'st-from-right' : 'st-from-left')
     if (inLibrary) goLibrary(next); else setStatsTab(next)
   }
-  const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'You' : isSummaryHeader ? 'all the music' : 'Stats'
+  const shellTitle = view === 'home' ? 'Shows' : inLibrary ? 'Library' : view === 'settings' ? 'Settings' : isSummaryHeader ? 'all the music' : 'Stats'
   const renderConcertList = (list, showPhoto, deletable = false) => {
     if (!settings.groupByYear) {
       return list.map(c => (
@@ -11682,7 +11664,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         {view === 'songs' && <SongsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} saveSettings={onUpdateSettings} onLinkSong={handleLinkSongSpotify} onDetailChange={setSongDetailOpen} initialSearch={pendingSongsSearch} onInitialSearchConsumed={() => setPendingSongsSearch(null)} initialSongSelect={pendingSongSelect} onInitialSongSelectConsumed={() => setPendingSongSelect(null)} onBackToOrigin={songReturnArtist ? () => { setView('artists'); setPendingArtistSelect(songReturnArtist); setSongReturnArtist(null); } : null} />}
         {view === 'artists' && <ArtistsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onUpdateSettings={onUpdateSettings} onSaveConcert={handleSave} onDetailChange={setArtistDetailOpen} initialSelectedArtist={pendingArtistSelect} onInitialArtistConsumed={() => setPendingArtistSelect(null)} onBackToOrigin={artistReturnConcert ? () => { setSelected(artistReturnConcert); setArtistReturnConcert(null); } : null} onNotify={notify} onNavigate={({ view: v, search: s, songSelect: ss, fromArtist: fa }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'songs' && s) setPendingSongsSearch(s); if (v === 'songs' && ss) { setPendingSongSelect(ss); setSongReturnArtist(fa); } } }} />}
         {view === 'venues' && <VenuesView concerts={concerts} onDiscover={openDiscoveryDraft} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onDetailChange={setVenueDetailOpen} initialSelectedVenue={pendingVenueSelect} onInitialVenueConsumed={() => setPendingVenueSelect(null)} onBackToOrigin={venueReturnConcert ? () => { setSelected(venueReturnConcert); setVenueReturnConcert(null); } : null} onNavigate={({ view: v }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(v); }} />}
-        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} page={youPage} onPage={setYouPage} onOpenBadges={() => { setView('stats'); setStatsTab('badges'); }} onOpenReview={() => { setView('stats'); setStatsTab('review'); }} />}
+        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} page={youPage} onPage={setYouPage} onImportAI={() => setAddFlowStep('import')} onOpenBadges={() => { setView('stats'); setStatsTab('badges'); }} onOpenReview={() => { setView('stats'); setStatsTab('review'); }} />}
         {view === 'photos' && <PhotoWallView concerts={concerts} onOpen={handleOpenConcert} onBack={() => setView(settings.defaultTab || 'home')} />}
         </div>
       </div>

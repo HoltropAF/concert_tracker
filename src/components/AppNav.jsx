@@ -11,7 +11,7 @@ const ICONS = {
   shows: tint => <svg {...svgProps} width="20" height="20"><path d="M3 8h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z" fill={tint} /><path d="M10 8v2M10 12v2M10 16v2" /></svg>,
   library: () => <svg {...svgProps} width="20" height="20"><rect x="3" y="4" width="5" height="16" rx="2" /><rect x="10" y="4" width="5" height="16" rx="2" /><path d="m17.5 6 3 .8-3 12.7-2-.5" /></svg>,
   stats: () => <svg {...svgProps} width="20" height="20"><path d="M5 20v-7M12 20V5M19 20v-10" /></svg>,
-  you: () => <svg {...svgProps} width="20" height="20"><circle cx="12" cy="8" r="4" /><path d="M5 20c1-4 4-5.5 7-5.5s6 1.5 7 5.5" /></svg>,
+  you: () => <svg {...svgProps} width="20" height="20"><circle cx="12" cy="12" r="3" /><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1a8 8 0 0 0-1.7-1L14.5 3h-5l-.4 3.1a8 8 0 0 0-1.7 1l-2.4-1-2 3.4L5.1 11a7 7 0 0 0 0 2L3 14.5l2 3.4 2.4-1a8 8 0 0 0 1.7 1l.4 3.1h5l.4-3.1a8 8 0 0 0 1.7-1l2.4 1 2-3.4-2.1-1.5a7 7 0 0 0 .1-1Z" /></svg>,
 }
 const STAR = 'M50 8L54.5 39L68 32L61 45.5L92 50L61 54.5L68 68L54.5 61L50 92L45.5 61L32 68L39 54.5L8 50L39 45.5L32 32L45.5 39Z'
 const COMPASS = (
@@ -82,7 +82,7 @@ export function BottomBar({ active, colours, onShows, onLibrary, onStats, onYou,
         <span className="st-nav-word" aria-hidden="true" style={{ visibility: 'hidden' }}>Home</span>
       </div>
       {item('stats', 'Stats', 'Stats', onStats)}
-      {item('you', 'You: profile, settings and data', 'You', onYou)}
+      {item('you', 'Settings: profile, shows and data', 'Settings', onYou)}
     </nav>
   )
 }
@@ -117,7 +117,7 @@ export function StatsBanner({ items, value, onChange }) {
 // * The You page's tabs, in the style of myrecipes Settings. Scrolls sideways when text is large.
 export function YouTabs({ tabs, value, onChange }) {
   return (
-    <div className="st-binder" role="tablist" aria-label="You">
+    <div className="st-binder" role="tablist" aria-label="Settings">
       {tabs.map(t => (
         <button key={t.id} type="button" role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}>{t.label}</button>
       ))}

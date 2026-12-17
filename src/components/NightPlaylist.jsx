@@ -14,7 +14,7 @@ export default function NightPlaylist({ performers, name, description, connected
     setState({ step: 'working' })
     try {
       const token = await getToken()
-      if (!token) throw new Error('Spotify signed you out. Connect again in You > Links.')
+      if (!token) throw new Error('Spotify signed you out. Connect again in Settings > Links.')
       if (saved) {
         const out = await updateNightPlaylist({ token, id: saved.id, uris })
         setState({ step: 'done', url: saved.url, updated: true, ...out })

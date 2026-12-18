@@ -622,15 +622,14 @@ div.st-nav-item { cursor: default; }
 .st-steps .on i { background: #a78bfa; border-color: #a78bfa; color: #0c0c14; }
 .st-steps u { flex: 1; height: 2px; background: #2e2a55; }
 .st-bx { margin: 0 0 10px; padding: 12px 14px 8px; border-radius: 16px; background: rgba(167,139,250,.14); }
-.st-bx h3 { margin: 0 0 4px; font: 500 10px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
-.st-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 0; background: none; border: 0; border-bottom: 1px solid rgba(167,139,250,.18); color: #c4c2f0; font: 300 13px 'DM Sans', sans-serif; text-align: left; cursor: pointer; box-sizing: border-box; }
+.st-bx h3 { margin: 0 0 4px; font: 500 11px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.st-bx :is(p, summary, button, a, span, b, input) { font-size: 13px !important; }
+.st-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 40px; padding: 0; background: none; border: 0; border-bottom: 1px solid rgba(167,139,250,.18); color: #c4c2f0; font-family: 'DM Sans', sans-serif; font-weight: 300; text-align: left; cursor: pointer; box-sizing: border-box; }
 .st-r:last-child { border-bottom: 0; }
-.st-r b, .st-r input, .st-r textarea { font: 12px 'DM Mono', monospace; font-weight: 400; color: #e2e0ff; text-align: right; }
+.st-r b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: 'DM Mono', monospace; font-weight: 400; color: #e2e0ff; text-align: right; }
 .st-r .st-r__go { color: #a78bfa; }
-.st-r input, .st-r textarea { flex: 1; min-width: 0; background: none; border: 0; padding: 8px 0; resize: none; font-size: 16px; }
-.st-r input::placeholder, .st-r textarea::placeholder { color: var(--text-muted); }
-.st-r--note { align-items: flex-start; padding-top: 10px; }
-.st-r--note textarea { padding-top: 0; }
+.st-r input { flex: 1; min-width: 0; background: none; border: 0; padding: 8px 0; font-family: 'DM Mono', monospace; color: #e2e0ff; text-align: right; outline: none; }
+.st-r--edit input { font-size: 16px !important; }
 .st-actions { display: flex; gap: 8px; margin: 14px 0 4px; }
 .st-actions button { flex: 1; min-height: 44px; border-radius: 99px; border: 1px solid #a78bfa; background: none; color: #a78bfa; font: 700 12px 'DM Sans', sans-serif; cursor: pointer; }
 .st-actions .st-actions__main { background: #a78bfa; color: #0c0c14; }

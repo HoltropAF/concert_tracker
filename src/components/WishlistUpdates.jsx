@@ -102,6 +102,13 @@ export function WishlistCheckAll({ concerts }) {
   </div>
 }
 
+// A row that reads like the others and turns into a field when tapped.
+function PlanRow({ label, value, placeholder, onSave, inputMode }) {
+  const [editing, setEditing] = useState(false)
+  if (editing) return <label className="st-r st-r--edit"><span>{label}</span><input autoFocus aria-label={label} inputMode={inputMode} defaultValue={value} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{setEditing(false);onSave(e.target.value)}} /></label>
+  return <button type="button" className="st-r" onClick={()=>setEditing(true)}><span>{label}</span><b className={value?'':'st-r__go'}>{value||placeholder}</b></button>
+}
+
 export default function WishlistUpdateDetails({ concert, onSave, onGotTickets, onNotGoing }) {
   const ctx = useContext(Context), result = ctx.results[concert.id]
   const [candidate, setCandidate] = useState(null), [selected, setSelected] = useState([])
@@ -194,12 +201,12 @@ export default function WishlistUpdateDetails({ concert, onSave, onGotTickets, o
       </details>
     </section>
     <section className="st-bx"><h3>Decide</h3>
-      <label className="st-r"><span>Going with</span><input aria-label="Going with" key={'w'+(concert.friends||[]).join()} defaultValue={(concert.friends||[]).join(', ')} placeholder="add friends" onBlur={e=>{const names=e.target.value.split(',').map(n=>n.trim()).filter(Boolean);if(names.join()!==(concert.friends||[]).join())savePlan({friends:names,...(names.length?{solo:false}:{})})}} /></label>
-      <label className="st-r"><span>Budget</span><input aria-label="Budget" inputMode="decimal" key={'b'+(concert.budget||'')} defaultValue={concert.budget||''} placeholder="€" onBlur={e=>{if(e.target.value.trim()!==String(concert.budget||''))savePlan({budget:e.target.value.trim()})}} /></label>
-      <label className="st-r st-r--note"><span>Notes</span><textarea aria-label="Notes" rows={2} key={'n'+(concert.notes||'')} defaultValue={concert.notes||''} placeholder="Row 1 or 2?" onBlur={e=>{if(e.target.value!==(concert.notes||''))savePlan({notes:e.target.value})}} /></label>
+      <PlanRow key={'w'+(concert.friends||[]).join()} label="Going with" value={(concert.friends||[]).join(', ')} placeholder="add friends" onSave={v=>{const names=v.split(',').map(n=>n.trim()).filter(Boolean);if(names.join()!==(concert.friends||[]).join())savePlan({friends:names,...(names.length?{solo:false}:{})})}} />
+      <PlanRow key={'b'+(concert.budget||'')} label="Budget" value={concert.budget||''} placeholder="add budget" inputMode="decimal" onSave={v=>{if(v.trim()!==String(concert.budget||''))savePlan({budget:v.trim()})}} />
+      <PlanRow key={'n'+(concert.notes||'')} label="Notes" value={concert.notes||''} placeholder="add notes" onSave={v=>{if(v!==(concert.notes||''))savePlan({notes:v})}} />
     </section>
     <section className="st-bx"><h3>Updates</h3>
-      {stepRows(['Who?','Where?','When?'])}
+      <p style={{...muted,margin:'4px 0 0'}}>{['artist','venue','date','tickets'].filter((_,i)=>states[i]!=='saved').length?'Details still missing: '+['artist','venue','date','tickets'].filter((_,i)=>states[i]!=='saved').join(', ')+'.':''}</p>
     {missingDetails && <button type="button" disabled={!!ctx.progress||busy||!ctx.online}
       style={{...action,width:'100%',marginTop:12}} onClick={()=>ctx.check([concert])}>
       {!ctx.online?'Connect to check':result?.status==='checking'?'Checking…':'Find missing details ↻'}

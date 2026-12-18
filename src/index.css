@@ -637,7 +637,7 @@ div.st-nav-item { cursor: default; }
 .st-flip { filter: invert(1) hue-rotate(180deg); }
 .st-bx details { margin-top: 0 !important; }
 .st-bx summary { padding: 8px 0 !important; }
-.st-going { position: fixed; left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px; background: #0c0c14; border: 0; border-top: 1px solid #25243a; border-bottom: 1px solid #25243a; color: #9491b8; font: 12px 'DM Sans', sans-serif; cursor: pointer; }
+.st-going { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 4px; background: none; border: 0; border-top: 1px solid #25243a; border-bottom: 1px solid #25243a; color: #9491b8; font: 12px 'DM Sans', sans-serif; cursor: pointer; box-sizing: border-box; }
 .st-going__faces { display: inline-flex; margin-left: auto; }
 .st-going__faces > span + span { margin-left: -9px; }
 .st-going__faces > span { display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 2px #0c0c14; }

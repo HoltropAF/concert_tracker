@@ -2131,7 +2131,8 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
         {/* Venue + tour hero */}
         <div style={{ padding: "20px 20px 0" }}>
           {!concert.wishlist && !past && upcomingPhoto && <PhotoImg eager path={upcomingPhoto} pos={upcomingPhotoPosition} variant="detail" style={{width:'100%',height:116,borderRadius:10,marginBottom:14}} />}
-          <div style={{ marginBottom: 14 }}>
+          <div style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
             {online ? (
               <>
                 {concert.tour && <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, color: "#e2e0ff", fontWeight: 800 }}>{concert.tour}</div>}
@@ -2145,6 +2146,10 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{[concert.city, concert.country].filter(Boolean).join(', ')}</div>
               </>
             )}
+            </div>
+            {!concert.wishlist && !past && (companions.length > 0 || concert.solo) && <button type="button" className="st-going" aria-label={'Going with ' + (companions.join(', ') || 'nobody')} onClick={() => { setForm(normalizeConcertForm(concert)); setEditorTab('show'); setEditing(true); }}>
+              <span className="st-going__faces">{companions.length ? companions.slice(0, 4).map(name => <span key={name} title={name}><FriendAvatar name={name} size={30} /></span>) : <em>Solo</em>}</span>
+            </button>}
           </div>
 
           {!online && <ShowSteps step={concert.wishlist ? 0 : past ? 2 : 1} />}
@@ -2224,11 +2229,6 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
         <div style={{ padding: "16px 20px 100px", display: "flex", flexDirection: "column", gap: 18 }}>
           {!concert.wishlist && !past && detailTab === 'general' && (
             <>
-              <button type="button" className="st-going" onClick={() => { setForm(normalizeConcertForm(concert)); setEditorTab('show'); setEditing(true); }}>
-                <span>Going with</span>
-                <span className="st-going__faces">{companions.length ? companions.slice(0, 4).map(name => <span key={name} title={name}><FriendAvatar name={name} size={28} /></span>) : <em>{concert.solo ? 'Solo' : 'add friends'}</em>}</span>
-                <i aria-hidden="true">›</i>
-              </button>
               <UpcomingEvening concert={concert} online={online} />
               <ScheduleReviewLink concert={concert} settings={settings} onOpen={() => setDetailTab('timetable')} />
               <UpcomingShowOverview concert={concert} settings={settings} />

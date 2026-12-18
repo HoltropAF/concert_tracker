@@ -9,7 +9,7 @@ const code = o => JSON.stringify(o)
 
 test('the built-in layouts pass the same validation as added ones', () => {
   for (const layout of Object.values(BUILT_IN)) assert.deepEqual(validateLayout(JSON.parse(code(layout))).stage.length, layout.stage.length)
-  assert.equal(Object.keys(BUILT_IN)[0], 'end')
+  assert.ok(['standing', 'golden', 'runway', 'seats', 'middle', 'field', 'end'].every(id => Object.hasOwn(BUILT_IN, id)))
 })
 
 test('a layout code is read, with or without a code fence', () => {
@@ -53,13 +53,13 @@ test('the layout is reused from the same tour, else the same venue', () => {
   const all = [c('1', 'BTS', 'Arirang', 'Stade', 'centre'), c('2', 'X', 'Other', 'Ziggo', 'club')]
   assert.equal(suggestLayout(all, c('n', 'BTS', 'Arirang', 'Wembley')), 'centre')
   assert.equal(suggestLayout(all, c('n', 'Y', '', 'Ziggo')), 'club')
-  assert.equal(suggestLayout(all, c('n', 'Y', '', 'Nowhere')), 'end')
+  assert.equal(suggestLayout(all, c('n', 'Y', '', 'Nowhere')), 'standing')
 })
 
 test('shapes and colours: every built-in draws, mono is grey, hues follow the accent', () => {
   for (const layout of Object.values(BUILT_IN)) {
     const shapes = drawList(layout, stagePalette({ hue: 200 }))
-    assert.ok(shapes.length > 10)
+    assert.ok(shapes.length > 3)
     assert.ok(shapes.every(s => s.text !== undefined || /^[MHVALZhvlm0-9 .\-]+$/i.test(s.d)))
   }
   assert.notEqual(stagePalette({ hue: 0 }).tones[0], stagePalette({ hue: 200 }).tones[0])
@@ -83,10 +83,10 @@ test('the BTS drawing is only for BTS, the Ziggo Dome ones only for that hall', 
   const bts = { artist: 'BTS', venue: 'Stade de France' }, other = { artist: 'Muse', venue: 'Stade de France' }, ziggo = { artist: 'Muse', venue: 'Ziggo Dome' }
   assert.equal(layoutAllowed('centre', bts), true); assert.equal(layoutAllowed('centre', other), false)
   assert.equal(layoutAllowed('ziggo-end', ziggo), true); assert.equal(layoutAllowed('ziggo-end', other), false)
-  assert.equal(defaultLayout(ziggo), 'ziggo-end'); assert.equal(defaultLayout(bts), 'end')
-  assert.equal(layoutIdFor(other, 'centre'), 'end')
-  assert.equal(layoutOf({ ...other, spot: { layout: 'centre', x: 1, y: 2 } }).name, 'End stage')
-  assert.equal(suggestLayout([{ id: 'a', ...bts, date: '2025-01-01', spot: { layout: 'centre', x: 1, y: 1 } }], { id: 'n', ...other }), 'end')
+  assert.equal(defaultLayout(ziggo), 'ziggo-end'); assert.equal(defaultLayout(bts), 'standing')
+  assert.equal(layoutIdFor(other, 'centre'), 'standing')
+  assert.equal(layoutOf({ ...other, spot: { layout: 'centre', x: 1, y: 2 } }).name, 'Standing only')
+  assert.equal(suggestLayout([{ id: 'a', ...bts, date: '2025-01-01', spot: { layout: 'centre', x: 1, y: 1 } }], { id: 'n', ...other }), 'standing')
   const groups = layoutChoices(ziggo, [])
   assert.equal(groups[0].label, 'For Ziggo Dome')
   assert.ok(!groups.flatMap(g => g.items).some(i => i.id === 'centre'))

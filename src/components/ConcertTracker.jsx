@@ -2221,7 +2221,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
 
         <div style={{ borderTop: "1px solid #1a1a2e" }} />
 
-        <div style={{ padding: "16px 20px 100px", display: "flex", flexDirection: "column", gap: 18 }}>
+        <div style={{ padding: `16px 20px ${!concert.wishlist && !past ? 150 : 100}px`, display: "flex", flexDirection: "column", gap: 18 }}>
           {!concert.wishlist && !past && detailTab === 'general' && (
             <>
               <UpcomingEvening concert={concert} online={online} />
@@ -2670,6 +2670,11 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
             </ModalOverlay>
           );
         })()}
+        {!concert.wishlist && !past && <button type="button" className="st-going" onClick={() => { setForm(normalizeConcertForm(concert)); setEditorTab('show'); setEditing(true); }}>
+          <span>Going with</span>
+          <span className="st-going__faces">{companions.length ? companions.slice(0, 4).map(name => <span key={name} title={name}><FriendAvatar name={name} size={28} /></span>) : <em>{concert.solo ? 'Solo' : 'add friends'}</em>}</span>
+          <i aria-hidden="true">›</i>
+        </button>}
         {notGoing && <NotGoingPop concert={concert} busy={removing} onKeep={() => setNotGoing(false)} onRemove={async () => {
           setRemoving(true)
           const result = await onDelete(concert.id)

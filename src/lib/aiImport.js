@@ -29,8 +29,8 @@ My list:
 `
 
 export const STATUSES = [
-  { id: 'past', label: 'I was there', hint: 'Shows you already saw (dates before today)' },
-  { id: 'upcoming', label: "I'm going", hint: 'Shows coming up (today or later)' },
+  { id: 'past', label: 'I went', hint: 'Shows you already saw (dates before today)' },
+  { id: 'upcoming', label: 'I have tickets', hint: 'Shows coming up (today or later)' },
   { id: 'wishlist', label: 'Want to go', hint: 'Your wishlist (any date, or none)' },
 ]
 
@@ -85,7 +85,7 @@ export function parseImport(text, { status = 'past', today, existing = [] } = {}
       else row.errors.push(`rating "${clip(ratingText, 10)}" should be a whole number from 1 to 5`)
     }
     if (date && date !== '9999-12-31' && today) {
-      if (status === 'past' && date >= today) row.errors.push('This date is not in the past, but you chose "I was there"')
+      if (status === 'past' && date >= today) row.errors.push('This date is not in the past, but you chose "I went"')
       if (status === 'upcoming' && date < today) row.errors.push('This date is in the past, but you chose "I\'m going"')
     }
     if (row.errors.length) return

@@ -48,6 +48,7 @@ export function eveningStops(concert, online) {
   const endsNextDay = end && startsAt && end.time < startsAt
   const stops = [
     ...plans.map(row => ({ ...row, key: 'plan-' + row.id })),
+    ...(concert.vipTime && concert.showVipTime !== false ? [{ key: 'vip', time: concert.vipTime, label: 'VIP starts', tag: 'VIP' }] : []),
     ...(concert.doorsTime ? [{ key: 'doors', time: concert.doorsTime, label: 'Doors open' }] : []),
     ...(concert.showTime ? [{ key: 'show', time: concert.showTime, label: 'Show starts' }] : []),
     ...(end && !endsNextDay ? [end] : []),

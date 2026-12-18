@@ -391,7 +391,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.72'
+const APP_VERSION = '1.1.73'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -1769,6 +1769,27 @@ function normalizeConcertForm(concert) {
   };
 }
 
+// * The three steps of a show: Want to go, Tickets, Went. Only a display; the page under it changes with the step.
+function ShowSteps({ step }) {
+  return <div className="st-steps" role="list" aria-label="Where this show is">
+    {['Want to go', 'Tickets', 'Went'].flatMap((label, i) => [
+      i > 0 && <u key={'u' + i} aria-hidden="true" />,
+      <span key={label} role="listitem" className={i <= step ? 'on' : ''} aria-current={i === step ? 'step' : undefined}><i>{i + 1}</i>{label}</span>,
+    ]).filter(Boolean)}
+  </div>
+}
+
+// * "Not going anymore?" asks once, then removes the show. The card flips the theme: dark on a light screen, light on a dark one.
+function NotGoingPop({ concert, busy, onKeep, onRemove }) {
+  return <ModalOverlay label="Not going anymore?" style={DIALOG_SCRIM} onDismiss={onKeep}>
+    <div className="st-pop st-flip" onClick={e => e.stopPropagation()}>
+      <div className="st-pop__head"><h2>Not going anymore?</h2><button type="button" aria-label="Close" onClick={onKeep}>×</button></div>
+      <p>This removes {concert.artist}{concert.tour ? ' · ' + concert.tour : ''}. It is not kept anywhere.</p>
+      <div className="st-actions"><button type="button" data-initial-focus disabled={busy} onClick={onKeep}>Keep it</button><button type="button" className="st-actions__main st-actions__danger" disabled={busy} onClick={onRemove}>Remove it</button></div>
+    </div>
+  </ModalOverlay>
+}
+
 // Full-screen page for one show: read view, inline edit form, setlists, photo,
 // merch/ticket costs, and the shareable "receipt" image.
 // * Read and edit are the same component, flipped by the `editing` flag, so the
@@ -1861,6 +1882,9 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
   const [supportInput, setSupportInput] = useState('');
   const [supportRole, setSupportRole] = useState('support');
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [notGoing, setNotGoing] = useState(false), [removing, setRemoving] = useState(false);
+  // * The show is on today and it is 23:00 or later: offer to log it.
+  const iWentNow = !concert.wishlist && (concert.endDate || concert.date) === localDay() && new Date().getHours() >= 23;
   const [spotifyMatcher, setSpotifyMatcher] = useState(null);
 
   const update = (key, val) => setForm(f => { const next = { ...f, [key]: val }; return ['criedSong', 'setlist', 'supportSetlists'].includes(key) ? withCriedTag(next) : next; });
@@ -2107,7 +2131,8 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
         {/* Venue + tour hero */}
         <div style={{ padding: "20px 20px 0" }}>
           {!concert.wishlist && !past && upcomingPhoto && <PhotoImg eager path={upcomingPhoto} pos={upcomingPhotoPosition} variant="detail" style={{width:'100%',height:116,borderRadius:10,marginBottom:14}} />}
-          <div style={{ marginBottom: 14 }}>
+          <div style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
             {online ? (
               <>
                 {concert.tour && <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 17, color: "#e2e0ff", fontWeight: 800 }}>{concert.tour}</div>}
@@ -2121,8 +2146,13 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 3 }}>{[concert.city, concert.country].filter(Boolean).join(', ')}</div>
               </>
             )}
+            </div>
+            {!concert.wishlist && !past && (companions.length > 0 || concert.solo) && <button type="button" className="st-going" aria-label={'Going with ' + (companions.join(', ') || 'nobody')} onClick={() => { setForm(normalizeConcertForm(concert)); setEditorTab('show'); setEditing(true); }}>
+              <span className="st-going__faces">{companions.length ? companions.slice(0, 4).map(name => <span key={name} title={name}><FriendAvatar name={name} size={30} /></span>) : <span className="st-going__solo"><small>just me</small><b aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg></b></span>}</span>
+            </button>}
           </div>
 
+          {!online && <ShowSteps step={concert.wishlist ? 0 : past ? 2 : 1} />}
           {/* Tabs */}
           {!concert.wishlist && <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
             {(concert.wishlist ? [['general', 'Overview'], ['updates', 'Updates']] : !past ? [['general','General'],['timetable','Timetable'],['tickets','Tickets'],['financial','Costs']] : [['general', 'General'], ['financial', 'Financial'], ...(past && (!isFestival || (concert.acts || []).length > 0) ? [['setlist', isFestival ? 'Lineup' : 'Setlist']] : []), ['memories', 'Memories']]).map(([id, label]) => (
@@ -2132,7 +2162,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
 
           {concert.wishlist && <>
             {detailTab === 'general' && concert.photo && <PhotoImg path={concert.photo} pos={concert.photoPos} variant="detail" style={{ width: '100%', aspectRatio: '16 / 9', borderRadius: 12, marginBottom: 12 }} />}
-            <WishlistUpdateDetails key={concert.id} concert={concert} onSave={async (...args) => { const result = await onSave(...args); if (!result?.error && !args[0].wishlist) setDetailTab('general'); return result }} onGotTickets={option => { setForm(normalizeConcertForm({...concert,wishlist:false,bookedAt:concert.bookedAt||new Date().toISOString(),...(option?{ticketType:option.label,selectedTicketOption:option}: {})})); setEditorTab('show'); setEditing(true); }} />
+            <WishlistUpdateDetails key={concert.id} concert={concert} onNotGoing={onDelete ? () => setNotGoing(true) : null} onSave={async (...args) => { const result = await onSave(...args); if (!result?.error && !args[0].wishlist) setDetailTab('general'); return result }} onGotTickets={option => { setForm(normalizeConcertForm({...concert,wishlist:false,bookedAt:concert.bookedAt||new Date().toISOString(),...(option?{ticketType:option.label,selectedTicketOption:option}: {})})); setEditorTab('show'); setEditing(true); }} />
           </>}
           {!concert.wishlist && past && detailTab === 'general' && (
           <>
@@ -2199,13 +2229,15 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
         <div style={{ padding: "16px 20px 100px", display: "flex", flexDirection: "column", gap: 18 }}>
           {!concert.wishlist && !past && detailTab === 'general' && (
             <>
-              <UpcomingEvening concert={concert} online={online} onEdit={editTimetable} />
+              <UpcomingEvening concert={concert} online={online} settings={settings} onSavePlans={rows => onSave({ ...concert, eveningPlans: rows }, { notify: true })} onOpenEditor={rows => { setForm(normalizeConcertForm({ ...concert, eveningPlans: rows })); setEditorTab('timetable'); setEditing(true); }} />
               <ScheduleReviewLink concert={concert} settings={settings} onOpen={() => setDetailTab('timetable')} />
               <UpcomingShowOverview concert={concert} settings={settings} />
+              {iWentNow && <div className="st-actions"><button type="button" className="st-actions__main" onClick={() => setPostShowOpen(true)}>I went →</button></div>}
             </>
           )}
           {!concert.wishlist && !past && detailTab === 'timetable' && (
             <>
+              <button type="button" onClick={editTimetable} style={{alignSelf:'flex-start',background:'none',border:0,color:'#a78bfa',minHeight:36,fontSize:13,padding:0,cursor:'pointer'}}>+ Add a stop to your evening</button>
               <ShowMemberLineups concert={concert} settings={settings} />
               <ShowSchedule key={concert.id} settings={settings} concert={concert} onSave={onSave} onEdit={editTimetable} />
               <CalendarExport concert={concert} compact />
@@ -2522,7 +2554,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
 
         </div>
 
-        {postShowOpen && canLogPostShow(concert) && <PostShowLog concert={concert} concerts={concerts} ratingMax={settings.ratingSystem||5} onSave={onSave} onClose={() => setPostShowOpen(false)} />}
+        {postShowOpen && (canLogPostShow(concert) || (iWentNow && canLogPostShow(concert, '9999-12-31'))) && <PostShowLog concert={concert} concerts={concerts} ratingMax={settings.ratingSystem||5} onSave={onSave} onClose={() => setPostShowOpen(false)} />}
 
         {/* Share / Receipt */}
           {shareMenu && <ShareMenu options={SHARE_OPTIONS.filter(o => o.id !== 'sheet' || hasSheet)} onClose={() => setShareMenu(false)} onPick={id => { setShareMenu(false); if (id === 'collage') setCollageOpen(true); else if (id === 'sheet') setSheetOpen(true); else openReceipt(); }} />}
@@ -2643,6 +2675,13 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
             </ModalOverlay>
           );
         })()}
+        {notGoing && <NotGoingPop concert={concert} busy={removing} onKeep={() => setNotGoing(false)} onRemove={async () => {
+          setRemoving(true)
+          const result = await onDelete(concert.id)
+          setRemoving(false)
+          if (result?.error) { onNotify('Could not remove the show', 'error'); return }
+          setNotGoing(false); onClose()
+        }} />}
       </div>
     );
   }
@@ -7636,9 +7675,9 @@ function QuickShowChoices({ initialType = 'concert', initialAttendanceMode = 'in
         ))}
       </div>
       {[
-        { status: 'past', title: 'I was there', description: 'Capture a show you’ve already seen', path: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> },
-        { status: 'upcoming', title: 'I’m going', description: 'An upcoming show with a ticket', path: <><path d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4V5Z" /><path d="M15 5v3m0 3v2m0 3v3" /></> },
         { status: 'wishlist', title: 'Want to go', description: 'Keep it on your wishlist', path: <path d="M6 4h12v17l-6-4-6 4V4Z" /> },
+        { status: 'upcoming', title: 'I have tickets', description: 'An upcoming show with a ticket', path: <><path d="M4 5h16v5a2 2 0 0 0 0 4v5H4v-5a2 2 0 0 0 0-4V5Z" /><path d="M15 5v3m0 3v2m0 3v3" /></> },
+        { status: 'past', title: 'I went', description: 'Capture a show you’ve already seen', path: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></> },
       ].map(({ status, title, description, path }) => (
         <button key={status} type="button" aria-pressed={selectedStatus === status} onClick={() => onChoose({ type: kind === 'festival' ? 'festival' : 'concert', attendanceMode: kind === 'online' ? 'online' : 'in_person', status })} style={{ display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', width: '100%', padding: '17px 14px', marginBottom: 12, borderRadius: 14, border: `1px solid ${selectedStatus === status ? '#a78bfa' : '#2e2e50'}`, background: selectedStatus === status ? '#252039' : '#13131f', color: '#e2e0ff', cursor: 'pointer' }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>{path}</svg>
@@ -10392,14 +10431,44 @@ function EveningPlanFields({ concert, inputStyle, onChange }) {
   </div>;
 }
 
-function UpcomingEvening({concert,online,onEdit}) {
+// * Whole days until the show starts (null when the date is not set yet).
+function daysToShow(concert) {
+  if (!concert.date || concert.date === '9999-12-31') return null
+  const days = Math.round((new Date(concert.date + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5)
+  return Number.isFinite(days) ? days : null
+}
+
+const QUICK_STOPS = ['Leave home', 'Travel', 'Dinner', 'Meet friends', 'VIP entry', 'Soundcheck', 'Merch stand', 'Last train home', 'Hotel']
+
+// * Tap the little pencil to add stops: quick picks, rows from the timetable, or your own.
+function EveningAdd({ concert, online, settings, onSavePlans, onOpenEditor, onClose }) {
+  const rows = eveningPlanRows(concert, online)
+  const taken = new Set(rows.map(row => row.ref).filter(Boolean))
+  const fromTimetable = timetableRows(concert, settings).filter(row => /^([01]\d|2[0-3]):[0-5]\d$/.test(row.time || '') && !['doorsTime', 'vipTime', 'showTime', 'endTime'].includes(row.key))
+  const blank = (label = '', extra = {}) => ({ id: window.crypto.randomUUID(), time: '', label, ...extra })
+  return <ModalOverlay label="Add to your evening" style={DIALOG_SCRIM} onDismiss={onClose}>
+    <div className="st-pop" onClick={e => e.stopPropagation()}>
+      <div className="st-pop__head"><h2>Add to your evening</h2><button type="button" aria-label="Close" onClick={onClose}>×</button></div>
+      <div className="st-sheet__label">Quick add</div>
+      <div className="st-sheet__chips">{QUICK_STOPS.map(label => <button type="button" key={label} onClick={() => { onClose(); onOpenEditor([...rows, blank(label, label === 'VIP entry' ? { tag: 'VIP' } : {})]) }}>+ {label}</button>)}</div>
+      {fromTimetable.length > 0 && <>
+        <div className="st-sheet__label">From the timetable</div>
+        {fromTimetable.map(row => <button type="button" key={row.key} className="st-r" disabled={taken.has(row.key)} onClick={() => { onClose(); onSavePlans([...rows, blank(row.label, { time: row.time, ref: row.key, tag: 'TIMETABLE' })]) }}><span>{row.time} · {row.label}</span><b className={taken.has(row.key) ? '' : 'st-r__go'}>{taken.has(row.key) ? '✓' : '+'}</b></button>)}
+      </>}
+      <button type="button" className="st-r" onClick={() => { onClose(); onOpenEditor([...rows, blank()]) }}><span className="st-r__go">+ Something else</span><b></b></button>
+    </div>
+  </ModalOverlay>
+}
+
+function UpcomingEvening({concert,online,settings,onSavePlans,onOpenEditor}) {
   const stops = eveningStops(concert, online);
+  const [adding, setAdding] = useState(false);
 
   return (
     <section aria-label="Your evening">
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,marginLeft:12}}>
-        <h2 style={{fontFamily:"'Syne', sans-serif",fontSize:16,color:'#e2e0ff'}}>Your evening</h2>
-        <button type="button" onClick={onEdit} style={{background:'none',border:0,color:'#a78bfa',minHeight:44,fontSize:12}}>Edit plans</button>
+        <h2 style={{fontFamily:"'Syne', sans-serif",fontSize:16,color:'#e2e0ff',display:'flex',alignItems:'center',gap:2}}>Your evening{onSavePlans && <button type="button" className="st-pencil" aria-label="Add to your evening" onClick={() => setAdding(true)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /></svg></button>}</h2>
+        {daysToShow(concert) !== null && <span style={{color:'#a78bfa',fontSize:12}}>{daysToShow(concert) <= 0 ? 'Today' : daysToShow(concert) === 1 ? 'Tomorrow' : daysToShow(concert) + ' days to go'}</span>}
       </div>
       {stops.length > 0 && <ol style={{listStyle:'none',margin:'4px 0 0 12px',padding:0}}>
         {stops.map(stop => (
@@ -10409,35 +10478,28 @@ function UpcomingEvening({concert,online,onEdit}) {
               <span style={{position:'absolute',left:'50%',top:18,transform:'translate(-50%, -50%)',width:9,height:9,borderRadius:'50%',background:'#a78bfa',border:'2px solid #0c0c14'}} />
             </span>
             <div style={{minWidth:0,padding:'7px 0',overflowWrap:'anywhere'}}>
-              <div style={{lineHeight:'22px'}}>{stop.label}</div>
+              <div style={{lineHeight:'22px',display:'flex',alignItems:'center',gap:8}}>{stop.label}{stop.tag && <span className="st-tag">{stop.tag}</span>}</div>
               {stop.note && <div style={{color:'#9491b8',fontSize:12,whiteSpace:'pre-wrap'}}>{stop.note}</div>}
               {safeExternalUrl(stop.link) && <a href={safeExternalUrl(stop.link)} target="_blank" rel="noopener noreferrer" style={{display:'inline-flex',alignItems:'center',minHeight:32,color:'#a78bfa',fontSize:12,textDecoration:'none'}}>{stop.linkText?.trim() || 'Open link'} ↗</a>}
             </div>
           </li>
         ))}
       </ol>}
+      {adding && <EveningAdd concert={concert} online={online} settings={settings} onSavePlans={onSavePlans} onOpenEditor={onOpenEditor} onClose={() => setAdding(false)} />}
     </section>
   );
 }
 
 function UpcomingShowOverview({concert,settings}) {
-  const companions = getFriends(concert);
   const notes = concert.notes?.trim();
+  const days = daysToShow(concert);
   return (
     <section aria-label="Show plans">
-      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',padding:'12px 0',borderTop:'1px solid #25243a',borderBottom:'1px solid #25243a'}}>
-        <span style={{fontSize:12,color:'#9491b8'}}>Going with</span>
-        <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:10}}>
-          {companions.length ? companions.map(name => (
-            <span key={name} style={{display:'inline-flex',alignItems:'center',gap:6,fontSize:13,color:'#c4c2f0'}}><FriendAvatar name={name} size={26} />{name}</span>
-          )) : <span style={{fontSize:13,color:'#9491b8'}}>{concert.solo ? 'Going solo' : 'Add companions or choose solo'}</span>}
-        </div>
-      </div>
-      {notes && <div style={{borderLeft:'3px solid #a78bfa',background:'#13131f',borderRadius:'0 9px 9px 0',padding:'12px 14px',marginTop:14}}>
+      {notes && <div style={{borderLeft:'3px solid #a78bfa',background:'#13131f',borderRadius:'0 9px 9px 0',padding:'12px 14px',marginBottom:14}}>
         <div style={{fontSize:12,fontWeight:700,color:'#e2e0ff',marginBottom:5}}>Notes for the day</div>
         <div style={{fontSize:13,lineHeight:1.6,color:'#9491b8',whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{notes}</div>
       </div>}
-      <ShowPreparationChecklist key={concert.id} concert={concert} settings={settings} />
+      {days !== null && days <= 1 && <ShowPreparationChecklist key={concert.id} concert={concert} settings={settings} boxed />}
     </section>
   );
 }
@@ -10454,12 +10516,13 @@ function ScheduleReviewLink({ concert, settings, onOpen }) {
   return <button type="button" onClick={onOpen} style={{ minHeight:44, textAlign:'left', padding:'8px 12px', background:'#13131f', border:'1px solid #2e2e50', borderRadius:8, color:'#a78bfa', cursor:'pointer' }}>Review found times and support acts ›</button>;
 }
 
-function ShowPreparationChecklist({concert,settings}) {
+function ShowPreparationChecklist({concert,settings,boxed=false}) {
   const key='showPreparation:'+concert.id;
   const [checked,setChecked]=useState(()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')}catch{return {}}});
   useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(checked))}catch{}},[key,checked]);
   const items=preparationItems(settings);
   if(!items.length)return null;
+  if(boxed)return <section className="st-bx" aria-label="Take with you"><h3>Take with you</h3>{items.map(label=><button type="button" key={label} className="st-r" aria-pressed={!!checked[label]} onClick={()=>setChecked(old=>({...old,[label]:!old[label]}))}><span style={checked[label]?{textDecoration:'line-through',opacity:.6}:undefined}>{label}</span><b className={checked[label]?'':'st-r__go'}>{checked[label]?'✓':'tap'}</b></button>)}</section>
   return <details style={{marginTop:8,color:'#c4c2f0',fontSize:13}}><summary style={{padding:'10px 0',cursor:'pointer'}}>Ready to go?</summary>{items.map(label=><label key={label} style={{display:'flex',alignItems:'center',gap:10,minHeight:44,color:'#9491b8'}}><input type="checkbox" checked={!!checked[label]} onChange={e=>setChecked(old=>({...old,[label]:e.target.checked}))} style={{accentColor:'#a78bfa'}} />{label}</label>)}</details>
 }
 

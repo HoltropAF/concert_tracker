@@ -2229,7 +2229,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
         <div style={{ padding: "16px 20px 100px", display: "flex", flexDirection: "column", gap: 18 }}>
           {!concert.wishlist && !past && detailTab === 'general' && (
             <>
-              <UpcomingEvening concert={concert} online={online} />
+              <UpcomingEvening concert={concert} online={online} settings={settings} onSavePlans={rows => onSave({ ...concert, eveningPlans: rows }, { notify: true })} onOpenEditor={rows => { setForm(normalizeConcertForm({ ...concert, eveningPlans: rows })); setEditorTab('timetable'); setEditing(true); }} />
               <ScheduleReviewLink concert={concert} settings={settings} onOpen={() => setDetailTab('timetable')} />
               <UpcomingShowOverview concert={concert} settings={settings} />
               {iWentNow && <div className="st-actions"><button type="button" className="st-actions__main" onClick={() => setPostShowOpen(true)}>I went →</button></div>}
@@ -10438,13 +10438,36 @@ function daysToShow(concert) {
   return Number.isFinite(days) ? days : null
 }
 
-function UpcomingEvening({concert,online}) {
+const QUICK_STOPS = ['Leave home', 'Travel', 'Dinner', 'Meet friends', 'VIP entry', 'Soundcheck', 'Merch stand', 'Last train home', 'Hotel']
+
+// * Tap the little pencil to add stops: quick picks, rows from the timetable, or your own.
+function EveningAdd({ concert, online, settings, onSavePlans, onOpenEditor, onClose }) {
+  const rows = eveningPlanRows(concert, online)
+  const taken = new Set(rows.map(row => row.ref).filter(Boolean))
+  const fromTimetable = timetableRows(concert, settings).filter(row => /^([01]\d|2[0-3]):[0-5]\d$/.test(row.time || '') && !['doorsTime', 'vipTime', 'showTime', 'endTime'].includes(row.key))
+  const blank = (label = '', extra = {}) => ({ id: window.crypto.randomUUID(), time: '', label, ...extra })
+  return <ModalOverlay label="Add to your evening" style={DIALOG_SCRIM} onDismiss={onClose}>
+    <div className="st-pop" onClick={e => e.stopPropagation()}>
+      <div className="st-pop__head"><h2>Add to your evening</h2><button type="button" aria-label="Close" onClick={onClose}>×</button></div>
+      <div className="st-sheet__label">Quick add</div>
+      <div className="st-sheet__chips">{QUICK_STOPS.map(label => <button type="button" key={label} onClick={() => { onClose(); onOpenEditor([...rows, blank(label, label === 'VIP entry' ? { tag: 'VIP' } : {})]) }}>+ {label}</button>)}</div>
+      {fromTimetable.length > 0 && <>
+        <div className="st-sheet__label">From the timetable</div>
+        {fromTimetable.map(row => <button type="button" key={row.key} className="st-r" disabled={taken.has(row.key)} onClick={() => { onClose(); onSavePlans([...rows, blank(row.label, { time: row.time, ref: row.key, tag: 'TIMETABLE' })]) }}><span>{row.time} · {row.label}</span><b className={taken.has(row.key) ? '' : 'st-r__go'}>{taken.has(row.key) ? '✓' : '+'}</b></button>)}
+      </>}
+      <button type="button" className="st-r" onClick={() => { onClose(); onOpenEditor([...rows, blank()]) }}><span className="st-r__go">+ Something else</span><b></b></button>
+    </div>
+  </ModalOverlay>
+}
+
+function UpcomingEvening({concert,online,settings,onSavePlans,onOpenEditor}) {
   const stops = eveningStops(concert, online);
+  const [adding, setAdding] = useState(false);
 
   return (
     <section aria-label="Your evening">
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,marginLeft:12}}>
-        <h2 style={{fontFamily:"'Syne', sans-serif",fontSize:16,color:'#e2e0ff'}}>Your evening</h2>
+        <h2 style={{fontFamily:"'Syne', sans-serif",fontSize:16,color:'#e2e0ff',display:'flex',alignItems:'center',gap:2}}>Your evening{onSavePlans && <button type="button" className="st-pencil" aria-label="Add to your evening" onClick={() => setAdding(true)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /></svg></button>}</h2>
         {daysToShow(concert) !== null && <span style={{color:'#a78bfa',fontSize:12}}>{daysToShow(concert) <= 0 ? 'Today' : daysToShow(concert) === 1 ? 'Tomorrow' : daysToShow(concert) + ' days to go'}</span>}
       </div>
       {stops.length > 0 && <ol style={{listStyle:'none',margin:'4px 0 0 12px',padding:0}}>
@@ -10455,13 +10478,14 @@ function UpcomingEvening({concert,online}) {
               <span style={{position:'absolute',left:'50%',top:18,transform:'translate(-50%, -50%)',width:9,height:9,borderRadius:'50%',background:'#a78bfa',border:'2px solid #0c0c14'}} />
             </span>
             <div style={{minWidth:0,padding:'7px 0',overflowWrap:'anywhere'}}>
-              <div style={{lineHeight:'22px'}}>{stop.label}</div>
+              <div style={{lineHeight:'22px',display:'flex',alignItems:'center',gap:8}}>{stop.label}{stop.tag && <span className="st-tag">{stop.tag}</span>}</div>
               {stop.note && <div style={{color:'#9491b8',fontSize:12,whiteSpace:'pre-wrap'}}>{stop.note}</div>}
               {safeExternalUrl(stop.link) && <a href={safeExternalUrl(stop.link)} target="_blank" rel="noopener noreferrer" style={{display:'inline-flex',alignItems:'center',minHeight:32,color:'#a78bfa',fontSize:12,textDecoration:'none'}}>{stop.linkText?.trim() || 'Open link'} ↗</a>}
             </div>
           </li>
         ))}
       </ol>}
+      {adding && <EveningAdd concert={concert} online={online} settings={settings} onSavePlans={onSavePlans} onOpenEditor={onOpenEditor} onClose={() => setAdding(false)} />}
     </section>
   );
 }

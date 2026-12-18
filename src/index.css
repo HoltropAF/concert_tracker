@@ -646,3 +646,8 @@ div.st-nav-item { cursor: default; }
 .st-going__solo { display: inline-flex; align-items: center; gap: 8px; }
 .st-going__solo small { font: 11px 'DM Mono', monospace; color: #9491b8; }
 .st-going__solo b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #a78bfa; color: #0c0c14; }
+.st-pencil { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; background: none; color: #a78bfa; cursor: pointer; }
+.st-tag { padding: 1px 7px; border-radius: 99px; background: rgba(167,139,250,.22); color: #e2e0ff; font: 700 10px 'DM Mono', monospace; letter-spacing: .06em; text-transform: uppercase; }
+.st-sheet__label { margin: 10px 0 6px; font: 500 11px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.st-sheet__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.st-sheet__chips button { padding: 7px 12px; border-radius: 99px; border: 1px solid #7d68c8; background: none; color: #e2e0ff; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; }

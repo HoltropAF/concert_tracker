@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.73 — 18 December 2026
+- A show now walks three steps: Want to go, Tickets, Went. A small strip at the top of a show page shows where you are.
+- Want to go is two soft boxes: Tickets (on sale, buy at, price, ticket options, and Advanced for missing details, sources and Updates) and Decide (going with, budget, notes). Tap a row to change it. "I got tickets" moves the show on.
+- Not going asks first, in a pop-up that is light on a dark screen and dark on a light one. Remove it takes the show away.
+- Add a show lists Want to go, I have tickets and I went, in that order.
+- The Tickets page counts down the days. Take with you shows up the day before, and "I went" appears from 23:00 on the day.
+- The people you go with sit as small faces to the right of the title and place, or "just me".
+- Your evening has a small pencil: add Leave home, Travel, Dinner, VIP entry and more, or pick a row from the timetable. VIP starts shows up on its own. The Timetable tab has an "Add a stop to your evening" button.
 ## 1.1.72 — 17 December 2026
 - Rose and Amber now colour the whole app, like the other themes.
 - Six simple venue drawings for Where you were: standing only (the new start), golden circle, runway, standing and seats, stage in the middle and festival field.

@@ -2,6 +2,8 @@
 
 ## 1.1.72 — 17 December 2026
 - Rose and Amber now colour the whole app, like the other themes.
+- Six simple venue drawings for Where you were: standing only (the new start), golden circle, runway, standing and seats, stage in the middle and festival field.
+- all the music has its title on one line in an italic serif, and the plot sits in a hand-drawn frame.
 - Fewer level names, each covering a few levels. Many badges now go up to platinum and diamond; what you earned stays.
 - All badge cards are the same size.
 - A show has a Memories tab with your notes, your moments and the Spotify playlist. The setlist comparison is gone from General.

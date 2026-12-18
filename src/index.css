@@ -643,3 +643,6 @@ div.st-nav-item { cursor: default; }
 .st-going__faces > span { display: inline-flex; border-radius: 50%; box-shadow: 0 0 0 2px #0c0c14; }
 .st-going__faces em { font-style: normal; font-size: 13px; color: #a78bfa; }
 .st-going i { font-style: normal; font-size: 18px; color: #a78bfa; }
+.st-going__solo { display: inline-flex; align-items: center; gap: 8px; }
+.st-going__solo small { font: 11px 'DM Mono', monospace; color: #9491b8; }
+.st-going__solo b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #a78bfa; color: #0c0c14; }

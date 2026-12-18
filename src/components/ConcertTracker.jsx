@@ -11249,7 +11249,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
             <button type="button" aria-label={compact ? 'Switch to expanded view' : 'Switch to compact view'} title={compact ? 'Switch to expanded view' : 'Switch to compact view'} aria-pressed={compact} data-on={compact || undefined} onClick={() => setCompact(c => !c)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v5H4zM4 14h16v5H4z"/></svg></button>
           </div>
         ) : <div className={inStatsHub ? 'st-year__sr' : undefined} style={{ marginBottom: view === 'settings' ? 2 : 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
-          <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
+          <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : isSummaryHeader ? 'st-music-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
           {isSummaryHeader && (
             <StageLine concerts={attended.filter(c => c.type !== 'festival').length} festivals={attended.filter(c => c.type === 'festival').length}
               next={(settings.hiddenSummaryBlocks || []).includes('upnext') ? null : nextShow} onNext={() => nextShow && handleOpenConcert(nextShow)} />

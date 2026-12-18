@@ -199,13 +199,7 @@ export default function WishlistUpdateDetails({ concert, onSave, onGotTickets, o
           <button type="submit" disabled={busy} style={action}>Add ticket option</button>
         </form>
       </details>
-    </section>
-    <section className="st-bx"><h3>Decide</h3>
-      <PlanRow key={'w'+(concert.friends||[]).join()} label="Going with" value={(concert.friends||[]).join(', ')} placeholder="add friends" onSave={v=>{const names=v.split(',').map(n=>n.trim()).filter(Boolean);if(names.join()!==(concert.friends||[]).join())savePlan({friends:names,...(names.length?{solo:false}:{})})}} />
-      <PlanRow key={'b'+(concert.budget||'')} label="Budget" value={concert.budget||''} placeholder="add budget" inputMode="decimal" onSave={v=>{if(v.trim()!==String(concert.budget||''))savePlan({budget:v.trim()})}} />
-      <PlanRow key={'n'+(concert.notes||'')} label="Notes" value={concert.notes||''} placeholder="add notes" onSave={v=>{if(v!==(concert.notes||''))savePlan({notes:v})}} />
-    </section>
-    <section className="st-bx"><h3>Updates</h3>
+      <details style={{...muted,marginTop:12}}><summary style={{padding:'12px 0',cursor:'pointer'}}>Advanced</summary>
       <p style={{...muted,margin:'4px 0 0'}}>{['artist','venue','date','tickets'].filter((_,i)=>states[i]!=='saved').length?'Details still missing: '+['artist','venue','date','tickets'].filter((_,i)=>states[i]!=='saved').join(', ')+'.':''}</p>
     {missingDetails && <button type="button" disabled={!!ctx.progress||busy||!ctx.online}
       style={{...action,width:'100%',marginTop:12}} onClick={()=>ctx.check([concert])}>
@@ -217,6 +211,12 @@ export default function WishlistUpdateDetails({ concert, onSave, onGotTickets, o
     {result&&<p role="status" style={muted}>{statusText(result)}</p>}
     {!!result?.events?.length&&result.status!=='checking'&&<details open={!result.repeat || result.newCount > 0}><summary style={muted}>{result.repeat && !result.newCount ? 'Previously found details' : 'Review found details'}</summary>{result.events.map(event=><button type="button" key={event.id} style={{...action,display:'block',textAlign:'left',width:'100%',borderBottom:'1px solid #29233c'}} onClick={()=>review(event)}>{event.artist}<span style={{...muted,display:'block'}}>{event.date} · {event.venue} · {event.city}{event.ticketOptions?.length>1?' · '+event.ticketOptions.length+' ticket options':''}</span>{result.exact?'Review found details →':'Choose this show →'}</button>)}</details>}
       <details style={muted}><summary style={{padding:'12px 0',cursor:'pointer'}}>Sources checked</summary>{result?.reports?.map((report,i)=><p key={i}>{report.source}: {report.error||report.skipped||(report.count?report.count+' matches':'No matches')}{report.reader?' · '+report.reader:''}{report.cached?' · cached (up to 5 min)':''}{report.reader&&report.checkedAt?' · fetched '+new Date(report.checkedAt).toLocaleTimeString():''}{report.warning?' · '+report.warning:''}</p>)}{result?.message&&!result.reports?.length&&<p>{result.message}</p>}<button type="button" disabled={!!ctx.progress||busy||!ctx.online} style={action} onClick={()=>ctx.check([concert])}>Refresh sources ↻</button><p>Coverage varies. No results does not mean sold out.</p>{result?.limited&&<p>Other listings may exist beyond the checked pages.</p>}</details>
+      </details>
+    </section>
+    <section className="st-bx"><h3>Decide</h3>
+      <PlanRow key={'w'+(concert.friends||[]).join()} label="Going with" value={(concert.friends||[]).join(', ')} placeholder="add friends" onSave={v=>{const names=v.split(',').map(n=>n.trim()).filter(Boolean);if(names.join()!==(concert.friends||[]).join())savePlan({friends:names,...(names.length?{solo:false}:{})})}} />
+      <PlanRow key={'b'+(concert.budget||'')} label="Budget" value={concert.budget||''} placeholder="add budget" inputMode="decimal" onSave={v=>{if(v.trim()!==String(concert.budget||''))savePlan({budget:v.trim()})}} />
+      <PlanRow key={'n'+(concert.notes||'')} label="Notes" value={concert.notes||''} placeholder="add notes" onSave={v=>{if(v!==(concert.notes||''))savePlan({notes:v})}} />
     </section>
     {error&&!candidate&&<p role="alert" style={{color:'#fda4af'}}>{error}</p>}
     <div className="st-actions"><button type="button" disabled={busy} className="st-actions__main" onClick={()=>onGotTickets(ticketChoice!==''?concert.ticketOptions?.[Number(ticketChoice)]:null)}>I got tickets →</button>{onNotGoing&&<button type="button" disabled={busy} onClick={onNotGoing}>Not going</button>}</div>

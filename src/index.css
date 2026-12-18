@@ -635,3 +635,5 @@ div.st-nav-item { cursor: default; }
 .st-actions .st-actions__main { background: #a78bfa; color: #0c0c14; }
 .st-actions .st-actions__danger { background: #fb7185; border-color: #fb7185; }
 .st-flip { filter: invert(1) hue-rotate(180deg); }
+.st-bx details { margin-top: 0 !important; }
+.st-bx summary { padding: 8px 0 !important; }

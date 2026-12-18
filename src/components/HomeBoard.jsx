@@ -42,9 +42,9 @@ function Plot({ columns, title }) {
               <em style={{ top: 75 - up - 14 }}>{c.count || ''}</em>
               <i style={{ top: 75 - up, height: up, background: '#38bdf8' }} />
               <span style={{ color: c.count ? '#e2e0ff' : '#6b6894' }}>{c.label}</span>
-              <i style={{ top: 101, height: down, background: '#a78bfa' }} />
-              <i style={{ top: 101 + down, height: fest, background: '#f472b6' }} />
-              <em style={{ top: 103 + down + fest }}>{money ? euro(money) : ''}</em>
+              <i style={{ top: 92, height: down, background: '#a78bfa' }} />
+              <i style={{ top: 92 + down, height: fest, background: '#f472b6' }} />
+              <em style={{ top: 94 + down + fest }}>{money ? euro(money) : ''}</em>
             </div>
           )
         })}

@@ -227,7 +227,7 @@ body[data-settings-open] .sw-update-banner { display: none !important; }
 @keyframes st-sweep-right { from { rotate: 34deg; } to { rotate: 14deg; } }
 :root[data-motion="reduced"] .st-lights i { animation: none; }
 @media (prefers-reduced-motion: reduce) { .st-lights i { animation: none; } }
-.st-stage-line { grid-column: 1 / -1; justify-self: center; max-width: 100%; margin-top: 2px; font: 0.6875rem 'DM Mono', monospace; color: var(--text-muted); }
+.st-stage-line { grid-column: 1 / -1; justify-self: stretch; margin-inline: 6px; max-width: 100%; margin-top: 2px; font: 0.6875rem 'DM Mono', monospace; color: var(--text-muted); }
 .st-stage-line svg { display: block; width: 100%; height: 8px; color: #e2e0ff; }
 .st-stage-line p { margin: 2px 0 0; white-space: nowrap; font-size: clamp(8.5px, 2.75vw, 11px); }
 .st-stage-line b { color: var(--accent); }
@@ -286,12 +286,12 @@ div.st-nav-item { cursor: default; }
 .st-plot__head { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; font: 10px 'DM Sans', sans-serif; color: var(--text-muted); }
 .st-plot__head b { margin-right: auto; font: 400 11px 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.06em; }
 .st-plot__head i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
-.st-plot { position: relative; height: 196px; margin-top: 14px; }
+.st-plot { position: relative; height: 178px; margin-top: 12px; }
 .st-plot__col { position: absolute; top: 0; height: 100%; translate: -50% 0; transition: left 0.5s cubic-bezier(.3,.8,.3,1), width 0.5s, opacity 0.4s; }
 .st-plot__col > * { position: absolute; left: 0; width: 100%; text-align: center; font-style: normal; transition: height 0.5s cubic-bezier(.3,.8,.3,1), top 0.5s cubic-bezier(.3,.8,.3,1), color 0.3s; }
 .st-plot__col em { left: -40%; width: 180%; font: 9px 'DM Mono', monospace; color: var(--text-muted); white-space: nowrap; }
 .st-plot__col i { border-radius: 3px; }
-.st-plot__col span { top: 81px; font: 10px 'DM Mono', monospace; }
+.st-plot__col span { top: 78px; font: 10px 'DM Mono', monospace; }
 .st-faves__head { display: flex; align-items: center; justify-content: center; gap: 2px; font: 11px 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
 .st-faves__head button { width: 36px; height: 30px; margin: -8px -10px -8px 0; border: 0; background: none; color: var(--accent); font-size: 15px; cursor: pointer; }
 .st-go:disabled { opacity: 0.4; cursor: default; }
@@ -608,8 +608,8 @@ div.st-nav-item { cursor: default; }
 .st-line__end [data-kind="want"] { color: #34d399; }
 .st-line__end [data-kind="soon"] { color: #818cf8; }
 /* all the music: the title on one line in an italic serif, sized to the screen */
-.st-music-title { font: italic 600 clamp(28px, 10vw, 40px)/1.1 'Fraunces', Georgia, serif !important; white-space: nowrap; overflow-wrap: normal !important; letter-spacing: 0; }
-.st-board { margin: 10px 0 6px; padding: 10px 8px 2px; border-radius: 18px; background: rgba(167, 139, 250, .14); }
+.st-music-title { font: italic 600 clamp(32px, 12.5vw, 50px)/1.1 'Fraunces', Georgia, serif !important; white-space: nowrap; overflow-wrap: normal !important; letter-spacing: 0; grid-column: 1 / -1 !important; text-align: center; }
+.st-board { margin: 10px 0 6px; padding: 16px 22px 6px; border-radius: 18px; background: rgba(167, 139, 250, .14); }
 .st-board { position: relative; }
 .st-board__edge { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: #e2e0ff; }
 .st-board__edge path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }

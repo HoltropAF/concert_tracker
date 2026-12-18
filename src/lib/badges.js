@@ -401,7 +401,7 @@ export function levelFor(xp) {
   let level = 1
   while (safe >= 25 * (level + 1) * level) level += 1
   const start = 25 * level * (level - 1), end = 25 * (level + 1) * level
-  return { level, title: LEVEL_BANDS.findLast(([from]) => level >= from)[1], xp: safe, into: safe - start, needed: end - start, fraction: (safe - start) / (end - start) }
+  return { level, title: [...LEVEL_BANDS].reverse().find(([from]) => level >= from)[1], xp: safe, into: safe - start, needed: end - start, fraction: (safe - start) / (end - start) }
 }
 
 // * Started-but-unfinished badges, closest to their next tier first. Secret badges that

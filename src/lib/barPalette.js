@@ -8,7 +8,9 @@ export const THEME_DEG = { purple: 0, blue: -50, green: -145, red: 90, orange: 1
 // * in violet, so they turn every colour the same way the other themes do.
 export const lookTheme = settings => {
   const theme = settings?.colorTheme || 'purple'
-  return theme === 'purple' && ['rose', 'amber', 'afterglow'].includes(settings?.accentColor) ? settings.accentColor : theme
+  const accent = settings?.accentColor
+  if (theme !== 'purple') return theme
+  return accent === 'sky' ? 'blue' : ['rose', 'amber', 'afterglow'].includes(accent) ? accent : theme
 }
 const PAGE = '#0c0c14'
 

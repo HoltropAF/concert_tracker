@@ -16,7 +16,7 @@ export function canLogPostShow(concert, today = localDay()) {
   const end = concert.endDate || concert.date
   return !concert.wishlist && !concert.loggedAt && validDate(end) && end < today
     && !/cancelled|postponed/i.test(concert.discovery?.status || '')
-    && (!!concert.bookedAt || !setlistSongs(concert.setlist).length)
+    && (!!concert.bookedAt || (!concert.djSet && !setlistSongs(concert.setlist).length))
 }
 
 export function recentShowsToLog(concerts, now = new Date()) {

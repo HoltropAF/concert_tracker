@@ -11109,11 +11109,14 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // * A tap first closes whatever lies on top (a show, adding a show). Tapping the tab you
   // * are already on goes back to its start. Returns false when you keep editing instead.
   const tapTab = (id, restart) => {
-    if (editingRef.current && !window.confirm('Leave without saving your changes?')) return false
+    // * A show being edited, a new show being filled in, an import or a restore in progress: ask first.
+    const unsaved = editingRef.current || !!showAdd || addFlowStep === 'import' || addFlowStep === 'restore'
+    if (unsaved && !window.confirm('Leave without saving your changes?')) return false
     editingRef.current = false
-    const covered = !!selected || !!addFlowStep || showAdd
-    setSelected(null); setLogOnOpen(false); setAddFlowStep(null); setShowAdd(null); setPeek(null)
-    if (!covered && activeTab === id) { restart(); setNavKey(k => k + 1) }
+    const covered = !!selected || !!addFlowStep || !!showAdd
+    setSelected(null); setLogOnOpen(false); setAddFlowStep(null); setShowAdd(null); setDiscoveryDraft(null); setPeek(null)
+    // * A restart that returns false keeps the page itself (Settings keeps its unsaved changes).
+    if (!covered && activeTab === id && restart() !== false) setNavKey(k => k + 1)
     return true
   }
   const restartShows = () => {
@@ -11131,7 +11134,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       onLibrary={() => { if (!tapTab('library', restartLibrary)) return; if (libraryLast === 'friends') { setView('stats'); setStatsTab('friends') } else setView(libraryLast) }}
       onHome={() => { if (tapTab('home', () => {})) { setView('stats'); setStatsTab('summary') } }}
       onStats={() => { if (!tapTab('stats', () => { setStatsTab('review'); setBadgesFull(false) })) return; setView('stats'); if (!['review', 'badges'].includes(statsTab)) setStatsTab('review') }}
-      onYou={() => { if (tapTab('you', () => setYouPage('account'))) setView('settings') }}
+      onYou={() => { if (tapTab('you', () => { setYouPage('account'); return false })) setView('settings') }}
     />
   )
 

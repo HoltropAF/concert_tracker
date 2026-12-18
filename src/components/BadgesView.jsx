@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import ModalOverlay from './ModalOverlay'
 import NoteBurst from './NoteBurst'
 import { DIALOG_SCRIM, DIALOG_CARD } from './Dialog'
-import { BADGE_GROUPS, LEVEL_TITLES, closestToUnlocking, filterBadges, cleanShowcase, tierNamesFor } from '../lib/badges'
+import { BADGE_GROUPS, LEVEL_BANDS, closestToUnlocking, filterBadges, cleanShowcase, tierNamesFor } from '../lib/badges'
 import { drawBadgeImage, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { freshBadgeKeys } from '../hooks/useBadges'
 
@@ -45,7 +45,7 @@ function Tile({ badge, pop, onOpen }) {
   const status = badge.earned ? (badge.tier === 'earned' ? 'Earned' : badge.tier[0].toUpperCase() + badge.tier.slice(1)) : 'Locked'
   return (
     <li style={{ listStyle: 'none', minWidth: 0 }}>
-      <button type="button" onClick={onOpen} className={pop ? 'badge-pop' : undefined} style={{ width: '100%', minHeight: 124, padding: '10px 4px 8px', textAlign: 'center', background: '#17172a', border: `1px solid ${badge.earned ? '#4a4470' : '#2a2750'}`, borderRadius: 14, cursor: 'pointer', color: '#c4c2f0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+      <button type="button" onClick={onOpen} className={pop ? 'badge-pop' : undefined} style={{ width: '100%', height: 138, overflow: 'hidden', justifyContent: 'flex-start', padding: '10px 4px 8px', textAlign: 'center', background: '#17172a', border: `1px solid ${badge.earned ? '#4a4470' : '#2a2750'}`, borderRadius: 14, cursor: 'pointer', color: '#c4c2f0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
         <Medal badge={badge} />
         <span style={{ fontSize: 11.5, fontWeight: 700, color: '#e2e0ff', overflowWrap: 'anywhere' }}>{hidden ? '???' : badge.name}</span>
         <span style={{ fontSize: 11, fontFamily: "'DM Mono', monospace", color: badge.earned ? '#e2e0ff' : '#9491b8' }}>{hidden ? 'Secret' : status}</span>
@@ -215,11 +215,14 @@ export default function BadgesView({ badges, embedded = false, showcase = [], on
             <table className="st-levels">
               <thead><tr><th>level</th><th>name</th><th>from XP</th></tr></thead>
               <tbody>
-                {LEVEL_TITLES.map((name, i) => (
-                  <tr key={name} aria-current={Math.min(lv.level, LEVEL_TITLES.length) === i + 1 ? 'true' : undefined}>
-                    <td>{i + 1}{i + 1 === LEVEL_TITLES.length ? '+' : ''}</td><td>{name}</td><td>{25 * (i + 1) * i}</td>
-                  </tr>
-                ))}
+                {LEVEL_BANDS.map(([from, name], i) => {
+                  const next = LEVEL_BANDS[i + 1]?.[0]
+                  return (
+                    <tr key={name} aria-current={lv.level >= from && !(lv.level >= next) ? 'true' : undefined}>
+                      <td>{next ? `${from}–${next - 1}` : `${from}+`}</td><td>{name}</td><td>{25 * from * (from - 1)}</td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
             <ul className="st-rims" aria-label="Rim colours">

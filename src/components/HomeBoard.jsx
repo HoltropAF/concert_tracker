@@ -42,9 +42,9 @@ function Plot({ columns, title }) {
               <em style={{ top: 75 - up - 14 }}>{c.count || ''}</em>
               <i style={{ top: 75 - up, height: up, background: '#38bdf8' }} />
               <span style={{ color: c.count ? '#e2e0ff' : '#6b6894' }}>{c.label}</span>
-              <i style={{ top: 101, height: down, background: '#a78bfa' }} />
-              <i style={{ top: 101 + down, height: fest, background: '#f472b6' }} />
-              <em style={{ top: 103 + down + fest }}>{money ? euro(money) : ''}</em>
+              <i style={{ top: 92, height: down, background: '#a78bfa' }} />
+              <i style={{ top: 92 + down, height: fest, background: '#f472b6' }} />
+              <em style={{ top: 94 + down + fest }}>{money ? euro(money) : ''}</em>
             </div>
           )
         })}
@@ -121,6 +121,8 @@ export default function HomeBoard({ page, pages, onPage, columns, title, faves, 
   return (
     <>
       <div className="st-board" onPointerDown={down} onPointerUp={up} onPointerCancel={() => { start.current = null }}>
+        {/* The same hand-drawn line as under the title, drawn round the plot. */}
+        <svg className="st-board__edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M5 1.6Q30 .5 52 1.4T95 1.2Q99 1.6 98.8 6T99.2 50 98.6 94Q98 98.6 93 98.4T50 99 7 98.4Q1.8 98 1.2 93T.8 50 1.2 7Q1.2 2 5 1.6Z" /></svg>
         <div key={page === 'atf' ? 'atf' : 'plot'} className="tab-fade-in">
           {page === 'atf' ? <Faves faves={faves} shows={pickable} onToggle={onToggleFave} onOpen={onOpen} Photo={Photo} /> : <Plot columns={columns} title={title} />}
         </div>

@@ -107,7 +107,7 @@ export default function SpotCard({ concert, concerts = [], settings = {}, onSave
       <button type="button" onClick={() => setMap(v => !v)} aria-pressed={map} aria-label={map ? 'Show the picture' : spot ? `Show where you were${spotText(spot) ? `: ${spotText(spot)}` : ''}` : 'Show the venue drawing'}
         style={{ position: 'absolute', inset: 0, width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', borderRadius: 12 }}>
       </button>
-      <span key={map ? 'back' : 'front'} aria-hidden="true" className="st-hint" style={{ ...pill, position: 'absolute', right: 8, bottom: 8, zIndex: 2, pointerEvents: 'none' }}>{map ? '📷 Tap for photo' : '📍 Tap for venue'}</span>
+      <span key={map ? 'back' : 'front'} aria-hidden="true" className="st-hint" style={{ ...pill, background: 'rgba(12,12,20,0.35)', position: 'absolute', right: 8, bottom: 8, zIndex: 2, pointerEvents: 'none' }}>Tap</span>
       {map && can && <button type="button" onClick={() => setOpen(true)} style={{ ...pill, position: 'absolute', right: 8, top: 8, zIndex: 2, minHeight: 36, border: '1px solid #56507a', cursor: 'pointer' }}>{spot ? 'Edit pin' : 'Add your pin'}</button>}
       {open && <Editor concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} onClose={() => setOpen(false)} />}
     </div>

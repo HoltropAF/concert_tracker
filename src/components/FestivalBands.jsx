@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import ModalOverlay from './ModalOverlay.jsx'
+import { useRememberedState } from './NavigationMemory'
 import { BAND_TEXT, paletteId, FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, setDayPhoto, setCover, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
 import { drawFestivalCard, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
 import { localDay } from '../lib/showDay'
@@ -228,9 +229,10 @@ function MemoriesTab({ edition, stats, entry, colour, onMemory, onNotify, onPhot
 export default function FestivalBands({ concerts, settings, onUpdateSetting, onOpen, onNotify = () => {}, onAdd = () => {}, badges = null, useBack = () => {}, onDetail = () => {}, onBadges = () => {}, renderPath = () => null, uploadDayPhoto, renderPhoto = () => null }) {
   const today = localDay()
   const groups = useMemo(() => festivalGroups(concerts, { today }), [concerts, today])
-  const [openKey, setOpenKey] = useState(null)
-  const [editionId, setEditionId] = useState(null)
-  const [tab, setTab] = useState('general')
+  // * Remembered, so closing a show brings you back to the festival you were in.
+  const [openKey, setOpenKey] = useRememberedState('Fest.open', null)
+  const [editionId, setEditionId] = useRememberedState('Fest.edition', null)
+  const [tab, setTab] = useRememberedState('Fest.tab', 'general')
   const group = groups.find(g => g.key === openKey) || null
   useBack(() => setOpenKey(null), !!group)
   const [tagsOpen, setTagsOpen] = useState(false)

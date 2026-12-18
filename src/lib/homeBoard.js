@@ -33,7 +33,7 @@ export function unfinishedShows(concerts, { isPast, photos = false }) {
     .map(concert => ({
       concert,
       missing: [
-        concert.type !== 'festival' && !setlistSongs(concert.setlist).length && 'setlist',
+        concert.type !== 'festival' && !concert.djSet && !setlistSongs(concert.setlist).length && 'setlist',
         !concert.rating && 'rating',
         photos && !concert.photo && 'photo',
       ].filter(Boolean),

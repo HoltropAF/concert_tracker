@@ -3,7 +3,15 @@
 // * the hue, light mode inverts), so this picks the colours you should SEE, finds the
 // * colours to draw so the filters produce them, and checks the contrast of the result.
 
-const THEME_DEG = { purple: 0, blue: -50, green: -145, red: 90, orange: 130 }
+export const THEME_DEG = { purple: 0, blue: -50, green: -145, red: 90, orange: 130, rose: 75, amber: 142, afterglow: 32 }
+// * Rose, Amber and Afterglow are saved as an accent on the purple theme. The whole app is drawn
+// * in violet, so they turn every colour the same way the other themes do.
+export const lookTheme = settings => {
+  const theme = settings?.colorTheme || 'purple'
+  const accent = settings?.accentColor
+  if (theme !== 'purple') return theme
+  return accent === 'sky' ? 'blue' : ['rose', 'amber', 'afterglow'].includes(accent) ? accent : theme
+}
 const PAGE = '#0c0c14'
 
 const clamp = v => Math.max(0, Math.min(255, v))

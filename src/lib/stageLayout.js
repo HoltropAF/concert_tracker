@@ -9,7 +9,45 @@ export const MAX_CODE = 8000
 const ring = (w, h, r, iw, ih, ir, colours) => ({ outer: [w, h, r], inner: [iw, ih, ir], colours })
 const TIERS = [ring(445, 348, 190, 392, 295, 150, [3, 5, 2]), ring(385, 288, 145, 332, 235, 108, [4, 3, 1]), ring(325, 228, 104, 276, 179, 68, [1, 0, 2])]
 
+// * Plain drawings with a stage, standing and, where there is one, a golden circle (tone 3 is gold-ish).
+const STAGE = [{ type: 'rect', x: 270, y: 40, w: 370, h: 80, r: 14 }, { type: 'text', x: 455, y: 92, text: 'STAGE', dark: true }]
+const gold = (label, shape) => ({ ...shape, ...(label ? { label } : {}), tone: 6 })
+const seats = shape => ({ ...shape, label: 'SEATS', tone: 1 })
+const SIMPLE = {
+  standing: { v: 1, name: 'Standing only', standing: [{ x: 110, y: 150, w: 690, h: 520, r: 40, label: 'STANDING' }], stage: STAGE },
+  golden: {
+    v: 1, name: 'Golden circle', stage: STAGE,
+    blocks: [gold('GOLDEN CIRCLE', { x: 210, y: 150, w: 490, h: 150, r: 60 })],
+    standing: [{ x: 110, y: 320, w: 690, h: 350, r: 40, label: 'STANDING' }],
+  },
+  runway: {
+    v: 1, name: 'Runway and golden circle',
+    // The golden circle also wraps round the sides and the end of the stage.
+    blocks: [gold('', { points: [[210, 40], [700, 40], [700, 320], [620, 410], [290, 410], [210, 320]] })],
+    standing: [{ x: 110, y: 440, w: 690, h: 230, r: 40, label: 'STANDING' }],
+    stage: [...STAGE, { type: 'line', x1: 455, y1: 120, x2: 455, y2: 330, w: 34 }, { type: 'circle', cx: 455, cy: 345, r: 48 }, { type: 'text', x: 340, y: 250, text: 'GOLDEN', size: 20 }, { type: 'text', x: 570, y: 250, text: 'CIRCLE', size: 20 }],
+  },
+  seats: {
+    v: 1, name: 'Standing and seats', stage: STAGE,
+    blocks: [seats({ x: 20, y: 150, w: 70, h: 520, r: 14 }), seats({ x: 820, y: 150, w: 70, h: 520, r: 14 }), seats({ x: 110, y: 630, w: 690, h: 70, r: 14 }), gold('GOLDEN CIRCLE', { x: 150, y: 150, w: 610, h: 120, r: 50 })],
+    standing: [{ x: 110, y: 290, w: 690, h: 320, r: 40, label: 'STANDING' }],
+  },
+  middle: {
+    v: 1, name: 'Stage in the middle',
+    blocks: [gold('', { x: 190, y: 140, w: 530, h: 60, r: 28 }), gold('', { x: 190, y: 520, w: 530, h: 60, r: 28 }), gold('', { x: 190, y: 170, w: 60, h: 380, r: 28 }), gold('', { x: 660, y: 170, w: 60, h: 380, r: 28 })],
+    standing: [{ x: 40, y: 30, w: 830, h: 100, r: 36, label: 'STANDING' }, { x: 40, y: 590, w: 830, h: 100, r: 36 }, { x: 40, y: 140, w: 140, h: 440, r: 36 }, { x: 730, y: 140, w: 140, h: 440, r: 36 }],
+    stage: [{ type: 'rect', x: 330, y: 260, w: 250, h: 200, r: 24 }, { type: 'text', x: 455, y: 368, text: 'STAGE', dark: true }],
+  },
+  field: {
+    v: 1, name: 'Festival field',
+    blocks: [gold('FRONT', { x: 330, y: 140, w: 250, h: 90, r: 40 })],
+    standing: [{ x: 80, y: 250, w: 750, h: 420, r: 160, label: 'FIELD' }],
+    stage: [{ type: 'rect', x: 205, y: 40, w: 500, h: 80, r: 14 }, { type: 'text', x: 455, y: 92, text: 'STAGE', dark: true }, { type: 'rect', x: 405, y: 540, w: 100, h: 50, r: 10 }, { type: 'text', x: 455, y: 571, text: 'SOUND', dark: true, size: 16 }],
+  },
+}
+
 export const BUILT_IN = {
+  ...SIMPLE,
   end: {
     v: 1, name: 'End stage', tiers: TIERS,
     standing: [{ x: 205, y: 290, w: 500, h: 232, r: 36, label: 'STANDING' }],
@@ -40,7 +78,7 @@ export function layoutAllowed(id, concert) {
   if (!rule) return true
   return rule.artist ? rule.artist.test(String(concert?.artist || '').trim()) : rule.venue.test(String(concert?.venue || ''))
 }
-export const defaultLayout = concert => layoutAllowed('ziggo-end', concert) ? 'ziggo-end' : 'end'
+export const defaultLayout = concert => layoutAllowed('ziggo-end', concert) ? 'ziggo-end' : 'standing'
 
 // * The choices for one show, the ones made for its venue or artist first.
 export function layoutChoices(concert, added) {
@@ -93,7 +131,7 @@ export function validateLayout(raw) {
     plain(s, what); only(s, ['x', 'y', 'w', 'h', 'r', 'points', 'label', ...extra], what)
     return { ...(s.points === undefined ? SHAPES.rect(s) : { points: POINTS(s.points, 'points') }), ...(s.label === undefined ? {} : { label: word(s.label, 24, 'label') }) }
   }
-  const blocks = list(o.blocks, 90, 'blocks').map(s => ({ ...area(s, 'A seat block', ['tone']), tone: Math.round(num(s.tone ?? 1, 0, 5, 'tone')) }))
+  const blocks = list(o.blocks, 90, 'blocks').map(s => ({ ...area(s, 'A seat block', ['tone']), tone: Math.round(num(s.tone ?? 1, 0, 6, 'tone')) }))
   const standing = list(o.standing, 8, 'standing').map(s => area(s, 'A standing area', []))
   const stage = list(o.stage, 40, 'stage').map(s => {
     plain(s, 'A stage piece')
@@ -163,7 +201,7 @@ export function stagePalette({ hue = 255, mono = false, light = false } = {}) {
   const k = mono ? 0 : 1
   const tone = (dh, s, l) => hsl((hue + dh + 360) % 360, s * k, l)
   return {
-    tones: [tone(0, 72, 70), tone(-10, 45, 55), tone(-12, 38, 42), tone(55, 34, 66), tone(75, 68, 70), tone(-55, 40, 62)],
+    tones: [tone(0, 72, 70), tone(-10, 45, 55), tone(-12, 38, 42), tone(55, 34, 66), tone(75, 68, 70), tone(-55, 40, 62), light ? '#e3bd5c' : '#e8c778'],
     background: light ? tone(0, 100, 98) : '#0c0c14',
     standing: light ? tone(0, 55, 92) : '#17172a',
     stage: light ? tone(0, 40, 20) : '#ecebff',

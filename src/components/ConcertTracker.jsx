@@ -2244,13 +2244,11 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
             </>
           )}
           {!concert.wishlist && !past && detailTab === 'tickets' && (
-            <div style={detailCard}>
-              <TicketFiles account={ticketAccount} concert={concert} view={ticketView} onChangeView={setTicketView} onEdit={editTickets}
-                ticketDate={concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date) : ''}
-                ticketLabel={(concert.tickets || []).map(t => t.name).filter(Boolean).join(' · ') || concert.ticketType}
-                price={ticketTotal(concert) > 0 ? '€' + ticketTotal(concert).toFixed(2) : ''}
-                shopUrl={safeExternalUrl(concert.ticketSaleLink)} accessUrl={safeExternalUrl(concert.ticketAccessUrl)} />
-            </div>
+            <TicketFiles key={concert.id} account={ticketAccount} concert={concert} view={ticketView} onChangeView={setTicketView} onEdit={editTickets}
+              ticketTypes={settings.ticketTypes || ['GA','GC','Seated']}
+              onSave={next => onSave(next, {notify:true})}
+              price={ticketTotal(concert) > 0 ? '€' + ticketTotal(concert).toFixed(2) : ''}
+              shopUrl={safeExternalUrl(concert.ticketSaleLink)} accessUrl={safeExternalUrl(concert.ticketAccessUrl)} />
           )}
           {past && detailTab==='general' && canLogPostShow(concert) && <button type="button" onClick={() => setPostShowOpen(true)} style={{...detailCard,minHeight:44,textAlign:'left',color:'#a78bfa',cursor:'pointer'}}>Log this show ›</button>}
           {!concert.wishlist && past && detailTab==='general' && <CalendarExport concert={concert} />}
@@ -10573,7 +10571,7 @@ function TodayShowPanel({concerts,settings,ticketAccount,onOpen,onClose,now}) {
     if(!concert) return;
     let active=true;
     listTicketFiles(ticketAccount,concert.id).then(files=>{
-      if(active)setTickets({showId:concert.id,files});
+      if(active)setTickets({showId:concert.id,files:files.filter(file=>file.kind!=='seatmap')});
     }).catch(()=>{});
     return()=>{active=false};
   },[ticketAccount,concert?.id]);

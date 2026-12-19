@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { listOfflineTickets, readTicketRecord, updateTicketFiles, validateTicketFile } from '../lib/ticketFiles'
 import ShowControlSheet from './ShowControlSheet'
 import PdfTicketPreview from './PdfTicketPreview'
-import './TicketFiles.css'
 
 const buttonStyle = { background: 'none', border: 0, color: '#a78bfa', cursor: 'pointer', minHeight: 44, padding: 0, fontSize: 12 }
 const small = { color: '#9491b8', fontSize: 12, lineHeight: 1.5 }
@@ -10,7 +9,7 @@ const row = { display: 'flex', alignItems: 'center', gap: 10, borderTop: '1px so
 const arrow = { ...buttonStyle, width: 44, border: '1px solid #2e2e50', background: '#211b33', borderRadius: 8, fontSize: 20 }
 const isPdf = ({ file, name }) => file.type === 'application/pdf' || /\.pdf$/i.test(name)
 
-function TicketFileViewer({ item, index, total, onStep, onList }) {
+function TicketFileViewer({ item, index, total, onStep, onList, onRemove }) {
   const [url, setUrl] = useState('')
   const [imageError, setImageError] = useState(false)
   const swipeStart = useRef(null)
@@ -51,20 +50,38 @@ function TicketFileViewer({ item, index, total, onStep, onList }) {
       <div style={{ ...small, textAlign: 'center' }}><strong aria-live="polite" style={{ color: '#e2e0ff' }}>{index + 1} of {total}</strong><br />Swipe or use arrows</div>
       <button type="button" aria-label="Next ticket" disabled={index === total - 1} onClick={() => onStep(1)} style={{ ...arrow, opacity: index === total - 1 ? .4 : 1 }}>›</button>
     </div>}
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: total > 1 ? 'space-between' : 'flex-end', gap: 10, marginTop: 8 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: total > 1 || onRemove ? 'space-between' : 'flex-end', gap: 10, marginTop: 8 }}>
       {total > 1 && <button type="button" onClick={onList} style={buttonStyle}>All tickets</button>}
+      {onRemove && <button type="button" onClick={onRemove} style={{ ...buttonStyle, color: '#fb7185' }}>Remove</button>}
       {url && <a href={url} download={item.name} style={{ ...buttonStyle, display: 'inline-flex', alignItems: 'center', textDecoration: 'none', fontWeight: 700 }}>Download {pdf ? 'PDF' : 'photo'} ↓</a>}
     </div>
   </div>
 }
 
-export default function TicketFiles({ account, concert, ticketDate, ticketLabel, price, shopUrl, accessUrl, onEdit, view, onChangeView }) {
+const host = url => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return '' } }
+
+// One line of a ticket card: tap the line to change it, "open" goes to the link.
+function Row({ label, value, placeholder = 'add', onTap, href, open, onSave, inputValue, inputMode, type, startEditing = false }) {
+  const [editing, setEditing] = useState(startEditing)
+  if (editing) return <label className="tk-r tk-r--edit"><span>{label}</span><input autoFocus aria-label={label} type={type} inputMode={inputMode} defaultValue={inputValue ?? value}
+    onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={e => { setEditing(false); onSave(e.target.value.trim()) }} /></label>
+  return <div className="tk-r">
+    <button type="button" onClick={onTap || (() => setEditing(true))}><span>{label}</span>{value ? <b>{value}</b> : <i>{placeholder}</i>}</button>
+    {href && <a href={href} target="_blank" rel="noopener noreferrer">open ↗</a>}
+    {open && <button type="button" className="tk-r__open" onClick={open}>open</button>}
+  </div>
+}
+
+export default function TicketFiles({ account, concert, ticketTypes = [], price, shopUrl, accessUrl, onSave, onEdit, view, onChangeView }) {
   const picker = useRef(null)
+  const mapPicker = useRef(null)
   const [files, setFiles] = useState([])
   const [keep, setKeep] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [editingType, setEditingType] = useState(false)
+  const [adding, setAdding] = useState(null)
   useEffect(() => {
     let active = true
     readTicketRecord(account, concert.id).then(record => {
@@ -78,6 +95,9 @@ export default function TicketFiles({ account, concert, ticketDate, ticketLabel,
     })
     return () => { active = false }
   }, [account, concert.id])
+
+  const tickets = files.filter(file => file.kind !== 'seatmap')
+  const seatMap = files.find(file => file.kind === 'seatmap')
 
   const save = async (update, retain) => {
     setBusy(true)
@@ -93,75 +113,73 @@ export default function TicketFiles({ account, concert, ticketDate, ticketLabel,
     }
   }
 
-  const add = event => {
+  const add = kind => event => {
     const selected = [...event.target.files]
     event.target.value = ''
     const invalid = selected.map(validateTicketFile).find(Boolean)
     if (invalid) { setError(invalid); return }
     if (!selected.length) return
-    const added = selected.map(file => ({ id: window.crypto.randomUUID(), name: file.name, file }))
-    save(current => [...current, ...added])
+    const added = selected.map(file => ({ id: window.crypto.randomUUID(), name: file.name, file, ...(kind && { kind }) }))
+    // A new seat map replaces the old one.
+    save(current => [...(kind ? current.filter(file => file.kind !== kind) : current), ...added])
+    setAdding(null)
     navigator.storage?.persist?.().catch(() => {})
   }
+  const remove = id => { onChangeView(null); save(current => current.filter(file => file.id !== id)) }
 
-  const hasDetails = !!(accessUrl || concert.ticketAccessNote)
-  const countLabel = files.length === 1 ? (isPdf(files[0]) ? 'Saved PDF' : 'Saved photo') : `${files.length} saved tickets`
-  const addButton = <button type="button" disabled={busy} onClick={() => picker.current?.click()}
-    style={files.length ? buttonStyle : { ...buttonStyle, border: '1px solid #2e2e50', borderRadius: 8, paddingInline: 12 }}>
-    {busy ? 'Saving…' : files.length ? '+ Add another' : '+ Add ticket file'}
-  </button>
-  const accessDetails = <>
-    {accessUrl && <a href={accessUrl} target="_blank" rel="noopener noreferrer" style={{ ...buttonStyle, display: 'inline-flex', alignItems: 'center' }}>Open my ticket ↗</a>}
-    {concert.ticketAccessNote && <div style={{ ...small, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{concert.ticketAccessNote}</div>}
-  </>
+  const change = patch => onSave({ ...concert, ...patch })
+  const itemized = (concert.tickets || []).length > 0
+  const typeText = [(concert.tickets || []).map(t => t.name).filter(Boolean).join(' · ') || concert.ticketType, ...(concert.ticketAddons || []), concert.ticketBlock].filter(Boolean).join(' · ')
+  const chips = ticketTypes.includes(concert.ticketType) || !concert.ticketType ? ticketTypes : [concert.ticketType, ...ticketTypes]
+  const savePrice = text => {
+    const amount = parseFloat(text.replace(/[^\d.,]/g, '').replace(',', '.'))
+    change({ ticketPrice: Number.isFinite(amount) ? amount : null })
+  }
 
   return <section aria-label="Tickets">
-    <div style={{ fontSize: 10, color: '#9491b8', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', marginBottom: 10 }}>Tickets</div>
-    <input ref={picker} type="file" accept="application/pdf,.pdf,image/*,.svg" multiple disabled={busy} onChange={add} hidden />
-    {loading ? <p style={small}>Loading saved tickets…</p> : files.length ? (
-      <button type="button" className="saved-ticket-stub" onClick={() => onChangeView(files.length === 1 ? 0 : 'list')}>
-        <span className="saved-ticket-stub-body">
-          <span className="saved-ticket-stub-top"><span>{ticketLabel || 'Admission'}</span><span className="saved-ticket-stub-stamp">You’re in!</span></span>
-          <strong>{files.length === 1 ? 'My ticket' : 'My tickets'}</strong>
-          <span>{[ticketDate, concert.venue].filter(Boolean).join(' · ') || concert.artist}</span>
-        </span>
-        <span className="saved-ticket-stub-foot"><span>{countLabel}</span><b>{files.length === 1 ? 'Open ticket' : 'Open tickets'} ›</b></span>
-      </button>
-    ) : <>
-      {(ticketLabel || price) && <p style={small}>{[ticketLabel, price].filter(Boolean).join(' · ')}</p>}
-      {accessDetails}
-      {!hasDetails && shopUrl && <a href={shopUrl} target="_blank" rel="noopener noreferrer" style={{ ...buttonStyle, display: 'inline-flex', alignItems: 'center' }}>Ticket website ↗</a>}
-      <p style={small}>Add a PDF or image up to 20 MB.</p>
-      {addButton}
-    </>}
-    {!loading && (
-      <details style={{ ...small, borderTop: '1px solid #25243a', marginTop: 4 }}>
-        <summary style={{ padding: '12px 0', cursor: 'pointer' }}>Ticket details</summary>
-        {files.length > 0 && <>
-          <div style={small}>Available offline on this device.</div>
-          <label style={{ ...row, minHeight: 44 }}>
-            <input type="checkbox" checked={keep} disabled={busy} onChange={event => save(current => current, event.target.checked)} />
-            Keep files after the show
-          </label>
-          {price && <div style={small}>{price}</div>}
-          {accessDetails}
-        </>}
-        {files.map(item => <div key={item.id} style={row}>
-          <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{item.name}</span>
-          <button type="button" aria-label={'Remove ' + item.name} disabled={busy} onClick={() => save(current => current.filter(file => file.id !== item.id))} style={buttonStyle}>Remove</button>
-        </div>)}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-          <button type="button" onClick={onEdit} style={buttonStyle}>Edit tickets</button>
-          {files.length > 0 && addButton}
-        </div>
-      </details>
-    )}
+    <input ref={picker} type="file" accept="application/pdf,.pdf,image/*,.svg" multiple disabled={busy} onChange={add()} hidden />
+    <input ref={mapPicker} type="file" accept="application/pdf,.pdf,image/*,.svg" disabled={busy} onChange={add('seatmap')} hidden />
+
+    <div className="tk-bx">
+      <h3>Your ticket</h3>
+      <Row label="Type" value={typeText} onTap={() => setEditingType(open => !open)} />
+      {editingType && <div className="tk-type">
+        <div>{chips.map(name => <button key={name} type="button" aria-pressed={concert.ticketType === name} onClick={() => change({ ticketType: concert.ticketType === name ? null : name })}>{name}</button>)}</div>
+        <input aria-label="Block or seat" placeholder="Block or seat" defaultValue={concert.ticketBlock || ''}
+          onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={e => { if (e.target.value.trim() !== (concert.ticketBlock || '')) change({ ticketBlock: e.target.value.trim() }) }} />
+      </div>}
+      <Row label="Price" value={price} onTap={itemized ? onEdit : undefined} inputValue={concert.ticketPrice || ''} inputMode="decimal" onSave={savePrice} />
+      <Row label="Bought at" value={concert.ticketSeller || host(shopUrl)} inputValue={concert.ticketSeller || ''} href={shopUrl} onSave={ticketSeller => change({ ticketSeller })} />
+      <Row label="Order number" value={concert.ticketOrder || ''} onSave={ticketOrder => change({ ticketOrder })} />
+      {seatMap ? <Row label="Seat map" value="" placeholder="open →" onTap={() => onChangeView('map')} />
+        : <Row label="Seat map" value="" onTap={() => mapPicker.current?.click()} />}
+    </div>
+
+    <div className="tk-bx">
+      <h3>Where your ticket is</h3>
+      {loading && <div className="tk-r"><span>Loading saved tickets…</span></div>}
+      {tickets.map((file, index) => <Row key={file.id} label={isPdf(file) ? 'PDF' : 'Photo'} value={file.name} onTap={() => onChangeView(index)} open={() => onChangeView(index)} />)}
+      {(accessUrl || adding === 'link') && <Row key={'link' + adding} startEditing={adding === 'link'} label="Link" value={host(accessUrl)} inputValue={concert.ticketAccessUrl || ''} type="url" href={accessUrl} onSave={ticketAccessUrl => { setAdding(null); change({ ticketAccessUrl }) }} />}
+      {(concert.ticketAccessNote || adding === 'app') && <Row key={'app' + adding} startEditing={adding === 'app'} label="App" value={concert.ticketAccessNote || ''} placeholder="which app?" onSave={ticketAccessNote => { setAdding(null); change({ ticketAccessNote }) }} />}
+      {adding === 'choose' ? <div className="tk-add">
+        <button type="button" disabled={busy} onClick={() => picker.current?.click()}>PDF or photo</button>
+        {!accessUrl && <button type="button" onClick={() => setAdding('link')}>Link</button>}
+        {!concert.ticketAccessNote && <button type="button" onClick={() => setAdding('app')}>App</button>}
+      </div> : <div className="tk-r"><button type="button" disabled={busy} onClick={() => setAdding('choose')}><i>{busy ? 'Saving…' : '+ add a PDF, link or app'}</i></button></div>}
+      {!!files.length && <Row label="After the show" value={keep ? 'keep files' : 'delete files'} onTap={() => save(current => current, !keep)} />}
+    </div>
+
     {error && <p role="alert" style={{ color: '#fda4af', fontSize: 12 }}>{error}</p>}
-    <TicketFileSheet files={files} view={view} onChangeView={onChangeView} />
+    {view === 'map'
+      ? seatMap && <ShowControlSheet title="Seat map" onClose={() => onChangeView(null)} maxHeight="92dvh" showDone={false}>
+        <TicketFileViewer item={seatMap} index={0} total={1} onStep={() => {}} onList={() => {}} onRemove={() => remove(seatMap.id)} />
+        <button type="button" onClick={() => mapPicker.current?.click()} style={buttonStyle}>Replace seat map</button>
+      </ShowControlSheet>
+      : <TicketFileSheet files={tickets} view={view} onChangeView={onChangeView} onRemove={remove} />}
   </section>
 }
 
-export function TicketFileSheet({ files, view, onChangeView }) {
+export function TicketFileSheet({ files, view, onChangeView, onRemove }) {
   const selected = typeof view === 'number' ? files[view] : null
   if (!files.length || (view !== 'list' && !selected)) return null
   return <ShowControlSheet title={view === 'list' ? 'Choose a ticket' : 'Saved ticket'} onClose={() => onChangeView(null)} maxHeight="92dvh" showDone={false}>
@@ -171,7 +189,7 @@ export function TicketFileSheet({ files, view, onChangeView }) {
           <span style={{ color: '#e2e0ff', flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{item.name}</span><span aria-hidden="true">›</span>
         </button>
       )) : <TicketFileViewer key={selected.id} item={selected} index={view} total={files.length}
-        onStep={step => onChangeView(Math.min(files.length - 1, Math.max(0, view + step)))} onList={() => onChangeView('list')} />}
+        onStep={step => onChangeView(Math.min(files.length - 1, Math.max(0, view + step)))} onList={() => onChangeView('list')} onRemove={onRemove && (() => onRemove(selected.id))} />}
   </ShowControlSheet>
 }
 

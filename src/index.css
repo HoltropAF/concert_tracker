@@ -651,3 +651,23 @@ div.st-nav-item { cursor: default; }
 .st-sheet__label { margin: 10px 0 6px; font: 500 11px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
 .st-sheet__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
 .st-sheet__chips button { padding: 7px 12px; border-radius: 99px; border: 1px solid #7d68c8; background: none; color: #e2e0ff; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; }
+
+/* Tickets tab: two quiet cards with tight rows; the tap area reaches a bit past each row. */
+.tk-bx { margin: 0 0 10px; padding: 12px 16px; border-radius: 16px; background: #13131f; border: 1px solid #1f1f35; font: 400 13px 'DM Sans', sans-serif; }
+.tk-bx h3 { margin: 0 0 6px; font: 400 10px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: #9491b8; }
+.tk-r { display: flex; align-items: baseline; gap: 12px; min-height: 24px; color: #9491b8; }
+.tk-r button, .tk-r a { position: relative; padding: 2px 0; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
+.tk-r button::after, .tk-r a::after { content: ''; position: absolute; inset: -3px 0; }
+.tk-r > button:first-child { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; text-align: left; }
+.tk-r span { flex: none; }
+.tk-r b { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: #e2e0ff; }
+.tk-r i { margin-left: auto; font-style: normal; font-size: 12px; color: #a78bfa; }
+.tk-r > button:first-child > i:first-child { margin-left: 0; }
+.tk-r a, .tk-r button.tk-r__open { flex: none; font-size: 12px; color: #a78bfa; }
+.tk-r--edit input { flex: 1; min-width: 0; padding: 2px 0; background: none; border: 0; border-bottom: 1px solid #a78bfa; font: 400 16px 'DM Sans', sans-serif; color: #e2e0ff; text-align: right; outline: none; }
+.tk-type { padding: 4px 0 8px; }
+.tk-type > div, .tk-add { display: flex; flex-wrap: wrap; gap: 6px; }
+.tk-add { padding: 6px 0; }
+.tk-type button, .tk-add button { min-height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid #2e2e50; background: none; color: #a78bfa; font: 400 12px 'DM Sans', sans-serif; cursor: pointer; }
+.tk-type button[aria-pressed="true"] { background: #a78bfa; border-color: #a78bfa; color: #0c0c14; }
+.tk-type input { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 6px 10px; background: #0c0c14; border: 1px solid #2e2e50; border-radius: 8px; font: 400 16px 'DM Sans', sans-serif; color: #e2e0ff; }

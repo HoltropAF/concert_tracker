@@ -671,3 +671,8 @@ div.st-nav-item { cursor: default; }
 .tk-type button, .tk-add button { min-height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid #2e2e50; background: none; color: #a78bfa; font: 400 12px 'DM Sans', sans-serif; cursor: pointer; }
 .tk-type button[aria-pressed="true"] { background: #a78bfa; border-color: #a78bfa; color: #0c0c14; }
 .tk-type input { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 6px 10px; background: #0c0c14; border: 1px solid #2e2e50; border-radius: 8px; font: 400 16px 'DM Sans', sans-serif; color: #e2e0ff; }
+.tk-r span em { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 9px; }
+.tk-total { margin: 4px 0; text-align: center; font: 700 32px 'Syne', sans-serif; color: #e2e0ff; }
+.tk-split { display: flex; gap: 2px; height: 10px; margin: 8px 0 10px; border-radius: 9px; overflow: hidden; }
+.tk-split span { min-width: 4px; }
+.tk-note { padding-left: 16px; font-size: 11px; color: #9491b8; }

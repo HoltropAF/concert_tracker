@@ -61,18 +61,18 @@ function TicketFileViewer({ item, index, total, onStep, onList, onRemove }) {
 const host = url => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return '' } }
 
 // One line of a ticket card: tap the line to change it, "open" goes to the link.
-function Row({ label, value, placeholder = 'add', onTap, href, open, onSave, inputValue, inputMode, type, startEditing = false }) {
+export function Row({ label, dot, value, placeholder = 'add', onTap, href, open, onSave, inputValue, inputMode, type, startEditing = false }) {
   const [editing, setEditing] = useState(startEditing)
   if (editing) return <label className="tk-r tk-r--edit"><span>{label}</span><input autoFocus aria-label={label} type={type} inputMode={inputMode} defaultValue={inputValue ?? value}
     onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={e => { setEditing(false); onSave(e.target.value.trim()) }} /></label>
   return <div className="tk-r">
-    <button type="button" onClick={onTap || (() => setEditing(true))}><span>{label}</span>{value ? <b>{value}</b> : <i>{placeholder}</i>}</button>
+    <button type="button" onClick={onTap || (() => setEditing(true))}><span>{dot && <em style={{ background: dot }} />}{label}</span>{value ? <b>{value}</b> : <i>{placeholder}</i>}</button>
     {href && <a href={href} target="_blank" rel="noopener noreferrer">open ↗</a>}
     {open && <button type="button" className="tk-r__open" onClick={open}>open</button>}
   </div>
 }
 
-export default function TicketFiles({ account, concert, ticketTypes = [], price, shopUrl, accessUrl, onSave, onEdit, view, onChangeView }) {
+export default function TicketFiles({ account, concert, ticketTypes = [], price, shopUrl, accessUrl, onSave, onEdit, onAddCosts, view, onChangeView }) {
   const picker = useRef(null)
   const mapPicker = useRef(null)
   const [files, setFiles] = useState([])
@@ -153,6 +153,7 @@ export default function TicketFiles({ account, concert, ticketTypes = [], price,
       <Row label="Order number" value={concert.ticketOrder || ''} onSave={ticketOrder => change({ ticketOrder })} />
       {seatMap ? <Row label="Seat map" value="" placeholder="open →" onTap={() => onChangeView('map')} />
         : <Row label="Seat map" value="" onTap={() => mapPicker.current?.click()} />}
+      {onAddCosts && <Row label="Other costs" value="" onTap={onAddCosts} />}
     </div>
 
     <div className="tk-bx">

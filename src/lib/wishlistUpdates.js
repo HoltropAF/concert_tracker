@@ -86,19 +86,22 @@ export async function checkWish(concert, { fetcher = apiFetch, signal, sources =
   const queue = [...sources,...[...relevantVenues].sort((a,b)=>Number(normalize(b.name)===normalize(concert.venue))-Number(normalize(a.name)===normalize(concert.venue)))]
   if(!queue.length)throw Error('Enable a concert search source in Settings → Integrations.')
   const deadline=Date.now()+budgetMs, events=new Map(),reports=new Array(queue.length)
-  let next=0,completed=0
+  let next=0,completed=0,budgetSpent=false
   const publish=()=>onProgress({done:completed,total:queue.length,found:events.size})
   const worker=async()=>{
     while(next<queue.length){
       const index=next++,source=queue[index],venueSource=typeof source==='object'
       const report={source:venueSource?source.name:source,count:0,pages:0,error:null,skipped:null,warning:null,checkedAt:new Date().toISOString()}
       reports[index]=report
-      if(signal?.aborted||Date.now()>=deadline){report.error=signal?.aborted?'Stopped before checking this source.':'Not checked within the time limit.';completed++;publish();continue}
+      if(signal?.aborted||budgetSpent||Date.now()>=deadline){report.error=signal?.aborted?'Stopped before checking this source.':'Not checked within the time limit.';completed++;publish();continue}
       const controller=new AbortController(),stop=()=>controller.abort()
       signal?.addEventListener('abort',stop,{once:true})
       let timer
       const aborted=new Promise((_,reject)=>controller.signal.addEventListener('abort',()=>reject(Error(signal?.aborted?'Check stopped.':'Source timed out.')),{once:true}))
-      timer=setTimeout(stop,Math.min(sourceMs,deadline-Date.now()))
+      // Timers can fire just before Date.now() reaches the deadline, so a timer
+      // capped by the budget marks it spent itself.
+      const left=deadline-Date.now()
+      timer=setTimeout(()=>{if(left<=sourceMs)budgetSpent=true;stop()},Math.min(sourceMs,left))
       try {
         for(let page=1;page<=2;page++){
           const params=venueSource?{artist:concert.artist,today,website:source.url,venueName:source.name}:{artist:concert.artist,country:discoveryCountry(concert.country),today,source,page:String(page)}

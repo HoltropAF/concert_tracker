@@ -16,7 +16,7 @@ export default function CostsTab({ concert, tickets, onSave, onEditTickets, onEd
   const otherTotal = others.reduce((sum, item) => sum + amountOf(item.price), 0)
   const total = tickets + merch + travel + otherTotal
   const budget = amountOf(concert.budget)
-  const split = [['#a78bfa', tickets], ['#f472b6', merch], ['#38bdf8', travel], ['#fbbf24', otherTotal]].filter(([, amount]) => amount > 0)
+  const split = [['#a78bfa', tickets], ['#f472b6', merch], ['#38bdf8', travel], ['#34d399', otherTotal]].filter(([, amount]) => amount > 0)
   const addons = concert.ticketAddons || []
   const change = patch => onSave({ ...concert, ...patch })
   const saveOther = (index, text) => {
@@ -33,10 +33,10 @@ export default function CostsTab({ concert, tickets, onSave, onEditTickets, onEd
       {addons.length > 0 && <div className="tk-note">includes {addons.join(', ')}</div>}
       <Row label="Merch" dot="#f472b6" value={merch ? money(merch) : ''} onTap={onEditCosts} />
       <Row label="Travel" dot="#38bdf8" value={travel ? money(travel) : ''} inputValue={concert.travelCost || ''} inputMode="decimal" onSave={text => change({ travelCost: amountOf(text) || null })} />
-      {others.map((item, index) => <Row key={index} label={item.name || 'Other'} dot="#fbbf24" value={amountOf(item.price) ? money(amountOf(item.price)) : ''} inputValue={item.price || ''} inputMode="decimal" onSave={text => saveOther(index, text)} />)}
+      {others.map((item, index) => <Row key={index} label={item.name || 'Other'} dot="#34d399" value={amountOf(item.price) ? money(amountOf(item.price)) : ''} inputValue={item.price || ''} inputMode="decimal" onSave={text => saveOther(index, text)} />)}
       {adding === 'choose' ? <div className="tk-add">
         {['Food and drinks', 'Hotel', 'Parking', 'Other'].map(name => <button key={name} type="button" onClick={() => setAdding(name)}>{name}</button>)}
-      </div> : adding ? <Row label={adding} dot="#fbbf24" value="" inputMode="decimal" startEditing onSave={text => {
+      </div> : adding ? <Row label={adding} dot="#34d399" value="" inputMode="decimal" startEditing onSave={text => {
         setAdding(null)
         if (amountOf(text)) change({ otherCosts: [...others, { name: adding, price: amountOf(text) }] })
       }} /> : <div className="tk-r"><button type="button" onClick={() => setAdding('choose')}><i>+ add food, drinks or other</i></button></div>}

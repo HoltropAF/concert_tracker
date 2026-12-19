@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.74 — 19 December 2026
+- The Tickets tab is two compact cards: your ticket (type and block, price, bought at, order number, seat map) and where it is (PDF or photo, link or app). Tap a row to change it.
+- Add a seat map picture and open it from your ticket.
+- The Costs tab shows the total, a coloured bar for tickets, merch, travel and the rest, and what is left of your budget.
+- With only a ticket there is no Costs tab; "Other costs" on the Tickets tab adds more.
+
 ## 1.1.73 — 18 December 2026
 - A show now walks three steps: Want to go, Tickets, Went. A small strip at the top of a show page shows where you are.
 - Want to go is two soft boxes: Tickets (on sale, buy at, price, ticket options, and Advanced for missing details, sources and Updates) and Decide (going with, budget, notes). Tap a row to change it. "I got tickets" moves the show on.

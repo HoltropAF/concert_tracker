@@ -55,6 +55,7 @@ import { withCriedTag } from '../lib/criedTag'
 // ! (useSupabase.js) or by localStorage (guest mode).
 import { useState, useEffect, useCallback, useRef, useMemo, useLayoutEffect } from 'react'
 import ConcertEditorTabs, { editorSectionTab } from './ConcertEditorTabs'
+import CostsTab from './CostsTab'
 import { isSectionRow, isSectionEnd, SECTION_END, locationNoteRange, setLocationNoteEnd, normalizeSetlistRows, moveSetlistRow, placeLegacyGuests, songGuestNames, uniqueGuestNames, filterSetlistPerformers, receiptSetlistRows } from '../lib/setlistRows'
 import { uploadConcertPhoto, deleteConcertPhoto, getPhotoUrl, uploadArtistPhoto, deleteArtistPhoto, listUserPhotos, deletePhotos, readOfflinePhoto } from '../lib/photos'
 import OfflinePhotos from './OfflinePhotos'
@@ -391,7 +392,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.73'
+const APP_VERSION = '1.1.74'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -2083,6 +2084,8 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
     const merchTotal = (concert.merch || []).reduce((s, m) => s + (parseFloat(m.price) || 0), 0);
     const otherCostsTotal = (concert.otherCosts || []).reduce((s, c) => s + (parseFloat(c.price) || 0), 0);
     const totalCost = ticketTotal(concert) + merchTotal + otherCostsTotal + (parseFloat(concert.travelCost) || 0);
+    // With only a ticket, its price on the Tickets tab says it all: no Costs tab yet.
+    const hasExtraCosts = totalCost > ticketTotal(concert) || !!parseFloat(concert.budget);
     const companions = getFriends(concert);
     // Ticket sale block for wishlist items
     const ticketSaleBlock = concert.wishlist && concert.ticketSaleAt ? (() => {
@@ -2155,7 +2158,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
           {!online && <ShowSteps step={concert.wishlist ? 0 : past ? 2 : 1} />}
           {/* Tabs */}
           {!concert.wishlist && <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
-            {(concert.wishlist ? [['general', 'Overview'], ['updates', 'Updates']] : !past ? [['general','General'],['timetable','Timetable'],['tickets','Tickets'],['financial','Costs']] : [['general', 'General'], ['financial', 'Financial'], ...(past && (!isFestival || (concert.acts || []).length > 0) ? [['setlist', isFestival ? 'Lineup' : 'Setlist']] : []), ['memories', 'Memories']]).map(([id, label]) => (
+            {(concert.wishlist ? [['general', 'Overview'], ['updates', 'Updates']] : !past ? [['general','General'],['timetable','Timetable'],['tickets','Tickets'],...(hasExtraCosts || detailTab === 'financial' ? [['financial','Costs']] : [])] : [['general', 'General'], ['financial', 'Financial'], ...(past && (!isFestival || (concert.acts || []).length > 0) ? [['setlist', isFestival ? 'Lineup' : 'Setlist']] : []), ['memories', 'Memories']]).map(([id, label]) => (
               <button key={id} onClick={() => setDetailTab(id)} style={{ flex: 1, background: detailTab === id ? "#1a1a30" : "none", border: `1px solid ${detailTab === id ? "#a78bfa" : "#1f1f35"}`, borderRadius: 8, padding: "7px 0", fontSize: 12, fontWeight: detailTab === id ? 700 : 400, color: detailTab === id ? "#a78bfa" : "#6b6a8f", cursor: "pointer", fontFamily: "'DM Mono', monospace" }}>{label}</button>
             ))}
           </div>}
@@ -2244,71 +2247,21 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
             </>
           )}
           {!concert.wishlist && !past && detailTab === 'tickets' && (
-            <div style={detailCard}>
-              <TicketFiles account={ticketAccount} concert={concert} view={ticketView} onChangeView={setTicketView} onEdit={editTickets}
-                ticketDate={concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date) : ''}
-                ticketLabel={(concert.tickets || []).map(t => t.name).filter(Boolean).join(' · ') || concert.ticketType}
-                price={ticketTotal(concert) > 0 ? '€' + ticketTotal(concert).toFixed(2) : ''}
-                shopUrl={safeExternalUrl(concert.ticketSaleLink)} accessUrl={safeExternalUrl(concert.ticketAccessUrl)} />
-            </div>
+            <TicketFiles key={concert.id} account={ticketAccount} concert={concert} view={ticketView} onChangeView={setTicketView} onEdit={editTickets}
+              ticketTypes={settings.ticketTypes || ['GA','GC','Seated']}
+              onSave={next => onSave(next, {notify:true})}
+              onAddCosts={hasExtraCosts ? undefined : () => setDetailTab('financial')}
+              price={ticketTotal(concert) > 0 ? '€' + ticketTotal(concert).toFixed(2) : ''}
+              shopUrl={safeExternalUrl(concert.ticketSaleLink)} accessUrl={safeExternalUrl(concert.ticketAccessUrl)} />
           )}
           {past && detailTab==='general' && canLogPostShow(concert) && <button type="button" onClick={() => setPostShowOpen(true)} style={{...detailCard,minHeight:44,textAlign:'left',color:'#a78bfa',cursor:'pointer'}}>Log this show ›</button>}
           {!concert.wishlist && past && detailTab==='general' && <CalendarExport concert={concert} />}
           {/* Costs */}
-          {detailTab === 'financial' && ((concert.tickets || []).length > 0 || concert.ticketPrice || merchTotal > 0) && (
+          {detailTab === 'financial' && (
             <div>
-              {(() => {
-                const ticketItems = (concert.tickets && concert.tickets.length > 0)
-                  ? concert.tickets.filter(t => t.price).map(t => [t.name || "Ticket", parseFloat(t.price) || 0])
-                  : concert.ticketPrice ? [[concert.ticketType ? `Ticket (${concert.ticketType})` : "Ticket", concert.ticketPrice]] : [];
-                const merchItems = (concert.merch || []).filter(m => m.price).map(m => [m.item || "Item", parseFloat(m.price) || 0]);
-                const otherCostItems = (concert.otherCosts || []).filter(c => c.price).map(c => [c.name || "Other", parseFloat(c.price) || 0]);
-                const travelItems = concert.travelCost ? [["Travel", parseFloat(concert.travelCost) || 0]] : [];
-                const addons = concert.ticketAddons || [];
-                const Group = (heading, items, bold = false, extras = []) => {
-                  if (items.length === 0 && extras.length === 0) return null;
-                  if (items.length <= 1 && extras.length === 0) return (
-                    <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "1px solid #1a1a2e" }}>
-                      <span style={{ color: bold ? "#c4c2f0" : "#6b6a8f", fontSize: 12, fontWeight: bold ? 700 : 400 }}>{items[0]?.[0] || heading}</span>
-                      {items[0] && <span style={{ color: "#c4c2f0", fontSize: 12, fontFamily: "'DM Mono', monospace", fontWeight: bold ? 700 : 400 }}>€{items[0][1].toFixed(2)}</span>}
-                    </div>
-                  );
-                  const subtotal = items.reduce((s, [, v]) => s + v, 0);
-                  return (
-                    <div style={{ padding: "5px 0", borderBottom: "1px solid #1a1a2e" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <span style={{ color: "#c4c2f0", fontSize: 12, fontWeight: bold ? 700 : 600 }}>{heading}</span>
-                        {items.length > 0 && <span style={{ color: "#c4c2f0", fontSize: 12, fontFamily: "'DM Mono', monospace", fontWeight: bold ? 700 : 400 }}>€{subtotal.toFixed(2)}</span>}
-                      </div>
-                      {items.map(([label, amount], i) => (
-                        <div key={i} style={{ display: "flex", justifyContent: "space-between", paddingLeft: 14, marginTop: 4 }}>
-                          <span style={{ color: 'var(--text-muted)', fontSize: 11 }}>· {label}</span>
-                          <span style={{ color: "#8b89ab", fontSize: 11, fontFamily: "'DM Mono', monospace" }}>€{amount.toFixed(2)}</span>
-                        </div>
-                      ))}
-                      {extras.map((label, i) => (
-                        <div key={`x${i}`} style={{ paddingLeft: 14, marginTop: 4 }}>
-                          <span style={{ color: "#f472b6", fontSize: 11 }}>· includes {label}</span>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                };
-                return (
-                  <>
-                    {Group("Tickets", ticketItems, true, addons)}
-                    {Group("Merch", merchItems)}
-                    {Group("Other", otherCostItems)}
-                    {Group("Travel", travelItems)}
-                  </>
-                );
-              })()}
-              {totalCost > 0 && (
-                <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 7 }}>
-                  <span style={{ color: "#a78bfa", fontSize: 12, fontWeight: 700 }}>Total</span>
-                  <span style={{ color: "#a78bfa", fontSize: 12, fontWeight: 700, fontFamily: "'DM Mono', monospace" }}>€{totalCost.toFixed(2)}</span>
-                </div>
-              )}
+              <CostsTab key={concert.id} concert={concert} tickets={ticketTotal(concert)} onSave={next => onSave(next, {notify:true})}
+                onEditTickets={() => { setForm(normalizeConcertForm(concert)); setEditorTab(past ? 'costs' : 'tickets'); setEditing(true) }}
+                onEditCosts={() => { setForm(normalizeConcertForm(concert)); setEditorTab('costs'); setEditing(true) }} />
               {totalCost > 0 && getSongList(concert.setlist).length > 0 && (
                 <div style={{ textAlign: "right", fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 1 }}>
                   €{(totalCost / getSongList(concert.setlist).length).toFixed(2)} / song ({getSongList(concert.setlist).length} songs)
@@ -2320,9 +2273,6 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
                 </div>
               )}
             </div>
-          )}
-          {detailTab === 'financial' && !((concert.tickets || []).length > 0 || concert.ticketPrice || merchTotal > 0) && (
-            <div style={{ textAlign: "center", color: "#2e2e4a", fontSize: 12, fontFamily: "'DM Mono', monospace", padding: "24px 0" }}>no costs logged</div>
           )}
 
           {/* Notes */}
@@ -10573,7 +10523,7 @@ function TodayShowPanel({concerts,settings,ticketAccount,onOpen,onClose,now}) {
     if(!concert) return;
     let active=true;
     listTicketFiles(ticketAccount,concert.id).then(files=>{
-      if(active)setTickets({showId:concert.id,files});
+      if(active)setTickets({showId:concert.id,files:files.filter(file=>file.kind!=='seatmap')});
     }).catch(()=>{});
     return()=>{active=false};
   },[ticketAccount,concert?.id]);

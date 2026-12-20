@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.76 — 20 December 2026
+- On the Stats Year page the numbers and lines are tappable. Shows, festivals, cities and countries open a list (a city or country shows its shows); priciest and best night open that show; most seen, home venue and most with open the artist, venue and friend.
+- A small fix so the time limit on checking for ticket updates never ends a moment too early.
+
 ## 1.1.75 — 20 December 2026
 - Library has the same purple bar as Stats: Artists, Songs, Venues and Friends. Swipe left or right to move between them.
 - Import from an AI asks first what the shows are. Want to go has its own prompt for artists, tour posts and screenshots.

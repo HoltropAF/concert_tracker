@@ -33,7 +33,7 @@
 - **Know your people**: who you went with, and how your tastes overlap
 - **See the patterns**: shows per year, genres, venues on a map, money spent
 - **Import a list**: ask an AI to turn your concert list, or the tours you want to see, into our format, paste it, check the preview and save, or restore a backup, right from Add a show
-- **Look back**: a Year in review story for any year, or all time, that you can share as a picture
+- **Look back**: a Year in review story for any year, or all time, that you can share as a picture, with every number and line on the Year page opening the shows, artist, venue or friend behind it
 - **Festival wristbands**: one band per festival under Shows > Fest, with a page per year for the line-up by stage, stats and a photo and sentence for each day, in three colour families
 - **Collect badges**: 108 badges from your own shows, with levels, a showcase and a few secret ones
 - **Enjoy the small things**: confetti for milestones, undo, seasonal touches and haptics, each with a switch, and all of it still when Reduce Motion is on

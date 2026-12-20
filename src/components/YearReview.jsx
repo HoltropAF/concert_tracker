@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import ModalOverlay from './ModalOverlay'
 import NoteBurst from './NoteBurst'
 import YearArt from './YearArt'
-import { reviewFor, reviewYears, reviewSlides, slideContent, colourFor } from '../lib/yearReview'
+import ShowControlSheet from './ShowControlSheet'
+import { reviewFor, reviewYears, reviewSlides, slideContent, colourFor, bestShow, groupShows, newestFirst, priciestShow } from '../lib/yearReview'
 import { drawSlideImage, shareCanvas } from '../lib/shareImage'
 import { attendedShows } from '../lib/milestones'
 import { swipeDirection } from '../lib/swipe'
@@ -140,12 +141,17 @@ function Record({ disabled, onClick, label }) {
 }
 
 // * The Year tab in Stats: swipe or pick a year, see what you heard and spent, play the story.
-export default function YearReview({ concerts, settings = {}, onNotify = () => {}, costOf = c => Number(c.ticketPrice) || 0 }) {
+const dayText = d => new Date(`${d}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const row = { display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 52, padding: '6px 2px', border: 0, borderBottom: '1px solid #1f1f35', background: 'none', color: '#e2e0ff', textAlign: 'left', cursor: 'pointer' }
+const tap = onClick => ({ role: 'button', tabIndex: 0, onClick, onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } })
+
+export default function YearReview({ concerts, settings = {}, onNotify = () => {}, costOf = c => Number(c.ticketPrice) || 0, onOpen = () => {}, onGo = () => {} }) {
   const today = localDay()
   const years = useMemo(() => reviewYears(concerts, today), [concerts, today])
   const [period, setPeriod] = useState(years[0] || 'all')
   const [open, setOpen] = useState(false)
   const [older, setOlder] = useState(false)
+  const [list, setList] = useState(null)
   const [slide, setSlide] = useState('')
   const start = useRef(null)
   const [burst, setBurst] = useState(0)
@@ -191,16 +197,27 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
     [costs.length ? `€${Math.round(Math.max(...costs))}` : '–', 'priciest'],
   ]
   const counts = [
-    [review.shows, review.shows === 1 ? 'show' : 'shows'], [review.festivals, review.festivals === 1 ? 'festival' : 'festivals'],
-    [review.cityCount, review.cityCount === 1 ? 'city' : 'cities'], [review.countries.length, review.countries.length === 1 ? 'country' : 'countries'],
+    [review.shows, review.shows === 1 ? 'show' : 'shows', 'shows'], [review.festivals, review.festivals === 1 ? 'festival' : 'festivals', 'festivals'],
+    [review.cityCount, review.cityCount === 1 ? 'city' : 'cities', 'cities'], [review.countries.length, review.countries.length === 1 ? 'country' : 'countries', 'countries'],
   ]
+  const priciest = costs.length ? priciestShow(shows, costOf) : null
+  const bestOne = bestShow(shows)
+  const openShow = c => { setList(null); onOpen(c) }
   const artist = review.topArtists[0], venue = review.topVenues[0], friend = review.topFriends[0], best = review.best
   const highlights = [
-    artist && ['most seen', artist.name, `${artist.count}×`],
-    best && ['best night', best.artist, `${best.rating}★`],
-    venue && ['home venue', venue.name, `${venue.count}×`],
-    friend && ['most with', friend.name, `${friend.count}×`],
+    artist && ['most seen', artist.name, `${artist.count}×`, () => onGo({ view: 'artists', artist: artist.name })],
+    best && ['best night', best.artist, `${best.rating}★`, bestOne && (() => onOpen(bestOne))],
+    venue && ['home venue', venue.name, `${venue.count}×`, () => onGo({ view: 'venues', venue: venue.name })],
+    friend && ['most with', friend.name, `${friend.count}×`, () => onGo({ view: 'friends', friend: friend.name })],
   ].filter(Boolean)
+  // * What the list pop-up shows: the shows of a kind, or the cities / countries with a drill-in to their shows.
+  const sheet = (() => {
+    if (!list) return null
+    const grouped = list.kind === 'cities' || list.kind === 'countries'
+    if (grouped && !list.group) return { title: list.kind === 'cities' ? 'Cities' : 'Countries', groups: groupShows(shows, list.kind === 'cities' ? 'city' : 'country') }
+    const own = list.group ? list.group.shows : list.kind === 'festivals' ? shows.filter(c => c.type === 'festival') : shows
+    return { title: list.group ? list.group.name : list.kind === 'festivals' ? 'Festivals' : 'Shows', back: list.group ? list.kind === 'cities' ? 'Cities' : 'Countries' : null, shows: newestFirst(own) }
+  })()
   const label = review.label
   const zero = period === 'all' ? -1 : label.indexOf('0')
   const record = <span className="st-record-wrap"><Record disabled={review.shows === 0} onClick={play} label={`Play your ${label} in shows`} /><NoteBurst run={burst} /></span>
@@ -223,10 +240,10 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
         {pill('all', 'All time')}
       </div>
       <div key={String(period)} className={slide}>
-        <div className="st-tickets">{counts.map(([v, w]) => <div key={w}><b>{v}</b><small>{w}</small></div>)}</div>
+        <div className="st-tickets">{counts.map(([v, w, kind]) => <div key={w}>{v > 0 ? <button type="button" className="st-tick" aria-label={`${v} ${w}: see the list`} onClick={() => setList({ kind })}><b>{v}</b><small>{w}</small></button> : <><b>{v}</b><small>{w}</small></>}</div>)}</div>
         <div className="st-pies"><Pie label="genres" counts={genres} /><Pie label="venues" counts={sizes} /></div>
-        <div className="st-tickets">{money.map(([v, w]) => <div key={w}><b>{v}</b><small>{w}</small></div>)}</div>
-        <dl className="st-facts">{highlights.map(([w, name, n]) => <div key={w}><dt>{w}</dt><dd>{name}</dd><span>{n}</span></div>)}</dl>
+        <div className="st-tickets">{money.map(([v, w]) => <div key={w}>{w === 'priciest' && priciest ? <button type="button" className="st-tick" aria-label={`${v} priciest: open that show`} onClick={() => onOpen(priciest)}><b>{v}</b><small>{w}</small></button> : <><b>{v}</b><small>{w}</small></>}</div>)}</div>
+        <dl className="st-facts">{highlights.map(([w, name, n, go]) => <div key={w} {...(go ? { ...tap(go), 'data-tap': '' } : {})}><dt>{w}</dt><dd>{name}</dd><span>{n}</span></div>)}</dl>
       </div>
       {older && (
         <ModalOverlay label="Older years" onDismiss={() => setOlder(false)} style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(5,5,10,.55)' }}>
@@ -235,6 +252,21 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
             {years.slice(3).map(y => <button key={y} type="button" className="st-go" aria-pressed={period === y} onClick={() => { setOlder(false); go(y) }}><span><b>{y}</b></span><i aria-hidden="true">›</i></button>)}
           </div>
         </ModalOverlay>
+      )}
+      {sheet && (
+        <ShowControlSheet title={sheet.title} onClose={() => setList(null)}>
+          {sheet.back && <button type="button" style={{ ...row, minHeight: 40, color: 'var(--accent)', fontSize: 13 }} onClick={() => setList({ kind: list.kind })}>‹ {sheet.back}</button>}
+          {sheet.groups && sheet.groups.map(g => (
+            <button key={g.name} type="button" style={row} onClick={() => setList({ kind: list.kind, group: g })}>
+              <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', font: "700 15px 'DM Sans', sans-serif" }}>{g.name}</b><small style={{ font: "11px 'DM Mono', monospace", color: 'var(--text-muted)' }}>{g.shows.length} {g.shows.length === 1 ? 'show' : 'shows'}{list.kind === 'cities' && g.country ? ` · ${g.country}` : ''}</small></span><i aria-hidden="true" style={{ fontStyle: 'normal', color: 'var(--accent)' }}>›</i>
+            </button>
+          ))}
+          {sheet.shows && sheet.shows.map(c => (
+            <button key={c.id || c.date + c.artist} type="button" style={row} onClick={() => openShow(c)}>
+              <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', font: "700 15px 'DM Sans', sans-serif" }}>{c.artist}</b><small style={{ font: "11px 'DM Mono', monospace", color: 'var(--text-muted)' }}>{dayText(c.date)}{c.venue ? ` · ${c.venue}` : ''}{c.type === 'festival' && list.kind !== 'festivals' ? ' · festival' : ''}</small></span><i aria-hidden="true" style={{ fontStyle: 'normal', color: 'var(--accent)' }}>›</i>
+            </button>
+          ))}
+        </ShowControlSheet>
       )}
       {open && <Story review={review} onClose={() => setOpen(false)} onNotify={onNotify} />}
     </div>

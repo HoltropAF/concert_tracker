@@ -100,11 +100,13 @@ test('stalled sources cannot hold up successful matches or exceed the check budg
  assert.equal(maxActive,2);assert.equal(result.status,'found');assert.equal(result.events.length,1)
  assert.equal(result.reports[0].error,'Source timed out.');assert.equal(progress.at(-1).done,2)
 })
-test('budget exhaustion explicitly marks sites not checked',async()=>{
+test('budget exhaustion explicitly marks sites not checked',async t=>{
+ // Freeze the clock: timers may fire before Date.now() reaches the deadline.
+ t.mock.method(Date,'now',()=>0)
  const venues=Array.from({length:7},(_,i)=>({name:'Venue '+i,url:'https://v'+i+'.example'}))
  const result=await checkWish({artist:'Artist'},{sources:[],venues,budgetMs:15,sourceMs:100,fetcher:()=>new Promise(()=>{})})
  assert.equal(result.reports.length,7);assert.equal(result.checkedSources,0);assert.equal(result.status,'error')
- assert.ok(result.reports.some(r=>r.error==='Not checked within the time limit.'))
+ assert.deepEqual(result.reports.map(r=>r.error),[...Array(4).fill('Source timed out.'),...Array(3).fill('Not checked within the time limit.')])
 })
 test('stop aborts a hung request and returns without losing source reports',async()=>{
  const controller=new AbortController()

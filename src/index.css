@@ -676,3 +676,10 @@ div.st-nav-item { cursor: default; }
 .tk-split { display: flex; gap: 2px; height: 10px; margin: 8px 0 10px; border-radius: 9px; overflow: hidden; }
 .tk-split span { min-width: 4px; }
 .tk-note { padding-left: 16px; font-size: 11px; color: #9491b8; }
+
+/* Year: the numbers and lines you can tap. */
+.st-tick { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; position: relative; }
+.st-tick::after { content: '›'; position: absolute; right: 2px; top: -3px; font-size: 14px; color: #e2e0ff; opacity: 0.55; }
+.st-facts div[data-tap] { cursor: pointer; position: relative; padding-right: 16px; }
+.st-facts div[data-tap]::after { content: '›'; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--accent); opacity: 0.7; }
+.st-facts div[data-tap]:focus-visible, .st-tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

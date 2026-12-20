@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { reviewFor, reviewYears, reviewSlides, slideContent, colourFor, SLIDE_COLOURS, bestShow, cried } from './yearReview.js'
+import { reviewFor, reviewYears, reviewSlides, slideContent, colourFor, SLIDE_COLOURS, bestShow, cried, groupShows, newestFirst, priciestShow } from './yearReview.js'
 
 const today = '2026-12-15'
 let n = 0
@@ -144,4 +144,18 @@ test('best show: 5 stars, then the one you cried at, then an all-time favourite,
 test('the best show of a year drives the best slide and its picture', () => {
   const r = reviewFor([show({ artist: 'X', date: '2026-02-01', rating: 5, photo: 'p/x.jpg' }), show({ artist: 'Y', date: '2026-03-01', rating: 5, criedSong: 'S', photo: 'p/y.jpg' })], 2026, opts)
   assert.equal(r.best.artist, 'Y'); assert.equal(r.bestPhoto, 'p/y.jpg')
+})
+
+
+test('shows group by city or country, biggest first, and the priciest and newest are found', () => {
+  const a = show({ artist: 'A', date: '2026-01-01', city: 'Amsterdam', country: 'Netherlands', ticketPrice: 50 })
+  const b = show({ artist: 'B', date: '2026-03-01', city: ' amsterdam ', country: 'Netherlands', ticketPrice: 120 })
+  const c = show({ artist: 'C', date: '2026-02-01', city: 'Brussels', country: 'Belgium', ticketPrice: 80 })
+  const d = show({ artist: 'D', date: '2026-04-01', city: '', country: '' })
+  const cities = groupShows([a, b, c, d], 'city')
+  assert.deepEqual(cities.map(g => [g.name, g.shows.length, g.country]), [['Amsterdam', 2, 'Netherlands'], ['Brussels', 1, 'Belgium']])
+  assert.deepEqual(groupShows([a, b, c, d], 'country').map(g => [g.name, g.shows.length]), [['Netherlands', 2], ['Belgium', 1]])
+  assert.deepEqual(groupShows(null, 'city'), [])
+  assert.equal(priciestShow([a, b, c], x => x.ticketPrice).artist, 'B'); assert.equal(priciestShow([d], () => 0), null); assert.equal(priciestShow(null, () => 1), null)
+  assert.deepEqual(newestFirst([a, c, b]).map(x => x.artist), ['B', 'C', 'A'])
 })

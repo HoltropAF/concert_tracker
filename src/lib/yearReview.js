@@ -28,6 +28,26 @@ function longestRun(numbers) {
   return best
 }
 
+// * Shows grouped by a field (city or country), the biggest group first. Shows without it are left out.
+export function groupShows(shows, field) {
+  const groups = new Map()
+  for (const c of Array.isArray(shows) ? shows : []) {
+    const raw = String(c?.[field] || '').trim(), k = key(raw)
+    if (!k) continue
+    const g = groups.get(k) || { name: raw, country: '', shows: [] }
+    if (!g.country) g.country = String(c.country || '').trim()
+    g.shows.push(c); groups.set(k, g)
+  }
+  return [...groups.values()].sort((a, b) => b.shows.length - a.shows.length || a.name.localeCompare(b.name))
+}
+export const newestFirst = shows => [...(Array.isArray(shows) ? shows : [])].sort((a, b) => String(b.date).localeCompare(String(a.date)))
+// * The show that cost the most (ticket and merch, as costOf counts it); none when nothing has a price.
+export function priciestShow(shows, costOf) {
+  let best = null, top = 0
+  for (const c of Array.isArray(shows) ? shows : []) { const n = Number(costOf(c)); if (n > top) { top = n; best = c } }
+  return best
+}
+
 // * The best show of a set: the highest rating (5 stars when there are any); if several share it, the one you
 // * cried at; then an all-time favourite; otherwise the earliest date. Shows without a rating never win.
 export const cried = c => !!c && (typeof c.criedSong === 'string' ? c.criedSong.trim().length > 0 : !!c.criedSong) || (Array.isArray(c?.tags) && c.tags.some(t => String(t).toLowerCase() === 'cried'))

@@ -28,10 +28,32 @@ Rules:
 My list:
 `
 
+// * Want to go gets its own prompt: shows without a date are kept, and it asks for the sale time.
+export const WISHLIST_PROMPT = `Make my concert wish list for an app. Use what I give you below (artists, tour posts, posters, screenshots) and reply with ONLY one code block in exactly this format, nothing before or after it:
+
+${FORMAT_NAME}
+date | artist | venue | city | country | type | tickets on sale
+2027-03-14 | Stray Kids | GelreDome | Arnhem | Netherlands | concert | 2027-01-08 10:00
+ | BTS | | | | concert |
+
+Rules:
+- One show per line, fields separated by the | character, no extra columns.
+- Keep every artist, also without a date. Leave the date empty then.
+- date is YYYY-MM-DD. For a festival, put the festival name in the artist column and the first day in date.
+- type is concert or festival.
+- tickets on sale is when ticket sales start, as YYYY-MM-DD HH:MM in my local time, or empty.
+- Leave a field empty when you do not know it. Never guess or invent a date, venue or sale time.
+- Do not use the | character inside a field.
+
+My list:
+`
+
+export const promptFor = status => status === 'wishlist' ? WISHLIST_PROMPT : IMPORT_PROMPT
+
 export const STATUSES = [
   { id: 'past', label: 'I went', hint: 'Shows you already saw (dates before today)' },
   { id: 'upcoming', label: 'I have tickets', hint: 'Shows coming up (today or later)' },
-  { id: 'wishlist', label: 'Want to go', hint: 'Your wishlist (any date, or none)' },
+  { id: 'wishlist', label: 'Want to go', hint: 'Artists and tours, date or not' },
 ]
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
@@ -56,6 +78,15 @@ const clip = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n)
 const key = v => String(v || '').trim().toLowerCase()
 
 // * Reads the pasted text. Tolerates code fences, a header line, bullets, numbering and markdown tables.
+// * "2027-01-08 10:00" or a date alone (10:00, as the add form does). '' when empty, null when unreadable.
+export function parseSaleTime(value) {
+  const s = String(value || '').trim()
+  if (!s) return ''
+  const m = s.match(/^(.+?)(?:(?:\s+|T)(\d{1,2}):(\d{2}))?$/)
+  const date = m && parseDate(m[1].replace(/,$/, ''))
+  const h = Number(m?.[2] ?? 10), min = Number(m?.[3] ?? 0)
+  return date && h < 24 && min < 60 ? `${date}T${pad(h)}:${pad(min)}` : null
+}
 // * `status` is past | upcoming | wishlist; `today` is YYYY-MM-DD; `existing` are the shows already saved.
 export function parseImport(text, { status = 'past', today, existing = [] } = {}) {
   const rows = []
@@ -65,7 +96,10 @@ export function parseImport(text, { status = 'past', today, existing = [] } = {}
     if (!line || line.startsWith('```') || line.startsWith('#') || key(line).startsWith('settracker import')) return
     line = line.replace(/^([-*•]\s+|\d+[.)]\s+)/, '')
     if (/^[\s|:-]+$/.test(line)) return
-    const table = line.length > 1 && line.startsWith('|') && line.endsWith('|') // a markdown table row
+    // A markdown table row is wrapped in pipes. A Want to go line without a date and with an empty
+    // last field looks the same, so there the first cell inside must be a date or empty.
+    const first = line.slice(1).split('|')[0].trim()
+    const table = line.length > 1 && line.startsWith('|') && line.endsWith('|') && (status !== 'wishlist' || !first || /^date$/i.test(first) || parseDate(first) !== null)
     const cells = (line.includes('|') ? (table ? line.slice(1, -1) : line).split('|') : line.split('\t')).map(c => c.trim())
     if (/^date$/i.test(cells[0]) && /artist/i.test(cells[1] || '')) return
     const row = { line: index + 1, raw: line, errors: [], duplicate: false, show: null }
@@ -78,21 +112,27 @@ export function parseImport(text, { status = 'past', today, existing = [] } = {}
     if (!clip(artist, 120)) row.errors.push('The artist is empty')
     const type = key(typeText) === '' ? 'concert' : /^fest/.test(key(typeText)) ? 'festival' : key(typeText) === 'concert' ? 'concert' : null
     if (!type) row.errors.push(`type "${clip(typeText, 20)}" should be concert or festival`)
+    // In the seventh column a Want to go list has the sale time; a lone digit is an old-style rating.
+    let ticketSaleAt = ''
+    if (status === 'wishlist' && !/^[1-5]$/.test(ratingText)) {
+      ticketSaleAt = parseSaleTime(ratingText)
+      if (ticketSaleAt === null) row.errors.push(`"${clip(ratingText, 30)}" is not a sale time (use YYYY-MM-DD HH:MM)`)
+    }
     let rating = null
-    if (ratingText) {
+    if (status !== 'wishlist' && ratingText) {
       const r = Number(ratingText)
       if (Number.isInteger(r) && r >= 1 && r <= 5) rating = r
       else row.errors.push(`rating "${clip(ratingText, 10)}" should be a whole number from 1 to 5`)
     }
     if (date && date !== '9999-12-31' && today) {
       if (status === 'past' && date >= today) row.errors.push('This date is not in the past, but you chose "I went"')
-      if (status === 'upcoming' && date < today) row.errors.push('This date is in the past, but you chose "I\'m going"')
+      if (status === 'upcoming' && date < today) row.errors.push('This date is in the past, but you chose "I have tickets"')
     }
     if (row.errors.length) return
     const dupKey = `${key(artist)}|${date}`
     row.duplicate = seen.has(dupKey)
     seen.add(dupKey)
-    row.show = { date, artist: clip(artist, 120), venue: clip(venue, 120), city: clip(city, 80), country: clip(country, 80), type, rating, notes: clip(notes.join(' | '), 500) }
+    row.show = { date, artist: clip(artist, 120), venue: clip(venue, 120), city: clip(city, 80), country: clip(country, 80), type, rating, notes: clip(notes.join(' | '), 500), ...(ticketSaleAt ? { ticketSaleAt } : {}) }
   })
   const valid = rows.filter(r => r.show && !r.duplicate)
   return { rows, valid, errors: rows.filter(r => r.errors.length), duplicates: rows.filter(r => r.duplicate) }
@@ -107,5 +147,6 @@ export function buildConcert(show, status, { now = new Date(), id = `c-${now.get
     ticketType: null, ticketAddons: [], genre: null, subgenre: null, language: [], venueSize: null, seenAs: 'Headliner',
     acts: [], attendanceMode: 'in_person', onlineType: 'concert', platform: '',
     ...(status === 'upcoming' ? { bookedAt: now.toISOString() } : {}),
+    ...(status === 'wishlist' && show.ticketSaleAt ? { ticketSaleAt: show.ticketSaleAt } : {}),
   }
 }

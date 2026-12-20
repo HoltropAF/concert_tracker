@@ -86,23 +86,10 @@ export function BottomBar({ active, colours, onShows, onLibrary, onStats, onYou,
   )
 }
 
-// * Segmented control used for the Library (Artists, Songs, Venues, Friends) and the
-// * Stats hub (Summary, Charts, Year).
-export function SegmentBar({ items, value, onChange, label }) {
+// * A purple banner across the top to switch between the sections of Stats or Library.
+export function TopBanner({ items, value, onChange, label }) {
   return (
-    <div role="tablist" aria-label={label} style={{ display: 'flex', gap: 3, background: '#0c0c14', border: '1px solid #1f1f35', borderRadius: 12, padding: 3, margin: '0 0 10px' }}>
-      {items.map(it => (
-        <button key={it.id} type="button" role="tab" aria-selected={value === it.id} onClick={() => onChange(it.id)}
-          style={{ flex: '1 1 0', minWidth: 0, minHeight: 40, padding: '4px 2px', border: 0, borderRadius: 9, cursor: 'pointer', background: value === it.id ? '#2a2450' : 'none', color: value === it.id ? '#fff' : '#9491b8', whiteSpace: 'nowrap', fontSize: 'clamp(10.5px, 3.3vw, 12px)', fontFamily: "'DM Mono', monospace", fontWeight: value === it.id ? 700 : 400, overflowWrap: 'anywhere' }}>{it.label}</button>
-      ))}
-    </div>
-  )
-}
-
-// * Stats: a purple banner across the top to switch between Year, Festivals and Badges.
-export function StatsBanner({ items, value, onChange }) {
-  return (
-    <div className="st-banner" role="tablist" aria-label="Stats">
+    <div className="st-banner" role="tablist" aria-label={label}>
       {items.map((it, i) => (
         <Fragment key={it.id}>
           {i > 0 && <i aria-hidden="true">♪</i>}

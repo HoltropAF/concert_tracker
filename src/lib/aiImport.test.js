@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseImport, parseDate, buildConcert, IMPORT_PROMPT, FORMAT_NAME } from './aiImport.js'
+import { parseImport, parseDate, buildConcert, IMPORT_PROMPT, WISHLIST_PROMPT, promptFor, parseSaleTime, FORMAT_NAME } from './aiImport.js'
 
 const today = '2026-12-16'
 
@@ -37,6 +37,19 @@ test('the chosen status is checked against the dates', () => {
   const empty = parseImport(' | Dream Band', { status: 'wishlist', today })
   assert.equal(empty.valid[0].show.date, '9999-12-31')
   assert.match(parseImport(' | Dream Band', { status: 'past', today }).errors[0].errors[0], /date is empty/)
+})
+
+test('Want to go has its own prompt and reads sale times', () => {
+  assert.equal(promptFor('wishlist'), WISHLIST_PROMPT); assert.equal(promptFor('past'), IMPORT_PROMPT); assert.equal(promptFor('upcoming'), IMPORT_PROMPT)
+  assert.match(WISHLIST_PROMPT, /tickets on sale/); assert.match(WISHLIST_PROMPT, /also without a date/)
+  assert.equal(parseSaleTime('2027-01-08 10:00'), '2027-01-08T10:00'); assert.equal(parseSaleTime('2027-01-08T09:30'), '2027-01-08T09:30')
+  assert.equal(parseSaleTime('8 Jan 2027'), '2027-01-08T10:00'); assert.equal(parseSaleTime(''), '')
+  for (const bad of ['soon', '2027-01-08 25:00', '2027-02-30 10:00']) assert.equal(parseSaleTime(bad), null)
+  const r = parseImport(WISHLIST_PROMPT.split('\n').filter(l => l.includes('|') && !l.startsWith('-')).join('\n') + '\n | Old Style | | | | concert | 4\n | Bad | | | | | soon', { status: 'wishlist', today })
+  assert.deepEqual(r.valid.map(x => [x.show.artist, x.show.date, x.show.ticketSaleAt]), [['Stray Kids', '2027-03-14', '2027-01-08T10:00'], ['BTS', '9999-12-31', undefined], ['Old Style', '9999-12-31', undefined]])
+  assert.match(r.errors[0].errors[0], /not a sale time/)
+  assert.equal(buildConcert(r.valid[0].show, 'wishlist').ticketSaleAt, '2027-01-08T10:00')
+  assert.equal(buildConcert(r.valid[0].show, 'upcoming').ticketSaleAt, undefined)
 })
 
 test('duplicates (already saved, or twice in the paste) are marked and left out', () => {

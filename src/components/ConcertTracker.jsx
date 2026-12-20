@@ -86,7 +86,7 @@ import { playful, UNDO_LINES, EGG_LINES } from '../lib/funCopy'
 import { useMilestones } from '../hooks/useMilestones'
 import { useBadges } from '../hooks/useBadges'
 import BadgesView from './BadgesView'
-import { BottomBar, SegmentBar, YouTabs, StageLights, StageLine, StatsBanner } from './AppNav'
+import { BottomBar, YouTabs, StageLights, StageLine, TopBanner } from './AppNav'
 import Mascot from './Mascot'
 import { swipeBlocked, swipeDirection, stepIn } from '../lib/swipe'
 import { pickPastShow } from '../lib/surprise'
@@ -392,7 +392,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.74'
+const APP_VERSION = '1.1.75'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -11253,8 +11253,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
       {/* Header */}
       {!(view === 'photos' || (view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
-      <div className={isSummaryHeader ? 'st-stage' : undefined} style={{ flexShrink: 0, padding: isSummaryHeader ? '58px 16px 10px' : inStatsHub ? 0 : '36px 16px 0' }}>
-        {inStatsHub && !(badgesFull && statsTab === 'badges') && <StatsBanner value={statsTab} items={[{ id: 'review', label: 'Year' }, { id: 'badges', label: 'Badges' }]} onChange={id => { setSlide(''); setStatsTab(id) }} />}
+      <div className={isSummaryHeader ? 'st-stage' : undefined} style={{ flexShrink: 0, padding: isSummaryHeader ? '58px 16px 10px' : inStatsHub || inLibrary ? 0 : '36px 16px 0', marginBottom: inLibrary ? 14 : 0 }}>
+        {inStatsHub && !(badgesFull && statsTab === 'badges') && <TopBanner label="Stats" value={statsTab} items={[{ id: 'review', label: 'Year' }, { id: 'badges', label: 'Badges' }]} onChange={id => { setSlide(''); setStatsTab(id) }} />}
+        {inLibrary && <TopBanner label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setSlide(''); goLibrary(id) }} />}
         {isSummaryHeader && <StageLights />}
         {view === 'home' ? (
           <div className="st-top">
@@ -11264,14 +11265,13 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
             <button type="button" aria-label="Sort and filters" aria-expanded={toolsOpen} data-on={sortOrder !== defaultSortId || activeFilterCount > 0 || undefined} onClick={() => setToolsOpen(o => !o)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
             <button type="button" aria-label={compact ? 'Switch to expanded view' : 'Switch to compact view'} title={compact ? 'Switch to expanded view' : 'Switch to compact view'} aria-pressed={compact} data-on={compact || undefined} onClick={() => setCompact(c => !c)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v5H4zM4 14h16v5H4z"/></svg></button>
           </div>
-        ) : <div className={inStatsHub ? 'st-year__sr' : undefined} style={{ marginBottom: view === 'settings' ? 2 : 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
+        ) : <div className={inStatsHub || inLibrary ? 'st-year__sr' : undefined} style={{ marginBottom: view === 'settings' ? 2 : 16, textAlign: 'center', display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) 44px', alignItems: 'center', columnGap: 4 }}>
           <h1 data-fun-logo="" className={view === 'settings' ? 'st-you-title' : isSummaryHeader ? 'st-music-title' : undefined} style={{ gridColumn: 2, gridRow: 1, fontFamily: "'Syne', sans-serif", fontSize: '1.625rem', fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{shellTitle}</h1>
           {isSummaryHeader && (
             <StageLine concerts={attended.filter(c => c.type !== 'festival').length} festivals={attended.filter(c => c.type === 'festival').length}
               next={(settings.hiddenSummaryBlocks || []).includes('upnext') ? null : nextShow} onNext={() => nextShow && handleOpenConcert(nextShow)} />
           )}
         </div>}
-        {inLibrary && <SegmentBar label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setSlide(''); goLibrary(id) }} />}
       </div>
       )}
 

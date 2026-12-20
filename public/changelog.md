@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.75 — 20 December 2026
+- Library has the same purple bar as Stats: Artists, Songs, Venues and Friends. Swipe left or right to move between them.
+- Import from an AI asks first what the shows are. Want to go has its own prompt for artists, tour posts and screenshots.
+- A Want to go import keeps shows without a date and brings ticket sale times along.
+
 ## 1.1.74 — 19 December 2026
 - The Tickets tab is two compact cards: your ticket (type and block, price, bought at, order number, seat map) and where it is (PDF or photo, link or app). Tap a row to change it.
 - Add a seat map picture and open it from your ticket.

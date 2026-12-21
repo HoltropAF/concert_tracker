@@ -53,8 +53,8 @@ function Plot({ columns, title }) {
   )
 }
 
-// * All-time favourites down a line, oldest first, each with its photo.
-function Faves({ faves, shows, onToggle, onOpen, Photo }) {
+// * All-time favourites in the order you ranked them, number 1 on top; the pen changes the ranking.
+function Faves({ faves, shows, onToggle, onMove, onOpen, Photo }) {
   const [picking, setPicking] = useState(false)
   const full = faves.length >= 5
   return (
@@ -65,12 +65,12 @@ function Faves({ faves, shows, onToggle, onOpen, Photo }) {
       </div>
       {faves.length === 0 ? <p className="st-faves__empty">No all-time faves yet — tap the pen to pick up to 5 shows.</p> : (
         <ol className="st-faves">
-          {faves.map(c => (
+          {faves.map((c, i) => (
             <li key={c.id}>
               <button type="button" onClick={() => onOpen(c)}>
-                <small>{shortDate(c.date)}</small>
-                <i>{c.photo && <Photo path={c.photo} pos={c.photoPos} variant="memories" style={{ width: '100%', height: '100%' }} />}</i>
-                <b>{c.artist}</b>
+                <em className="st-faves__n" data-first={i === 0 || undefined}>{i + 1}</em>
+                {c.photo && <i><Photo path={c.photo} pos={c.photoPos} variant="memories" style={{ width: '100%', height: '100%' }} /></i>}
+                <span><b>{c.artist}</b><small>{shortDate(c.date)}</small></span>
               </button>
             </li>
           ))}
@@ -80,6 +80,18 @@ function Faves({ faves, shows, onToggle, onOpen, Photo }) {
         <ModalOverlay label="Change your all-time faves" style={DIALOG} onDismiss={() => setPicking(false)}>
           <div className="st-finish">
             <div className="st-finish__head"><h2>Your faves · {faves.length} of 5</h2><button type="button" aria-label="Close" onClick={() => setPicking(false)}>×</button></div>
+            {faves.length > 1 && (
+              <div className="st-rank" role="group" aria-label="Rank your faves">
+                {faves.map((c, i) => (
+                  <div key={c.id}>
+                    <em className="st-faves__n" data-first={i === 0 || undefined}>{i + 1}</em>
+                    <span><b>{c.artist}</b><small>{shortDate(c.date)}</small></span>
+                    <button type="button" aria-label={`Move ${c.artist} up`} disabled={i === 0} onClick={() => onMove(c, -1)}>▲</button>
+                    <button type="button" aria-label={`Move ${c.artist} down`} disabled={i === faves.length - 1} onClick={() => onMove(c, 1)}>▼</button>
+                  </div>
+                ))}
+              </div>
+            )}
             {shows.map(c => (
               <button key={c.id} type="button" className="st-go" aria-pressed={!!c.favorite} disabled={full && !c.favorite} onClick={() => onToggle(c)}>
                 <span><b>{c.artist}</b><small>{shortDate(c.date)}</small></span>
@@ -107,7 +119,7 @@ function Row({ name, title, note, count, onClick }) {
 
 // * The lower part of "all the music": the plot (swipe for the next year) or the favourites,
 // * and shortcuts that rest just above the bottom bar.
-export default function HomeBoard({ page, pages, onPage, columns, title, faves, pickable, onToggleFave, onOpen, Photo, unfinished, toLog, onAdd, onLog, onLibrary }) {
+export default function HomeBoard({ page, pages, onPage, columns, title, faves, pickable, onToggleFave, onMoveFave, onOpen, Photo, unfinished, toLog, onAdd, onLog, onLibrary }) {
   const start = useRef(null)
   const [listOpen, setListOpen] = useState(false)
   const at = pages.indexOf(page)
@@ -124,7 +136,7 @@ export default function HomeBoard({ page, pages, onPage, columns, title, faves, 
         {/* The same hand-drawn line as under the title, drawn round the plot. */}
         <svg className="st-board__edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M5 1.6Q30 .5 52 1.4T95 1.2Q99 1.6 98.8 6T99.2 50 98.6 94Q98 98.6 93 98.4T50 99 7 98.4Q1.8 98 1.2 93T.8 50 1.2 7Q1.2 2 5 1.6Z" /></svg>
         <div key={page === 'atf' ? 'atf' : 'plot'} className="tab-fade-in">
-          {page === 'atf' ? <Faves faves={faves} shows={pickable} onToggle={onToggleFave} onOpen={onOpen} Photo={Photo} /> : <Plot columns={columns} title={title} />}
+          {page === 'atf' ? <Faves faves={faves} shows={pickable} onToggle={onToggleFave} onMove={onMoveFave} onOpen={onOpen} Photo={Photo} /> : <Plot columns={columns} title={title} />}
         </div>
       </div>
       <div className="st-board__dots" aria-hidden="true">{pages.map(p => <i key={p} className={p === page ? 'on' : undefined} />)}</div>

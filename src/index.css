@@ -297,12 +297,17 @@ div.st-nav-item { cursor: default; }
 .st-go:disabled { opacity: 0.4; cursor: default; }
 .st-go__star { font-size: 18px !important; }
 .st-faves { position: relative; list-style: none; margin: 12px 0 0; padding: 0; }
-.st-faves::before { content: ''; position: absolute; left: 107px; top: 22px; bottom: 22px; width: 2px; background: #6d5fb0; }
-.st-faves button { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 3px 0; border: 0; background: none; text-align: left; cursor: pointer; }
-.st-faves small { flex: none; width: 76px; text-align: right; font: 10.5px 'DM Mono', monospace; color: var(--text-muted); }
-.st-faves i { flex: none; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.st-faves i:empty { width: 12px; height: 12px; margin: 0 11px; }
-.st-faves b { min-width: 0; font: 700 14px 'DM Sans', sans-serif; color: #e2e0ff; overflow-wrap: anywhere; }
+.st-faves button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 4px 0; border: 0; border-bottom: 1px solid #1f1f35; background: none; text-align: left; cursor: pointer; }
+.st-faves__n { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: #15101a; font: 800 16px 'Syne', sans-serif; font-style: normal; }
+.st-faves__n[data-first] { background: #facc15; box-shadow: 0 0 0 3px #facc1566; }
+.st-faves i { flex: none; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; }
+.st-faves span, .st-rank span { min-width: 0; flex: 1; }
+.st-faves b, .st-rank b { display: block; min-width: 0; font: 700 14px 'DM Sans', sans-serif; color: #e2e0ff; overflow-wrap: anywhere; }
+.st-faves small, .st-rank small { display: block; font: 10.5px 'DM Mono', monospace; color: var(--text-muted); }
+.st-rank { margin-bottom: 14px; border-bottom: 2px solid #2a2750; }
+.st-rank > div { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 0; border-bottom: 1px solid #1f1f35; }
+.st-rank button { flex: none; width: 40px; height: 40px; border: 1px solid #2a2750; border-radius: 10px; background: none; color: var(--accent); font-size: 13px; cursor: pointer; }
+.st-rank button:disabled { opacity: 0.3; cursor: default; }
 .st-faves__empty { padding: 24px 0; text-align: center; font: 12px 'DM Mono', monospace; color: var(--text-muted); }
 .st-board__dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; padding: 4px 0 8px; }
 .st-board__dots i { width: 6px; height: 6px; border-radius: 9px; background: #4a4470; transition: width 0.3s; }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.79  21 December 2026
+- Your all-time favourites are a ranking now: number 1 on top, in gold. Tap the pen on Home ’ ATF and move each show up or down with the arrows. A new favourite starts at the bottom.
+
 ## 1.1.78  21 December 2026
 - On Stats ’ Year a genre or venue size keeps the same colour in every year: your four biggest of all time get their own colour, the rest is grey Others, and the legend is the same under every year. Mono uses shades of grey.
 - Swiping between years and sections is more sensitive: a shorter, quicker flick is enough.

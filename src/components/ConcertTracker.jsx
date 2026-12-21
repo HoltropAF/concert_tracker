@@ -89,6 +89,7 @@ import BadgesView from './BadgesView'
 import { BottomBar, YouTabs, StageLights, StageLine, TopBanner } from './AppNav'
 import Mascot from './Mascot'
 import { swipeBlocked, swipeDirection, stepIn } from '../lib/swipe'
+import { rankFaves, moveFave } from '../lib/faveRank'
 import { pickPastShow } from '../lib/surprise'
 import { barPalette, lookTheme, THEME_DEG } from '../lib/barPalette'
 import { useSeasonal } from '../hooks/useSeasonal'
@@ -392,7 +393,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.78'
+const APP_VERSION = '1.1.79'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -3650,11 +3651,13 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
             }
             const costOf = c => ticketTotal(c) + (c.merch || []).reduce((sum, m) => sum + (parseFloat(m.price) || 0), 0)
             const toLog = recentShowsToLog(concerts)[0] || null
+            const rankedFaves = rankFaves(concerts.filter(c => c.favorite && !isWish(c)), settings.favoriteOrder || [])
             return (
               <HomeBoard page={page} pages={pages} onPage={onPage}
                 columns={page === 'atf' ? [] : plotColumns(concerts, summaryYear, { costOf, isPast })}
                 title={summaryYear === 'all' ? 'per year' : summaryYear + ' per month'}
-                faves={concerts.filter(c => c.favorite && !isWish(c)).sort((x, y) => x.date.localeCompare(y.date))}
+                faves={rankedFaves}
+                onMoveFave={(c, dir) => onUpdateSetting('favoriteOrder', moveFave(rankedFaves, c.id, dir))}
                 onOpen={onOpen} Photo={PhotoImg}
                 pickable={concerts.filter(c => !isWish(c) && c.date && c.date !== '9999-12-31' && (c.favorite || isPast(c.date))).sort((x, y) => y.date.localeCompare(x.date))}
                 onToggleFave={c => onSaveConcertQuiet({ ...c, favorite: !c.favorite })}

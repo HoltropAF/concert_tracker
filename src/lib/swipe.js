@@ -8,7 +8,7 @@ export function swipeDirection(start, end, width) {
   if (!start || !end) return 0
   if (start.x < EDGE || start.x > width - EDGE) return 0
   const dx = end.x - start.x, dy = end.y - start.y
-  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2 || end.t - start.t > 700) return 0
+  if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.3 || end.t - start.t > 1000) return 0
   return dx < 0 ? 1 : -1
 }
 

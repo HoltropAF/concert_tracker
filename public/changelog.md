@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.78  21 December 2026
+- On Stats ’ Year a genre or venue size keeps the same colour in every year: your four biggest of all time get their own colour, the rest is grey Others, and the legend is the same under every year. Mono uses shades of grey.
+- Swiping between years and sections is more sensitive: a shorter, quicker flick is enough.
+
 ## 1.1.77  21 December 2026
 - Switching years on Stats ’ Year is smoother: the circles stay in place and glide to their new size, and the ticket numbers count from the old number to the new one. Reduce Motion makes it instant.
 

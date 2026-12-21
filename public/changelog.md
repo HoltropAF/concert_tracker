@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.77  21 December 2026
+- Switching years on Stats ’ Year is smoother: the circles stay in place and glide to their new size, and the ticket numbers count from the old number to the new one. Reduce Motion makes it instant.
+
 ## 1.1.76 â€” 20 December 2026
 - On the Stats Year page the numbers and lines are tappable. Shows, festivals, cities and countries open a list (a city or country shows its shows); priciest and best night open that show; most seen, home venue and most with open the artist, venue and friend.
 - A small fix so the time limit on checking for ticket updates never ends a moment too early.

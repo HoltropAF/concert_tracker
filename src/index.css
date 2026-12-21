@@ -319,8 +319,10 @@ div.st-nav-item { cursor: default; }
 .st-finish__head { display: flex; align-items: center; justify-content: space-between; }
 .st-finish__head h2 { margin: 0; font: 800 16px 'Syne', sans-serif; color: #e2e0ff; }
 .st-finish__head button { width: 44px; height: 44px; border: 0; background: none; color: #c4c2f0; font-size: 22px; cursor: pointer; }
-:root[data-motion="reduced"] .st-plot__col, :root[data-motion="reduced"] .st-plot__col > * { transition: none; }
-@media (prefers-reduced-motion: reduce) { .st-plot__col, .st-plot__col > *, .st-board__dots i { transition: none; } }
+/* Year: the circles glide to their new size, like the Home graph. */
+.st-pie__arc { transition: stroke-dasharray 0.6s cubic-bezier(.3,.8,.3,1), stroke-dashoffset 0.6s cubic-bezier(.3,.8,.3,1); }
+:root[data-motion="reduced"] .st-plot__col, :root[data-motion="reduced"] .st-plot__col > * , :root[data-motion="reduced"] .st-pie__arc { transition: none; }
+@media (prefers-reduced-motion: reduce) { .st-plot__col, .st-plot__col > *, .st-board__dots i, .st-pie__arc { transition: none; } }
 
 /* Stats: the switch is a purple banner across the top. */
 .st-banner { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; margin-bottom: 2px; padding: env(safe-area-inset-top, 0px) 12px 0; background: #a78bfa; }

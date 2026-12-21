@@ -99,6 +99,32 @@ function Story({ review, onClose, onNotify }) {
 const PIE = ['#a78bfa', '#f472b6', '#38bdf8', '#8b89ab']
 
 // * A ring with the three biggest slices and the rest together.
+// * A number that runs from the one it showed before to the new one (about 0.65 s). A number with a
+// * prefix such as €920 works too; anything else ("–") just appears. With Reduce Motion it just changes.
+function Tween({ value }) {
+  const text = String(value)
+  const m = text.match(/^(\D*)(\d+)$/)
+  const target = m ? Number(m[2]) : null
+  const [shown, setShown] = useState(target)
+  const from = useRef(target)
+  useEffect(() => {
+    if (target === null || !canPlay('animations')) { from.current = target; setShown(target); return undefined }
+    const a = from.current ?? target
+    if (a === target) { setShown(target); return undefined }
+    let raf = 0
+    const start = performance.now()
+    const tick = now => {
+      const p = Math.min(1, (now - start) / 650)
+      const v = Math.round(a + (target - a) * (1 - Math.pow(1 - p, 3)))
+      from.current = v; setShown(v)
+      if (p < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target])
+  return <>{target === null ? text : m[1] + shown}</>
+}
+
 function Pie({ label, counts }) {
   const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])
   const parts = sorted.length > 4 ? [...sorted.slice(0, 3), ['Others', sorted.slice(3).reduce((n, x) => n + x[1], 0)]] : sorted
@@ -109,9 +135,11 @@ function Pie({ label, counts }) {
     <div className="st-pie">
       <svg width="92" height="92" viewBox="0 0 100 100" role="img" aria-label={`${label}: ${parts.map(([n, v]) => `${n} ${v}`).join(', ') || 'nothing yet'}`}>
         {total === 0 && <circle cx="50" cy="50" r="38" fill="none" stroke="#2a2750" strokeWidth="16" />}
-        {parts.map(([name, value], i) => {
-          const size = (value / total) * round
-          const slice = <circle key={name} cx="50" cy="50" r="38" fill="none" stroke={PIE[i]} strokeWidth="16" strokeDasharray={`${Math.max(0, size - 1.5)} ${round - size + 1.5}`} strokeDashoffset={-done} transform="rotate(-90 50 50)" />
+        {/* Four fixed slots, so a slice grows or shrinks in place when the year changes. */}
+        {PIE.map((colour, i) => {
+          const value = parts[i] ? parts[i][1] : 0
+          const size = total ? (value / total) * round : 0
+          const slice = <circle key={i} className="st-pie__arc" cx="50" cy="50" r="38" fill="none" stroke={colour} strokeWidth="16" strokeDasharray={value ? `${Math.max(0, size - 1.5)} ${round - size + 1.5}` : `0 ${round}`} strokeDashoffset={-done} transform="rotate(-90 50 50)" />
           done += size
           return slice
         })}
@@ -239,10 +267,10 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
         {years.length > 3 && <button type="button" className="st-pill st-year__pill" aria-haspopup="dialog" aria-pressed={chosenOlder} onClick={() => setOlder(true)}>{chosenOlder ? period : 'older'} ▾</button>}
         {pill('all', 'All time')}
       </div>
+      <div className="st-tickets">{counts.map(([v, w, kind]) => <div key={kind}>{v > 0 ? <button type="button" className="st-tick" aria-label={`${v} ${w}: see the list`} onClick={() => setList({ kind })}><b><Tween value={v} /></b><small>{w}</small></button> : <><b><Tween value={v} /></b><small>{w}</small></>}</div>)}</div>
+      <div className="st-pies"><Pie label="genres" counts={genres} /><Pie label="venues" counts={sizes} /></div>
+      <div className="st-tickets">{money.map(([v, w]) => <div key={w}>{w === 'priciest' && priciest ? <button type="button" className="st-tick" aria-label={`${v} priciest: open that show`} onClick={() => onOpen(priciest)}><b><Tween value={v} /></b><small>{w}</small></button> : <><b><Tween value={v} /></b><small>{w}</small></>}</div>)}</div>
       <div key={String(period)} className={slide}>
-        <div className="st-tickets">{counts.map(([v, w, kind]) => <div key={w}>{v > 0 ? <button type="button" className="st-tick" aria-label={`${v} ${w}: see the list`} onClick={() => setList({ kind })}><b>{v}</b><small>{w}</small></button> : <><b>{v}</b><small>{w}</small></>}</div>)}</div>
-        <div className="st-pies"><Pie label="genres" counts={genres} /><Pie label="venues" counts={sizes} /></div>
-        <div className="st-tickets">{money.map(([v, w]) => <div key={w}>{w === 'priciest' && priciest ? <button type="button" className="st-tick" aria-label={`${v} priciest: open that show`} onClick={() => onOpen(priciest)}><b>{v}</b><small>{w}</small></button> : <><b>{v}</b><small>{w}</small></>}</div>)}</div>
         <dl className="st-facts">{highlights.map(([w, name, n, go]) => <div key={w} {...(go ? { ...tap(go), 'data-tap': '' } : {})}><dt>{w}</dt><dd>{name}</dd><span>{n}</span></div>)}</dl>
       </div>
       {older && (

@@ -96,9 +96,19 @@ function Story({ review, onClose, onNotify }) {
   )
 }
 
-const PIE = ['#a78bfa', '#f472b6', '#38bdf8', '#8b89ab']
+// * Four colours for the four biggest across all years, grey for the rest: a genre keeps its colour in every year.
+const PIE = ['#a78bfa', '#f472b6', '#38bdf8', '#fb923c', '#8b89ab']
+// * The Mono look turns everything grey, so there the slices differ in lightness instead.
+const PIE_MONO = ['#ececec', '#c0c0c0', '#959595', '#6f6f6f', '#4d4d4d']
+const OTHERS = PIE.length - 1
 
-// * A ring with the three biggest slices and the rest together.
+// * The four biggest names over all your shows, and whether anything is left for Others.
+const pieOrder = counts => {
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  return { order: sorted.slice(0, OTHERS).map(x => x[0]), hasOthers: sorted.length > OTHERS }
+}
+
+// * A ring with a fixed colour per name (the four biggest of all time) and the rest together in grey.
 // * A number that runs from the one it showed before to the new one (about 0.65 s). A number with a
 // * prefix such as €920 works too; anything else ("–") just appears. With Reduce Motion it just changes.
 function Tween({ value }) {
@@ -125,27 +135,30 @@ function Tween({ value }) {
   return <>{target === null ? text : m[1] + shown}</>
 }
 
-function Pie({ label, counts }) {
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1])
-  const parts = sorted.length > 4 ? [...sorted.slice(0, 3), ['Others', sorted.slice(3).reduce((n, x) => n + x[1], 0)]] : sorted
+function Pie({ label, counts, order, hasOthers, mono }) {
+  const slots = [...order, 'Others']
+  const own = Object.fromEntries(slots.map(n => [n, 0]))
+  for (const [n, v] of Object.entries(counts)) own[order.includes(n) ? n : 'Others'] += v
+  const parts = slots.map(n => [n, own[n]]).filter(x => x[1] > 0)
   const total = parts.reduce((n, x) => n + x[1], 0)
   const round = 2 * Math.PI * 38
+  const colourOf = n => (mono ? PIE_MONO : PIE)[n === 'Others' ? OTHERS : order.indexOf(n)]
   let done = 0
   return (
     <div className="st-pie">
       <svg width="92" height="92" viewBox="0 0 100 100" role="img" aria-label={`${label}: ${parts.map(([n, v]) => `${n} ${v}`).join(', ') || 'nothing yet'}`}>
         {total === 0 && <circle cx="50" cy="50" r="38" fill="none" stroke="#2a2750" strokeWidth="16" />}
-        {/* Four fixed slots, so a slice grows or shrinks in place when the year changes. */}
-        {PIE.map((colour, i) => {
-          const value = parts[i] ? parts[i][1] : 0
+        {/* One fixed slot per name, so a slice grows or shrinks in place when the year changes. */}
+        {slots.map(n => {
+          const value = own[n]
           const size = total ? (value / total) * round : 0
-          const slice = <circle key={i} className="st-pie__arc" cx="50" cy="50" r="38" fill="none" stroke={colour} strokeWidth="16" strokeDasharray={value ? `${Math.max(0, size - 1.5)} ${round - size + 1.5}` : `0 ${round}`} strokeDashoffset={-done} transform="rotate(-90 50 50)" />
+          const slice = <circle key={n} className="st-pie__arc" cx="50" cy="50" r="38" fill="none" stroke={colourOf(n)} strokeWidth="16" strokeDasharray={value ? `${Math.max(0, size - 1.5)} ${round - size + 1.5}` : `0 ${round}`} strokeDashoffset={-done} transform="rotate(-90 50 50)" />
           done += size
           return slice
         })}
         <text x="50" y="53" textAnchor="middle" fill="#9491b8" style={{ font: "9px 'DM Mono', monospace" }}>{label}</text>
       </svg>
-      <div className="st-pie__key" aria-hidden="true">{parts.map(([name], i) => <span key={name}><i style={{ background: PIE[i] }} />{name}</span>)}</div>
+      <div className="st-pie__key" aria-hidden="true">{slots.filter(n => n !== 'Others' || hasOthers).map(n => <span key={n} style={{ opacity: own[n] ? 1 : 0.35 }}><i style={{ background: colourOf(n) }} />{n}</span>)}</div>
     </div>
   )
 }
@@ -217,6 +230,15 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
     const size = c.type === 'festival' ? 'Festival' : c.venueSize
     if (size) sizes[size] = (sizes[size] || 0) + 1
   }
+  const allKeys = useMemo(() => {
+    const g = {}, z = {}
+    for (const c of attendedShows(concerts, today)) {
+      for (const n of [].concat(c.genre || []).filter(Boolean)) g[n] = (g[n] || 0) + 1
+      const size = c.type === 'festival' ? 'Festival' : c.venueSize
+      if (size) z[size] = (z[size] || 0) + 1
+    }
+    return { genres: pieOrder(g), sizes: pieOrder(z) }
+  }, [concerts, today])
   const costs = shows.map(costOf).filter(n => n > 0)
   const spent = Math.round(costs.reduce((n, v) => n + v, 0))
   const money = [
@@ -268,7 +290,7 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
         {pill('all', 'All time')}
       </div>
       <div className="st-tickets">{counts.map(([v, w, kind]) => <div key={kind}>{v > 0 ? <button type="button" className="st-tick" aria-label={`${v} ${w}: see the list`} onClick={() => setList({ kind })}><b><Tween value={v} /></b><small>{w}</small></button> : <><b><Tween value={v} /></b><small>{w}</small></>}</div>)}</div>
-      <div className="st-pies"><Pie label="genres" counts={genres} /><Pie label="venues" counts={sizes} /></div>
+      <div className="st-pies"><Pie label="genres" counts={genres} {...allKeys.genres} mono={settings.colorTheme === 'mono'} /><Pie label="venues" counts={sizes} {...allKeys.sizes} mono={settings.colorTheme === 'mono'} /></div>
       <div className="st-tickets">{money.map(([v, w]) => <div key={w}>{w === 'priciest' && priciest ? <button type="button" className="st-tick" aria-label={`${v} priciest: open that show`} onClick={() => onOpen(priciest)}><b><Tween value={v} /></b><small>{w}</small></button> : <><b><Tween value={v} /></b><small>{w}</small></>}</div>)}</div>
       <div key={String(period)} className={slide}>
         <dl className="st-facts">{highlights.map(([w, name, n, go]) => <div key={w} {...(go ? { ...tap(go), 'data-tap': '' } : {})}><dt>{w}</dt><dd>{name}</dd><span>{n}</span></div>)}</dl>

@@ -11,8 +11,9 @@ test('a clear sideways swipe changes section, away from the screen edges', () =>
 })
 test('scrolling, small nudges and slow drags are left alone', () => {
   assert.equal(swipeDirection(at(200, 300), at(110, 420, 200), 390), 0)
-  assert.equal(swipeDirection(at(200, 300), at(160, 300, 200), 390), 0)
-  assert.equal(swipeDirection(at(200, 300), at(60, 300, 900), 390), 0)
+  assert.equal(swipeDirection(at(200, 300), at(150, 310, 300), 390), 1, "a short, quick flick counts")
+  assert.equal(swipeDirection(at(200, 300), at(180, 300, 200), 390), 0)
+  assert.equal(swipeDirection(at(200, 300), at(60, 300, 1200), 390), 0)
 })
 test('there is no wrapping round at either end', () => {
   assert.equal(stepIn(['a', 'b'], 'a', 1), 'b'); assert.equal(stepIn(['a', 'b'], 'b', 1), null)

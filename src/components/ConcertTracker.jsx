@@ -8,7 +8,7 @@ import PostShowLog from './PostShowLog'
 import ShowIcon from './ShowIcon'
 import CardIconPicker from './CardIconPicker'
 import TagIconSettings from './TagIconSettings'
-import { addonList, showIcons, typeList, withOwn } from '../lib/showIcons'
+import { addonList, showIcons, tagList, typeList, withOwn } from '../lib/showIcons'
 import { isBarricade } from '../lib/barricade'
 import { attendedShows } from '../lib/milestones'
 import {canLogPostShow, recentShowsToLog} from '../lib/postShowLog'
@@ -2977,7 +2977,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
             )}
             <div style={labelStyle}>Tags</div>
             <DropdownSelect
-              options={settings.showTags || ['Cried']}
+              options={tagList(settings)}
               selected={form.tags || []}
               onToggle={t => update("tags", (form.tags || []).includes(t) ? (form.tags || []).filter(x => x !== t) : [...(form.tags || []), t])}
               multi
@@ -3041,7 +3041,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
               <StarRating value={form.rating} onChange={v => update("rating", v)} max={settings.ratingSystem || 5} />
             </div>}
             <div style={{ ...labelStyle, marginTop: 14 }}>Tags</div>
-            <div className="st-cardicons"><div>{(settings.showTags || ['Cried']).map(t => <button type="button" key={t} aria-pressed={(form.tags || []).includes(t)} onClick={() => update('tags', (form.tags || []).includes(t) ? form.tags.filter(x => x !== t) : [...(form.tags || []), t])}>{t}</button>)}</div></div>
+            <div className="st-cardicons"><div>{tagList(settings).map(t => <button type="button" key={t} aria-pressed={(form.tags || []).includes(t)} onClick={() => update('tags', (form.tags || []).includes(t) ? form.tags.filter(x => x !== t) : [...(form.tags || []), t])}>{t}</button>)}</div></div>
             <CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} onAddons={v => update('ticketAddons', v)} />
           </> },
 
@@ -7765,7 +7765,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
   const comingIcons = <>
     <div className="st-add__card">
       <h3>Tags</h3>
-      <AddChips options={withOwn((settings.showTags || []).filter(t => t !== 'Cried'), tags)} isOn={o => tags.includes(o)} onToggle={o => toggleIn('tags', tags, o)}>
+      <AddChips options={withOwn(tagList(settings).filter(t => t !== 'Cried'), tags)} isOn={o => tags.includes(o)} onToggle={o => toggleIn('tags', tags, o)}>
         <AddNewTagPill label="+ new" onAdd={v => { if (!tags.includes(v)) update('tags', [...tags, v]); offerTag('showTags', 'tags', v) }} />
       </AddChips>
     </div>
@@ -7886,7 +7886,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
       </div>
       <div className="st-add__card">
         <h3>Tags</h3>
-        <AddChips options={settings.showTags || ['Cried']} isOn={o => tags.includes(o)} onToggle={o => toggleIn('tags', tags, o)}>
+        <AddChips options={tagList(settings)} isOn={o => tags.includes(o)} onToggle={o => toggleIn('tags', tags, o)}>
           <AddNewTagPill label="+ new" onAdd={v => { update('tags', [...tags, v]); offerTag('showTags', 'tags', v) }} />
           <button type="button" aria-pressed={!!form.favorite} disabled={favesFull} onClick={() => update('favorite', !form.favorite)}>★ All-time favorite</button>
         </AddChips>
@@ -8644,7 +8644,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                   </>
                 )}
                 {fieldLabel('Tags')}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 12 }}>{(settings.showTags || ['Cried']).map(t => { const on = (form.tags || []).includes(t); return <button key={t} onClick={() => update('tags', on ? (form.tags || []).filter(x => x !== t) : [...(form.tags || []), t])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{t}</button>; })}<AddNewTagPill accentColor="#f472b6" onAdd={v => { update('tags', [...(form.tags || []), v]); setPendingTag({ value: v, settingsKey: 'showTags', label: 'tags' }); }} /></div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 12 }}>{tagList(settings).map(t => { const on = (form.tags || []).includes(t); return <button key={t} onClick={() => update('tags', on ? (form.tags || []).filter(x => x !== t) : [...(form.tags || []), t])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{t}</button>; })}<AddNewTagPill accentColor="#f472b6" onAdd={v => { update('tags', [...(form.tags || []), v]); setPendingTag({ value: v, settingsKey: 'showTags', label: 'tags' }); }} /></div>
                 {(() => {
                   const favoriteCount = concerts.filter(c => c.favorite).length;
                   const atLimit = favoriteCount >= 5 && !form.favorite;
@@ -10256,7 +10256,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
         <h3 className="st-quiet__head">What it shows</h3>
         <Collapsible title="Tags & icons" icon="tag" defaultOpen={false} {...sec('p-icons')}>
-          <div style={settingsCard}><TagIconSettings Choice={PreferenceBlock} tags={local.showTags || ['Cried']} addons={ticketAddons} chosen={local.tagIcons} iconStyle={local.iconStyle} onStyle={v => lUpdate('iconStyle', v)} onTags={v => lUpdate('showTags', v)} onChosen={v => lUpdate('tagIcons', v)} /></div>
+          <div style={settingsCard}><TagIconSettings Choice={PreferenceBlock} tags={tagList(local)} addons={ticketAddons} chosen={local.tagIcons} iconStyle={local.iconStyle} onStyle={v => lUpdate('iconStyle', v)} onTags={v => lUpdate('showTags', v)} onChosen={v => lUpdate('tagIcons', v)} /></div>
         </Collapsible>
 
         <Collapsible title="Shows list" icon="card" defaultOpen={false} {...sec('p-cards')}
@@ -11788,7 +11788,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                 {toggle('Favourites only',filterFavorite,setFilterFavorite)}
                 {toggle('Solo only',filterSolo,setFilterSolo)}
                 {toggle('Only with photos',filterHasPhoto,setFilterHasPhoto)}
-                {['Barricade',...(settings.showTags||['Cried']).filter(t=>!isBarricade(t))].map(t=>toggle(t,filterTags.includes(t),v=>setFilterTags(old=>v?[...new Set([...old,t])]:old.filter(x=>x!==t))))}
+                {['Barricade',...tagList(settings).filter(t=>!isBarricade(t))].map(t=>toggle(t,filterTags.includes(t),v=>setFilterTags(old=>v?[...new Set([...old,t])]:old.filter(x=>x!==t))))}
               </>;
             })()}
           </ShowControlSheet>

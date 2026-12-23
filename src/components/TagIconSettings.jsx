@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import ShowIcon from './ShowIcon'
 import { isBarricade } from '../lib/barricade'
-import { AUTO_ICONS, ICON_CHOICES, MAX_ICONS, iconFor, lineFor } from '../lib/showIcons'
+import { AUTO_ICONS, ICON_CHOICES, MAX_ICONS, STANDARD_ADDONS, iconFor, lineFor, sameName } from '../lib/showIcons'
 
 // * The icon style, one strip with every icon (tap for its name), and your own tags.
 export default function TagIconSettings({ tags, addons, chosen = {}, iconStyle = 'colour', onTags, onChosen, onStyle, Choice }) {
@@ -13,15 +13,17 @@ export default function TagIconSettings({ tags, addons, chosen = {}, iconStyle =
     if (!tag || tags.includes(tag) || isBarricade(tag)) return
     onTags([...tags, tag]); setName(''); setOpen(tag)
   }
-  const picture = (key, icon, title) => icon ? <ShowIcon icon={icon} line={lineFor(key, icon, { iconStyle })} label={title} /> : <i>–</i>
-  const overview = [...addons.map(addon => ['addon:' + addon, addon]), ...AUTO_ICONS.map(([key, title]) => [key, title])]
+  const picture = (key, icon, title) => icon ? <ShowIcon icon={icon} line={lineFor(key, icon, { iconStyle })} label={title} /> : <i>off</i>
+  // * The standard add-ons are always shown, next to the ones you named yourself.
+  const all = [...addons, ...STANDARD_ADDONS.filter(name => !addons.some(own => sameName(own) === sameName(name)))]
+  const overview = [...all.map(addon => ['addon:' + addon, addon]), ...AUTO_ICONS.map(([key, title]) => [key, title])]
   return (
     <div className="st-icons">
       <Choice label="Icon style" sub={`A show card shows up to ${MAX_ICONS}; pick which when editing a show.`} value={iconStyle} options={[{ id: 'colour', label: 'Colourful' }, { id: 'theme', label: 'Theme' }]} onChange={onStyle} />
       <div className="st-icons__strip">
         {overview.map(([key, title]) => <button type="button" key={key} aria-label={title} aria-pressed={shown === title} onClick={() => setShown(shown === title ? '' : title)}>{picture(key, iconFor(key, chosen), title)}</button>)}
       </div>
-      <p aria-live="polite">{shown || 'Tap an icon to see its name.'}</p>
+      <p aria-live="polite">{shown ? shown + (overview.some(([key, title]) => title === shown && !iconFor(key, chosen)) ? ': no icon' : '') : 'Tap an icon to see its name.'}</p>
       <h4>Your tags</h4>
       <div className="st-icons__tags">
         {tags.map(tag => <button type="button" key={tag} aria-expanded={open === tag} onClick={() => setOpen(open === tag ? '' : tag)}>{picture('tag:' + tag, iconFor('tag:' + tag, chosen), tag)} {tag}</button>)}

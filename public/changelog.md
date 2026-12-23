@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.86 — 23 December 2026
+- VIP is a standard ticket type, with the same icon as the VIP add-on.
+- A "+ Add" button to make a new ticket type or add-on while adding or editing a show.
+- The Tickets page of a show now shows the ticket type you picked.
+
 ## 1.1.85 — 23 December 2026
 - Editing an upcoming or want-to-go show now uses the same steps as adding one: who, where, then tickets or ticket sale. Save from any step.
 

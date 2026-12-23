@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.89 — 23 December 2026
+- Ticket type and add-ons are now open at the top of the Costs step, no longer folded away.
+
 ## 1.1.88 — 23 December 2026
 - Upcoming and want-to-go shows: add tags and pick which two icons show on the Shows page, on the last step when you add or edit them.
 

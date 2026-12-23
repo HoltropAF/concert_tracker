@@ -405,7 +405,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.88'
+const APP_VERSION = '1.1.89'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -7933,6 +7933,18 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
       </details>
     </>,
     Costs: <>
+      <div className="st-add__card">
+        <h3>Ticket type & add-ons</h3>
+        <label>Ticket type</label>
+        <AddChips options={withOwn(typeList(settings), [form.ticketType])} isOn={o => form.ticketType === o} onToggle={o => update('ticketType', form.ticketType === o ? null : o)}>
+          <AddNewTagPill label="+ Add" onAdd={v => { update('ticketType', v); offerTag('ticketTypes', 'ticket types', v) }} />
+        </AddChips>
+        <label>Add-ons</label>
+        <AddChips options={withOwn(addonList(settings), form.ticketAddons)} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)}>
+          <AddNewTagPill label="+ Add" onAdd={v => { if (!(form.ticketAddons || []).includes(v)) update('ticketAddons', [...(form.ticketAddons || []), v]); offerTag('ticketAddons', 'ticket add-ons', v) }} />
+        </AddChips>
+        <label htmlFor="add-website">Ticket website</label><input id="add-website" type="url" value={form.ticketSaleLink || ''} placeholder="Optional" onChange={e => update('ticketSaleLink', e.target.value)} />
+      </div>
       <CostsTab concert={form} tickets={ticketTotal(form)} onSave={next => setForm(next)} onEditTickets={() => { if (!(form.tickets || []).length) update('tickets', [{ name: 'Ticket', price: '' }]); setOpened('tickets') }} onEditCosts={() => setOpened('merch')} />
       {opened === 'tickets' && <div className="st-add__card"><TicketsFields value={form.tickets} onChange={v => update('tickets', v)} labelStyle={{}} inputStyle={{}} /></div>}
       {opened === 'merch' && <div className="st-add__card">
@@ -7946,18 +7958,6 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         <datalist id="add-merch">{merchNames.map(v => <option key={v} value={v} />)}</datalist>
         <AddChips options={merchNames} isOn={() => false} onToggle={item => update('merch', [...merch, { item, price: '' }])} />
       </div>}
-      <details className="st-add__card">
-        <summary>Ticket type & add-ons</summary>
-        <label>Ticket type</label>
-        <AddChips options={withOwn(typeList(settings), [form.ticketType])} isOn={o => form.ticketType === o} onToggle={o => update('ticketType', form.ticketType === o ? null : o)}>
-          <AddNewTagPill label="+ Add" onAdd={v => { update('ticketType', v); offerTag('ticketTypes', 'ticket types', v) }} />
-        </AddChips>
-        <label>Add-ons</label>
-        <AddChips options={withOwn(addonList(settings), form.ticketAddons)} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)}>
-          <AddNewTagPill label="+ Add" onAdd={v => { if (!(form.ticketAddons || []).includes(v)) update('ticketAddons', [...(form.ticketAddons || []), v]); offerTag('ticketAddons', 'ticket add-ons', v) }} />
-        </AddChips>
-        <label htmlFor="add-website">Ticket website</label><input id="add-website" type="url" value={form.ticketSaleLink || ''} placeholder="Optional" onChange={e => update('ticketSaleLink', e.target.value)} />
-      </details>
       <div className="st-add__card"><CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} onAddons={v => update('ticketAddons', v)} /></div>
     </>,
   }

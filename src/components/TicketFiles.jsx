@@ -72,7 +72,7 @@ export function Row({ label, dot, value, placeholder = 'add', onTap, href, open,
   </div>
 }
 
-export default function TicketFiles({ account, concert, ticketTypes = [], price, shopUrl, accessUrl, onSave, onEdit, onAddCosts, view, onChangeView }) {
+export default function TicketFiles({ account, concert, ticketTypes = [], onNewType, price, shopUrl, accessUrl, onSave, onEdit, onAddCosts, view, onChangeView }) {
   const picker = useRef(null)
   const mapPicker = useRef(null)
   const [files, setFiles] = useState([])
@@ -81,6 +81,7 @@ export default function TicketFiles({ account, concert, ticketTypes = [], price,
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [editingType, setEditingType] = useState(false)
+  const [newType, setNewType] = useState('')
   const [adding, setAdding] = useState(null)
   useEffect(() => {
     let active = true
@@ -129,7 +130,7 @@ export default function TicketFiles({ account, concert, ticketTypes = [], price,
 
   const change = patch => onSave({ ...concert, ...patch })
   const itemized = (concert.tickets || []).length > 0
-  const typeText = [(concert.tickets || []).map(t => t.name).filter(Boolean).join(' · ') || concert.ticketType, ...(concert.ticketAddons || []), concert.ticketBlock].filter(Boolean).join(' · ')
+  const typeText = [concert.ticketType || (concert.tickets || []).map(t => t.name).filter(name => name && name !== 'Ticket').join(' · '), ...(concert.ticketAddons || []), concert.ticketBlock].filter(Boolean).join(' · ')
   const chips = ticketTypes.includes(concert.ticketType) || !concert.ticketType ? ticketTypes : [concert.ticketType, ...ticketTypes]
   const savePrice = text => {
     const amount = parseFloat(text.replace(/[^\d.,]/g, '').replace(',', '.'))
@@ -145,6 +146,10 @@ export default function TicketFiles({ account, concert, ticketTypes = [], price,
       <Row label="Type" value={typeText} onTap={() => setEditingType(open => !open)} />
       {editingType && <div className="tk-type">
         <div>{chips.map(name => <button key={name} type="button" aria-pressed={concert.ticketType === name} onClick={() => change({ ticketType: concert.ticketType === name ? null : name })}>{name}</button>)}</div>
+        <form className="tk-new" onSubmit={e => { e.preventDefault(); const name = newType.trim(); setNewType(''); if (!name) return; change({ ticketType: name }); if (!ticketTypes.includes(name)) onNewType?.(name) }}>
+          <input aria-label="New ticket type" placeholder="New type…" value={newType} onChange={e => setNewType(e.target.value)} />
+          <button type="submit">+ Add</button>
+        </form>
         <input aria-label="Block or seat" placeholder="Block or seat" defaultValue={concert.ticketBlock || ''}
           onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={e => { if (e.target.value.trim() !== (concert.ticketBlock || '')) change({ ticketBlock: e.target.value.trim() }) }} />
       </div>}

@@ -8,7 +8,7 @@ import PostShowLog from './PostShowLog'
 import ShowIcon from './ShowIcon'
 import CardIconPicker from './CardIconPicker'
 import TagIconSettings from './TagIconSettings'
-import { addonList, showIcons } from '../lib/showIcons'
+import { addonList, showIcons, typeList, withOwn } from '../lib/showIcons'
 import { isBarricade } from '../lib/barricade'
 import { attendedShows } from '../lib/milestones'
 import {canLogPostShow, recentShowsToLog} from '../lib/postShowLog'
@@ -405,7 +405,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.85'
+const APP_VERSION = '1.1.86'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -2279,9 +2279,12 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
               <CalendarExport concert={concert} compact />
             </>
           )}
+          {pendingTag?.settingsKey === 'ticketTypes' && <SaveTagPrompt value={pendingTag.value} label={pendingTag.label} onDismiss={() => setPendingTag(null)}
+            onConfirm={() => { onUpdateSetting?.('ticketTypes', withOwn(typeList(settings), [pendingTag.value.trim()])); setPendingTag(null) }} />}
           {!concert.wishlist && !past && detailTab === 'tickets' && (
             <TicketFiles key={concert.id} account={ticketAccount} concert={concert} view={ticketView} onChangeView={setTicketView} onEdit={editTickets}
-              ticketTypes={settings.ticketTypes || ['GA','GC','Seated']}
+              ticketTypes={typeList(settings)}
+              onNewType={v => setPendingTag({ value: v, settingsKey: 'ticketTypes', label: 'ticket types' })}
               onSave={next => onSave(next, {notify:true})}
               onAddCosts={hasExtraCosts ? undefined : () => setDetailTab('financial')}
               price={ticketTotal(concert) > 0 ? '€' + ticketTotal(concert).toFixed(2) : ''}
@@ -3038,11 +3041,13 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
               <>
                 <div style={labelStyle}>Ticket type</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-                  {(settings.ticketTypes || ['GA','GC','Seated']).map(t => <button key={t} onClick={() => update('ticketType', form.ticketType === t ? null : t)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: form.ticketType === t ? '#a78bfa' : '#0c0c14', color: form.ticketType === t ? '#0c0c14' : '#6b6a8f', border: `1px solid ${form.ticketType === t ? '#a78bfa' : '#2e2e50'}`, fontWeight: form.ticketType === t ? 700 : 400 }}>{t}</button>)}
+                  {withOwn(typeList(settings), [form.ticketType]).map(t => <button key={t} onClick={() => update('ticketType', form.ticketType === t ? null : t)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: form.ticketType === t ? '#a78bfa' : '#0c0c14', color: form.ticketType === t ? '#0c0c14' : '#6b6a8f', border: `1px solid ${form.ticketType === t ? '#a78bfa' : '#2e2e50'}`, fontWeight: form.ticketType === t ? 700 : 400 }}>{t}</button>)}
+                  <AddNewTagPill label="+ Add" onAdd={v => { update('ticketType', v); setPendingTag({ value: v, settingsKey: 'ticketTypes', label: 'ticket types' }) }} />
                 </div>
                 <div style={labelStyle}>Add-ons</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
-                  {addonList(settings).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : 'var(--text-muted)', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
+                  {withOwn(addonList(settings), form.ticketAddons).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : 'var(--text-muted)', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
+                  <AddNewTagPill label="+ Add" accentColor="#f472b6" onAdd={v => { if (!(form.ticketAddons || []).includes(v)) update('ticketAddons', [...(form.ticketAddons || []), v]); setPendingTag({ value: v, settingsKey: 'ticketAddons', label: 'ticket add-ons' }) }} />
                 </div>
               </>
             )}
@@ -3269,7 +3274,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
           label={pendingTag.label}
           onDismiss={() => setPendingTag(null)}
           onConfirm={() => {
-            if (onUpdateSetting) onUpdateSetting(pendingTag.settingsKey, [...(settings[pendingTag.settingsKey] || []), pendingTag.value.trim()]);
+            if (onUpdateSetting) onUpdateSetting(pendingTag.settingsKey, withOwn(pendingTag.settingsKey === 'ticketTypes' ? typeList(settings) : pendingTag.settingsKey === 'ticketAddons' ? addonList(settings) : settings[pendingTag.settingsKey] || [], [pendingTag.value.trim()]));
             setPendingTag(null);
           }}
         />
@@ -7829,9 +7834,13 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
           ? <TicketsFields value={form.tickets} onChange={v => update('tickets', v)} labelStyle={{}} inputStyle={{}} />
           : <><label htmlFor="add-price">Price</label><input id="add-price" type="number" inputMode="decimal" placeholder="€" value={form.tickets?.[0]?.price || ''} onChange={e => setPrice(e.target.value)} /></>}
         <label>Type</label>
-        <AddChips options={settings.ticketTypes || ['GA', 'GC', 'Seated']} isOn={o => form.ticketType === o} onToggle={o => update('ticketType', form.ticketType === o ? null : o)} />
+        <AddChips options={withOwn(typeList(settings), [form.ticketType])} isOn={o => form.ticketType === o} onToggle={o => update('ticketType', form.ticketType === o ? null : o)}>
+          <AddNewTagPill label="+ Add" onAdd={v => { update('ticketType', v); offerTag('ticketTypes', 'ticket types', v) }} />
+        </AddChips>
         <label>Add-ons</label>
-        <AddChips options={addons} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)} />
+        <AddChips options={withOwn(addons, form.ticketAddons)} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)}>
+          <AddNewTagPill label="+ Add" onAdd={v => { if (!(form.ticketAddons || []).includes(v)) update('ticketAddons', [...(form.ticketAddons || []), v]); offerTag('ticketAddons', 'ticket add-ons', v) }} />
+        </AddChips>
         <label htmlFor="add-seat">Seat / section</label><input id="add-seat" value={form.ticketBlock || ''} placeholder="Optional" onChange={e => update('ticketBlock', e.target.value)} />
         <label className="st-add__dash">＋ Add ticket PDF or photo
           <input type="file" aria-label="Ticket PDF or photo" multiple accept="application/pdf,.pdf,image/*,.svg" onChange={e => { const files = [...e.target.files]; e.target.value = ''; ticketFiles.add(files) }} />
@@ -7905,9 +7914,13 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
       <details className="st-add__card">
         <summary>Ticket type & add-ons</summary>
         <label>Ticket type</label>
-        <AddChips options={settings.ticketTypes || ['GA', 'GC', 'Seated']} isOn={o => form.ticketType === o} onToggle={o => update('ticketType', form.ticketType === o ? null : o)} />
+        <AddChips options={withOwn(typeList(settings), [form.ticketType])} isOn={o => form.ticketType === o} onToggle={o => update('ticketType', form.ticketType === o ? null : o)}>
+          <AddNewTagPill label="+ Add" onAdd={v => { update('ticketType', v); offerTag('ticketTypes', 'ticket types', v) }} />
+        </AddChips>
         <label>Add-ons</label>
-        <AddChips options={addonList(settings)} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)} />
+        <AddChips options={withOwn(addonList(settings), form.ticketAddons)} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)}>
+          <AddNewTagPill label="+ Add" onAdd={v => { if (!(form.ticketAddons || []).includes(v)) update('ticketAddons', [...(form.ticketAddons || []), v]); offerTag('ticketAddons', 'ticket add-ons', v) }} />
+        </AddChips>
       </details>
       <div className="st-add__card"><CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} onAddons={v => update('ticketAddons', v)} /></div>
     </>,
@@ -8200,7 +8213,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
       photo={{ enabled: photosEnabled, busy: photoBusy, error: photoError, upload: uploadPhoto }}
       support={{ role: supportRole, setRole: setSupportRole, input: supportInput, setInput: setSupportInput, add: addSupport }} />
     {pendingTag && <SaveTagPrompt value={pendingTag.value} label={pendingTag.label} onDismiss={() => setPendingTag(null)}
-      onConfirm={() => { if (onUpdateSetting) onUpdateSetting(pendingTag.settingsKey, [...(settings[pendingTag.settingsKey] || []), pendingTag.value.trim()]); setPendingTag(null) }} />}
+      onConfirm={() => { if (onUpdateSetting) onUpdateSetting(pendingTag.settingsKey, withOwn(pendingTag.settingsKey === 'ticketTypes' ? typeList(settings) : pendingTag.settingsKey === 'ticketAddons' ? addonList(settings) : settings[pendingTag.settingsKey] || [], [pendingTag.value.trim()])); setPendingTag(null) }} />}
   </>
 
   return (
@@ -8613,7 +8626,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
           label={pendingTag.label}
           onDismiss={() => setPendingTag(null)}
           onConfirm={() => {
-            if (onUpdateSetting) onUpdateSetting(pendingTag.settingsKey, [...(settings[pendingTag.settingsKey] || []), pendingTag.value.trim()]);
+            if (onUpdateSetting) onUpdateSetting(pendingTag.settingsKey, withOwn(pendingTag.settingsKey === 'ticketTypes' ? typeList(settings) : pendingTag.settingsKey === 'ticketAddons' ? addonList(settings) : settings[pendingTag.settingsKey] || [], [pendingTag.value.trim()]));
             setPendingTag(null);
           }}
         />
@@ -9276,7 +9289,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
     lUpdate("venueSizes", [...venueSizes, t]); setNewVenueSize("");
   };
   const removeVenueSize = (v) => lUpdate("venueSizes", venueSizes.filter(x => x !== v));
-  const ticketTypes = local.ticketTypes || ['GA','GC','Seated'];
+  const ticketTypes = typeList(local);
   const ticketAddons = addonList(local);
   const addTicketType = () => { const t = newTicketType.trim(); if (!t || ticketTypes.includes(t)) return; lUpdate("ticketTypes", [...ticketTypes, t]); setNewTicketType(""); };
   const removeTicketType = (t) => lUpdate("ticketTypes", ticketTypes.filter(x => x !== t));

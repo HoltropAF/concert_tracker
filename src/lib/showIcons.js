@@ -41,6 +41,15 @@ export function addonList(settings = {}) {
   return list.some(addon => plain(addon) === 'barricade') ? list : ['Barricade', ...list]
 }
 
+// * VIP is a standard ticket type as well, also for a list saved without it.
+export function typeList(settings = {}) {
+  const list = settings.ticketTypes || ['GA', 'GC', 'Seated']
+  return list.some(type => plain(type) === 'vip') ? list : [...list, 'VIP']
+}
+
+// * A list of choices plus whatever this show already has that is not on it.
+export const withOwn = (list, own = []) => [...new Set([...list, ...own.filter(Boolean)])]
+
 export function allIcons(show, settings = {}, now = Date.now()) {
   const found = []
   const add = (key, label) => {
@@ -51,7 +60,8 @@ export function allIcons(show, settings = {}, now = Date.now()) {
   const sale = show.wishlist && show.ticketSaleAt ? new Date(show.ticketSaleAt).getTime() : NaN
   if (Number.isFinite(sale)) add(sale <= now ? 'saleOpen' : 'saleSoon', sale <= now ? 'Ticket sale started' : 'Ticket sale coming')
   for (const tag of show.tags || []) add('tag:' + tag, tag)
-  for (const addon of show.ticketAddons || []) add('addon:' + (plain(addon) === 'barricade' ? 'Barricade' : addon), addon)
+  for (const addon of show.ticketAddons || []) add('addon:' + (plain(addon) === 'barricade' ? 'Barricade' : plain(addon) === 'vip' ? 'VIP' : addon), addon)
+  if (plain(show.ticketType) === 'vip' && !found.some(item => item.key === 'addon:VIP')) add('addon:VIP', 'VIP')
   const songs = setlistsOf(show).flatMap(list => performanceSongs(list))
   if (songs.some(song => song?.varies) || setlistsOf(show).some(list => list.some(isSurprise))) add('surprise', 'Surprise song')
   if (songs.some(song => /debut/i.test(song?.info || ''))) add('debut', 'Live debut')

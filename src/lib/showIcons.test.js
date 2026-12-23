@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addonList, showIcons } from './showIcons.js'
+import { addonList, showIcons, typeList } from './showIcons.js'
 
 const keys = (show, settings) => showIcons(show, settings).map(i => i.key)
 
@@ -34,4 +34,11 @@ test('barricade is a standard add-on, whatever the saved list says', () => {
   assert.deepEqual(addonList({ ticketAddons: ['VIP'] }), ['Barricade', 'VIP'])
   assert.deepEqual(addonList({ ticketAddons: ['barricade'] }), ['barricade'])
   assert.deepEqual(keys({ ticketAddons: ['barricade'] }), ['addon:Barricade'])
+})
+
+test('VIP is a standard ticket type with the same icon as the add-on, once', () => {
+  assert.deepEqual(typeList({}), ['GA', 'GC', 'Seated', 'VIP'])
+  assert.deepEqual(typeList({ ticketTypes: ['vip', 'GA'] }), ['vip', 'GA'])
+  assert.deepEqual(keys({ ticketType: 'VIP' }), ['addon:VIP'])
+  assert.deepEqual(keys({ ticketType: 'VIP', ticketAddons: ['vip'] }), ['addon:VIP'])
 })

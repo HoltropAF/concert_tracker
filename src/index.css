@@ -808,3 +808,6 @@ div.st-nav-item { cursor: default; }
 .st-icons__tags button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 1px solid #2e2e48; border-radius: 99px; background: none; color: #c4c2f0; font: 11.5px 'DM Sans', sans-serif; }
 .st-icons__add { margin-top: 6px; }
 .st-icons__add input { padding: 6px 10px; }
+.tk-new { display: flex; gap: 6px; margin-top: 8px; }
+.tk-type .tk-new input { flex: 1; min-width: 0; margin: 0; }
+.tk-new button { flex: none; border-style: dashed; }

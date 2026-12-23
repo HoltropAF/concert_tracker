@@ -76,6 +76,8 @@ export function allIcons(show, settings = {}, now = Date.now()) {
 // * What the card shows: your pick for this show, or else the first two.
 export function showIcons(show, settings = {}, now = Date.now()) {
   const all = allIcons(show, settings, now)
-  const picked = Array.isArray(show.cardIcons) ? all.filter(item => show.cardIcons.includes(item.key)) : all
+  const sale = key => key === 'saleOpen' ? 'saleSoon' : key
+  const picks = Array.isArray(show.cardIcons) ? show.cardIcons.map(sale) : null
+  const picked = picks ? all.filter(item => picks.includes(sale(item.key))) : all
   return picked.slice(0, MAX_ICONS)
 }

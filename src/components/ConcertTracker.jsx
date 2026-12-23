@@ -405,7 +405,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.87'
+const APP_VERSION = '1.1.88'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -7761,6 +7761,16 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
   }
   const merchNames = settings.merchCategories || ['T-shirt', 'Hoodie', 'Crewneck', 'Tote bag', 'Poster', 'Hat / Cap', 'Other']
   const merch = form.merch || []
+  // * Before a show there is no night to tag yet, so the icon choice sits on the last step.
+  const comingIcons = <>
+    <div className="st-add__card">
+      <h3>Tags</h3>
+      <AddChips options={withOwn((settings.showTags || []).filter(t => t !== 'Cried'), tags)} isOn={o => tags.includes(o)} onToggle={o => toggleIn('tags', tags, o)}>
+        <AddNewTagPill label="+ new" onAdd={v => { if (!tags.includes(v)) update('tags', [...tags, v]); offerTag('showTags', 'tags', v) }} />
+      </AddChips>
+    </div>
+    <div className="st-add__card"><CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} onAddons={v => update('ticketAddons', v)} /></div>
+  </>
   const pages = {
     Who: <>
       {search}
@@ -7828,7 +7838,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         </AddChips>
       </div>}
     </>,
-    Sale: <div className="st-add__card">
+    Sale: <><div className="st-add__card">
       <h3>Ticket sale</h3>
       <div className="st-add__row">
         <div><label htmlFor="add-sale-date">Date</label><input id="add-sale-date" type="date" value={(form.ticketSaleAt || '').slice(0, 10)} onChange={e => update('ticketSaleAt', e.target.value ? e.target.value + 'T' + ((form.ticketSaleAt || '').slice(11, 16) || '10:00') : null)} /></div>
@@ -7836,7 +7846,9 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
       </div>
       <label htmlFor="add-sale-link">Ticket link</label><input id="add-sale-link" value={form.ticketSaleLink || ''} placeholder="Optional" onChange={e => update('ticketSaleLink', e.target.value)} />
       <label htmlFor="add-sale-note">Note</label><input id="add-sale-note" value={form.ticketSaleNote || ''} placeholder="e.g. presale code (optional)" onChange={e => update('ticketSaleNote', e.target.value)} />
-    </div>,
+    </div>
+      {comingIcons}
+    </>,
     Tickets: <>
       <div className="st-add__card">
         <h3>Your ticket</h3>
@@ -7863,6 +7875,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         {friendChips}
         <div className="st-add__row"><input aria-label="Add a new friend" value={friend} placeholder="Add new friend…" onChange={e => setFriend(e.target.value)} onKeyDown={e => e.key === 'Enter' && addFriend()} /><button type="button" className="st-add__ghost" onClick={addFriend}>Add</button></div>
       </div>
+      {comingIcons}
     </>,
     Night: <>
       <div className="st-add__card"><h3>Rating</h3><StarRating value={form.rating} onChange={v => update('rating', v)} max={settings.ratingSystem || 5} /></div>

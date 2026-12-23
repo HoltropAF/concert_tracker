@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.88 — 23 December 2026
+- Upcoming and want-to-go shows: add tags and pick which two icons show on the Shows page, on the last step when you add or edit them.
+
 ## 1.1.87 — 23 December 2026
 - Editing a past show now uses the same six steps as adding one: who, where, night, photo, songs, costs. Save from any step.
 - The Setlist tab still opens the full setlist editor.

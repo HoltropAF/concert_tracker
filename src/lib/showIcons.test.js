@@ -42,3 +42,8 @@ test('VIP is a standard ticket type with the same icon as the add-on, once', () 
   assert.deepEqual(keys({ ticketType: 'VIP' }), ['addon:VIP'])
   assert.deepEqual(keys({ ticketType: 'VIP', ticketAddons: ['vip'] }), ['addon:VIP'])
 })
+
+test('a picked sale icon stays picked when the sale opens', () => {
+  const show = { wishlist: true, ticketSaleAt: '2027-01-01T10:00', cardIcons: ['saleSoon'] }
+  assert.deepEqual(showIcons(show, {}, new Date('2027-02-01').getTime()).map(item => item.key), ['saleOpen'])
+})

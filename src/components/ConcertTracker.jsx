@@ -5,6 +5,10 @@ import {apiFetch} from '../lib/api'
 import {pressable} from '../lib/pressable'
 import ShowSchedule from './ShowSchedule'
 import PostShowLog from './PostShowLog'
+import ShowIcon from './ShowIcon'
+import CardIconPicker from './CardIconPicker'
+import TagIconSettings from './TagIconSettings'
+import { showIcons } from '../lib/showIcons'
 import { attendedShows } from '../lib/milestones'
 import {canLogPostShow, recentShowsToLog} from '../lib/postShowLog'
 import HomeBoard from './HomeBoard'
@@ -400,7 +404,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.81'
+const APP_VERSION = '1.1.82'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -1198,9 +1202,7 @@ function FestivalActsSection({ acts = [], onChange, startDate, endDate, readOnly
 // * should require opening it, not a stray gesture.
 // * `compact` is forced on for any not-yet-happened show: there is no photo,
 // * rating or setlist to show yet, so the full card would be mostly empty.
-function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showVenue = true, onDelete = null, underYear = false, fallback = null }) {
-  const saleTime = concert.ticketSaleAt ? new Date(concert.ticketSaleAt).getTime() : NaN;
-  const saleStarted = saleTime <= Date.now();
+function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showVenue = true, onDelete = null, underYear = false, fallback = null, settings = {} }) {
   const past = isPast(concert.date) && !concert.wishlist;
   const isFestival = concert.type === "festival";
   const online = isOnline(concert);
@@ -1251,7 +1253,7 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
     : <span aria-hidden="true" className="st-thumb__letter">{(concert.artist || '?').trim().charAt(0).toUpperCase()}</span>);
   const where = showVenue ? (online ? formatOnlineLocation(concert) : [concert.venue, concert.room].filter(Boolean).join(' · ')) : '';
   const date = concert.date && concert.date !== '9999-12-31' ? formatDate(concert.date) : '';
-  const cried = (concert.tags || []).includes('Cried') && <span title="Cried here">💧</span>;
+  const icons = showIcons(concert, settings).map(item => <ShowIcon key={item.key} icon={item.icon} line={item.line} label={item.label} />);
 
   // * The normal view of a past show.
   if (past && !compact) {
@@ -1262,9 +1264,10 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
         <span className="st-card__info">
           <span className="st-card__top">
             <b>{concert.artist}</b>
-            {cried}
-            {online && <span title="Online">📺</span>}
-            {concert.rating ? <em data-fave={concert.favorite || undefined}>{'★'.repeat(Math.min(concert.rating, 10))}</em> : null}
+            <span className="st-card__rate">
+              {concert.rating ? <em data-fave={concert.favorite || undefined}>{'★'.repeat(Math.min(concert.rating, 10))}</em> : null}
+              {icons.length > 0 && <span className="st-card__icons">{icons}</span>}
+            </span>
           </span>
           {concert.tour && !isFestival && <span className="st-card__tour">{concert.tour}</span>}
           <span className="st-card__date">{[date, where].filter(Boolean).join(' · ')}</span>
@@ -1288,14 +1291,10 @@ function ConcertCard({ concert, onOpen, compact = false, showPhoto = true, showV
         <small>{[past && underYear ? date.replace(/ \d{4}$/, '') : date, showVenue ? (online ? formatOnlineLocation(concert) : concert.venue) : null].filter(Boolean).join(' · ')}</small>
       </span>
       <span className="st-line__end">
-        {concert.rating ? <>{cried}<span data-fave={concert.favorite || undefined}>★{concert.rating}</span></>
+        {concert.rating ? <span data-fave={concert.favorite || undefined}>★{concert.rating}</span>
           : concert.wishlist ? <span data-kind="want">optional</span>
           : !past ? <span data-kind="soon">{soon ? (soon.days > 1 ? `in ${soon.days} days` : soon.kind) : 'upcoming'}</span> : null}
-        {concert.wishlist && Number.isFinite(saleTime) && (
-          <span title={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} aria-label={saleStarted ? 'Sale started — check seller for availability' : 'Ticket sale upcoming'} style={{ fontSize: 11, flexShrink: 0, marginRight: 0 }}>
-            {saleStarted ? '🎫' : '🔔'}
-          </span>
-        )}
+        {icons.length > 0 && <span className="st-line__icons">{icons}</span>}
       </span>
     </button>
   );
@@ -3015,6 +3014,9 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
               <div style={labelStyle}>Rating</div>
               <StarRating value={form.rating} onChange={v => update("rating", v)} max={settings.ratingSystem || 5} />
             </div>}
+            <div style={{ ...labelStyle, marginTop: 14 }}>Tags</div>
+            <div className="st-cardicons"><div>{(settings.showTags || ['Cried']).map(t => <button type="button" key={t} aria-pressed={(form.tags || []).includes(t)} onClick={() => update('tags', (form.tags || []).includes(t) ? form.tags.filter(x => x !== t) : [...(form.tags || []), t])}>{t}</button>)}</div></div>
+            <CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} />
           </> },
 
           /* ── FINANCIAL ── */
@@ -7893,6 +7895,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         <label>Add-ons</label>
         <AddChips options={settings.ticketAddons || ['Barricade', 'VIP', 'Soundcheck', 'Hi-touch', 'Send-off', 'Early entry']} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)} />
       </details>
+      <div className="st-add__card"><CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} /></div>
     </>,
   }
   const save = () => {
@@ -10171,6 +10174,10 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </Collapsible>
 
         <h3 className="st-quiet__head">What it shows</h3>
+        <Collapsible title="Tags & icons" icon="tag" defaultOpen={false} {...sec('p-icons')}>
+          <div style={settingsCard}><TagIconSettings Choice={PreferenceBlock} tags={local.showTags || ['Cried']} addons={ticketAddons} chosen={local.tagIcons} iconStyle={local.iconStyle} onStyle={v => lUpdate('iconStyle', v)} onTags={v => lUpdate('showTags', v)} onChosen={v => lUpdate('tagIcons', v)} /></div>
+        </Collapsible>
+
         <Collapsible title="Shows list" icon="card" defaultOpen={false} {...sec('p-cards')}
           subtitle={{ label: `${[local.showVenueOnCards !== false, local.groupByYear !== false].filter(Boolean).length} of 2`, color: 'var(--text-muted)' }}>
           <div style={settingsCard}>
@@ -11339,7 +11346,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         return (
           <div key={year}>
             <h3 className="st-year-head">{year || 'Unknown'}<span>{items.length} {items.length === 1 ? 'show' : 'shows'}</span></h3>
-            {items.map(c => <ConcertCard key={c.id} concert={c} fallback={artistPicture(c.artist)} underYear onOpen={handleOpenConcert} compact={compact} showPhoto={showPhoto}
+            {items.map(c => <ConcertCard settings={settings} key={c.id} concert={c} fallback={artistPicture(c.artist)} underYear onOpen={handleOpenConcert} compact={compact} showPhoto={showPhoto}
               showVenue={settings.showVenueOnCards !== false} />)}
           </div>
         )
@@ -11347,7 +11354,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     }
     if (history || !settings.groupByYear) {
       return list.map(c => (
-        <ConcertCard
+        <ConcertCard settings={settings}
           key={c.id}
           concert={c}
           fallback={artistPicture(c.artist)}
@@ -11377,7 +11384,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       <div key={group.key}>
         <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 4px 8px' }}>{group.label}</div>
         {group.items.map(c => (
-          <ConcertCard
+          <ConcertCard settings={settings}
             key={c.id}
             concert={c}
             onOpen={handleOpenConcert}
@@ -11420,6 +11427,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
       // exclude it from the theme filter too so it stays legible.
       rules.push(`[data-theme-shell] .leaflet-control-attribution, [data-theme-shell] .leaflet-control-zoom { filter: ${imgFilter} !important; }`)
     }
+    // * Card icons keep the theme's tint but are not inverted: an inverted hand or face reads wrong.
+    if (lightMode) rules.push(`[data-theme-shell] .st-icon:not(.st-icon--line) { filter: ${LIGHT_FILTER} !important; }`)
     // The default Leaflet attribution bar is a small dark strip that clashes
     // with the light basemap — restyle it to sit quietly in the corner.
     rules.push(`.leaflet-control-attribution { background: rgba(255,255,255,0.75) !important; color: #555 !important; font-size: 9px !important; padding: 1px 4px !important; }`)
@@ -11729,7 +11738,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                       <div className="st-pop" tabIndex={-1} data-initial-focus>
                         <div className="st-pop__head"><h2>{title}</h2><button type="button" aria-label="Close" onClick={() => setPeek(null)}>×</button></div>
                         {peek === 'want' && <WishlistCheckAll concerts={concerts} />}
-                        {items.map(c => <ConcertCard key={c.id} concert={c} fallback={artistPicture(c.artist)} compact showVenue={settings.showVenueOnCards !== false}
+                        {items.map(c => <ConcertCard settings={settings} key={c.id} concert={c} fallback={artistPicture(c.artist)} compact showVenue={settings.showVenueOnCards !== false}
                           onOpen={concert => { setPeek(null); handleOpenConcert(concert) }} onDelete={peek === 'want' ? (concert => { setPeek(null); deleteWithUndo(concert.id) }) : null} />)}
                         {items.length === 0 && <p>Nothing here any more.</p>}
                       </div>

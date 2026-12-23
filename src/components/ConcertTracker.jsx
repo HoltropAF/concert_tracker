@@ -8,7 +8,7 @@ import PostShowLog from './PostShowLog'
 import ShowIcon from './ShowIcon'
 import CardIconPicker from './CardIconPicker'
 import TagIconSettings from './TagIconSettings'
-import { addonList, showIcons, typeList, withOwn } from '../lib/showIcons'
+import { addonList, showIcons, tagList, typeList, withOwn } from '../lib/showIcons'
 import { isBarricade } from '../lib/barricade'
 import { attendedShows } from '../lib/milestones'
 import {canLogPostShow, recentShowsToLog} from '../lib/postShowLog'
@@ -405,7 +405,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.89'
+const APP_VERSION = '1.1.90'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -2977,7 +2977,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
             )}
             <div style={labelStyle}>Tags</div>
             <DropdownSelect
-              options={settings.showTags || ['Cried']}
+              options={tagList(settings)}
               selected={form.tags || []}
               onToggle={t => update("tags", (form.tags || []).includes(t) ? (form.tags || []).filter(x => x !== t) : [...(form.tags || []), t])}
               multi
@@ -3041,13 +3041,13 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
               <StarRating value={form.rating} onChange={v => update("rating", v)} max={settings.ratingSystem || 5} />
             </div>}
             <div style={{ ...labelStyle, marginTop: 14 }}>Tags</div>
-            <div className="st-cardicons"><div>{(settings.showTags || ['Cried']).map(t => <button type="button" key={t} aria-pressed={(form.tags || []).includes(t)} onClick={() => update('tags', (form.tags || []).includes(t) ? form.tags.filter(x => x !== t) : [...(form.tags || []), t])}>{t}</button>)}</div></div>
+            <div className="st-cardicons"><div>{tagList(settings).map(t => <button type="button" key={t} aria-pressed={(form.tags || []).includes(t)} onClick={() => update('tags', (form.tags || []).includes(t) ? form.tags.filter(x => x !== t) : [...(form.tags || []), t])}>{t}</button>)}</div></div>
             <CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} onAddons={v => update('ticketAddons', v)} />
           </> },
 
           /* ── FINANCIAL ── */
           { title: 'Tickets', content: <>
-            {!isFestival && (
+            {!(isFestival && form.wishlist) && (
               <>
                 <div style={labelStyle}>Ticket type</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
@@ -7765,7 +7765,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
   const comingIcons = <>
     <div className="st-add__card">
       <h3>Tags</h3>
-      <AddChips options={withOwn((settings.showTags || []).filter(t => t !== 'Cried'), tags)} isOn={o => tags.includes(o)} onToggle={o => toggleIn('tags', tags, o)}>
+      <AddChips options={withOwn(tagList(settings).filter(t => t !== 'Cried'), tags)} isOn={o => tags.includes(o)} onToggle={o => toggleIn('tags', tags, o)}>
         <AddNewTagPill label="+ new" onAdd={v => { if (!tags.includes(v)) update('tags', [...tags, v]); offerTag('showTags', 'tags', v) }} />
       </AddChips>
     </div>
@@ -7886,7 +7886,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
       </div>
       <div className="st-add__card">
         <h3>Tags</h3>
-        <AddChips options={settings.showTags || ['Cried']} isOn={o => tags.includes(o)} onToggle={o => toggleIn('tags', tags, o)}>
+        <AddChips options={tagList(settings)} isOn={o => tags.includes(o)} onToggle={o => toggleIn('tags', tags, o)}>
           <AddNewTagPill label="+ new" onAdd={v => { update('tags', [...tags, v]); offerTag('showTags', 'tags', v) }} />
           <button type="button" aria-pressed={!!form.favorite} disabled={favesFull} onClick={() => update('favorite', !form.favorite)}>★ All-time favorite</button>
         </AddChips>
@@ -8338,20 +8338,29 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
               </div>
             );
           };
-          const financialContent = (
+          // * Shared by the Costs tab and the short festival card.
+          const ticketChoices = (
             <>
-              {!isFest && (
+              {!(isFest && form.wishlist) && (
                 <div style={{ marginBottom: 12 }}>
                   {fieldLabel('Ticket type')}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-                    {(settings.ticketTypes || ['GA','GC','Seated']).map(t => <button key={t} onClick={() => update('ticketType', form.ticketType === t ? null : t)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: form.ticketType === t ? '#a78bfa' : '#0c0c14', color: form.ticketType === t ? '#0c0c14' : '#6b6a8f', border: `1px solid ${form.ticketType === t ? '#a78bfa' : '#2e2e50'}`, fontWeight: form.ticketType === t ? 700 : 400 }}>{t}</button>)}
+                    {withOwn(typeList(settings), [form.ticketType]).map(t => <button key={t} onClick={() => update('ticketType', form.ticketType === t ? null : t)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: form.ticketType === t ? '#a78bfa' : '#0c0c14', color: form.ticketType === t ? '#0c0c14' : '#6b6a8f', border: `1px solid ${form.ticketType === t ? '#a78bfa' : '#2e2e50'}`, fontWeight: form.ticketType === t ? 700 : 400 }}>{t}</button>)}
+                    <AddNewTagPill label="+ Add" onAdd={v => { update('ticketType', v); setPendingTag({ value: v, settingsKey: 'ticketTypes', label: 'ticket types' }) }} />
                   </div>
                   {fieldLabel('Add-ons')}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {addonList(settings).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
+                    {withOwn(addonList(settings), form.ticketAddons).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
+                    <AddNewTagPill label="+ Add" accentColor="#f472b6" onAdd={v => { if (!(form.ticketAddons || []).includes(v)) update('ticketAddons', [...(form.ticketAddons || []), v]); setPendingTag({ value: v, settingsKey: 'ticketAddons', label: 'ticket add-ons' }) }} />
                   </div>
                 </div>
               )}
+              {isFest && <div style={{ marginBottom: 12 }}><CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} onAddons={v => update('ticketAddons', v)} /></div>}
+            </>
+          );
+          const financialContent = (
+            <>
+              {ticketChoices}
               <TicketsFields value={form.tickets} onChange={v => update('tickets', v)} labelStyle={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em' }} inputStyle={inputStyle} />
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>{fieldLabel('Merch')}<button onClick={addMerchItem} style={{ background: 'none', border: '1px solid #2a4a3a', borderRadius: 6, color: '#a78bfa', fontSize: 11, padding: '3px 10px', cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>+ Add item</button></div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -8490,7 +8499,8 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                 </div>
             </>
           );
-          if (isFest && !showDetails) return (
+          // * The other tabs need the full cards, or they would open empty.
+          if (isFest && !showDetails && editorTab === 'show') return (
             <>
               {card(form.wishlist ? 'Want to go' : quickUpcoming ? 'Upcoming festival' : 'Festival details', <>
                 <button onClick={() => update('wishlist', !form.wishlist)} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', background: 'none', border: `1px solid ${form.wishlist ? '#34d399' : '#1f1f35'}`, borderRadius: 8, padding: '8px 12px', cursor: 'pointer', marginBottom: 12, textAlign: 'left' }}>
@@ -8521,6 +8531,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                     {fieldLabel('Went with')}
                     {experienceContent}
                   </>}
+                <div style={{ marginTop: 14 }}>{ticketChoices}</div>
                 <button onClick={() => setShowDetails(true)} style={{ width: '100%', marginTop: 14, minHeight: 40, borderRadius: 8, border: '1px solid #2e2e50', background: 'none', color: '#a78bfa', cursor: 'pointer', fontSize: 12, fontFamily: "'DM Mono', monospace" }}>{form.wishlist ? 'Add lineup (optional)' : 'More details (acts, money, notes…)'}</button>
               </>)}
             </>
@@ -8633,7 +8644,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                   </>
                 )}
                 {fieldLabel('Tags')}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 12 }}>{(settings.showTags || ['Cried']).map(t => { const on = (form.tags || []).includes(t); return <button key={t} onClick={() => update('tags', on ? (form.tags || []).filter(x => x !== t) : [...(form.tags || []), t])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{t}</button>; })}<AddNewTagPill accentColor="#f472b6" onAdd={v => { update('tags', [...(form.tags || []), v]); setPendingTag({ value: v, settingsKey: 'showTags', label: 'tags' }); }} /></div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 12 }}>{tagList(settings).map(t => { const on = (form.tags || []).includes(t); return <button key={t} onClick={() => update('tags', on ? (form.tags || []).filter(x => x !== t) : [...(form.tags || []), t])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{t}</button>; })}<AddNewTagPill accentColor="#f472b6" onAdd={v => { update('tags', [...(form.tags || []), v]); setPendingTag({ value: v, settingsKey: 'showTags', label: 'tags' }); }} /></div>
                 {(() => {
                   const favoriteCount = concerts.filter(c => c.favorite).length;
                   const atLimit = favoriteCount >= 5 && !form.favorite;
@@ -10245,7 +10256,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
         <h3 className="st-quiet__head">What it shows</h3>
         <Collapsible title="Tags & icons" icon="tag" defaultOpen={false} {...sec('p-icons')}>
-          <div style={settingsCard}><TagIconSettings Choice={PreferenceBlock} tags={local.showTags || ['Cried']} addons={ticketAddons} chosen={local.tagIcons} iconStyle={local.iconStyle} onStyle={v => lUpdate('iconStyle', v)} onTags={v => lUpdate('showTags', v)} onChosen={v => lUpdate('tagIcons', v)} /></div>
+          <div style={settingsCard}><TagIconSettings Choice={PreferenceBlock} tags={tagList(local)} addons={ticketAddons} chosen={local.tagIcons} iconStyle={local.iconStyle} onStyle={v => lUpdate('iconStyle', v)} onTags={v => lUpdate('showTags', v)} onChosen={v => lUpdate('tagIcons', v)} /></div>
         </Collapsible>
 
         <Collapsible title="Shows list" icon="card" defaultOpen={false} {...sec('p-cards')}
@@ -11777,7 +11788,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                 {toggle('Favourites only',filterFavorite,setFilterFavorite)}
                 {toggle('Solo only',filterSolo,setFilterSolo)}
                 {toggle('Only with photos',filterHasPhoto,setFilterHasPhoto)}
-                {['Barricade',...(settings.showTags||['Cried']).filter(t=>!isBarricade(t))].map(t=>toggle(t,filterTags.includes(t),v=>setFilterTags(old=>v?[...new Set([...old,t])]:old.filter(x=>x!==t))))}
+                {['Barricade',...tagList(settings).filter(t=>!isBarricade(t))].map(t=>toggle(t,filterTags.includes(t),v=>setFilterTags(old=>v?[...new Set([...old,t])]:old.filter(x=>x!==t))))}
               </>;
             })()}
           </ShowControlSheet>

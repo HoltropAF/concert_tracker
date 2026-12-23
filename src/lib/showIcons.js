@@ -19,9 +19,27 @@ export const AUTO_ICONS = [
 ]
 export const MAX_ICONS = 2
 
-// * An empty string means "no icon"; your own tags start with a sparkle.
+// * Add-ons you named yourself are matched without capitals, spaces or hyphens.
+export const sameName = name => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+const NAMED = {
+  barricade: 'FENCE', vip: '👑', soundcheck: '🔊', hitouch: '✋', sendoff: '👋', hibye: '👋',
+  earlyentry: '🏃', earlyaccess: '🏃', numberedentry: '🎫', gift: '🎁', splashzone: '💦', splashon: '💦',
+}
+export const STANDARD_ADDONS = ['Barricade', 'VIP', 'Soundcheck', 'Hi-touch', 'Send-off', 'Early entry', 'Splash zone']
+
+// * Cried is a standard tag, also for a tag list saved without it.
+export function tagList(settings = {}) {
+  const list = settings.showTags || []
+  return list.some(tag => sameName(tag) === 'cried') ? list : ['Cried', ...list]
+}
+
+// * An empty string means "no icon" and is only there if you chose it. Anything else
+// * without its own picture gets a sparkle.
 export function iconFor(key, chosen = {}) {
-  return chosen[key] ?? DEFAULT_ICONS[key] ?? (key.startsWith('tag:') ? '✨' : '')
+  if (chosen[key] !== undefined && chosen[key] !== null) return chosen[key]
+  if (DEFAULT_ICONS[key]) return DEFAULT_ICONS[key]
+  if (key.startsWith('addon:')) return NAMED[sameName(key.slice(6))] || '✨'
+  return key.startsWith('tag:') ? '✨' : ''
 }
 
 // * The line drawing for an icon in the theme style; nothing in the colourful style.

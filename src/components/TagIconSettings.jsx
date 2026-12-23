@@ -1,13 +1,17 @@
 import { useState } from 'react'
+import MergeTags from './MergeTags'
 import ShowIcon from './ShowIcon'
 import { isBarricade } from '../lib/barricade'
+import { usedTags } from '../lib/mergeTags'
 import { AUTO_ICONS, ICON_CHOICES, MAX_ICONS, STANDARD_ADDONS, iconFor, lineFor, sameName } from '../lib/showIcons'
 
 // * The icon style, one strip with every icon (tap for its name), and your own tags.
-export default function TagIconSettings({ tags, addons, chosen = {}, iconStyle = 'colour', onTags, onChosen, onStyle, Choice }) {
+export default function TagIconSettings({ tags, concerts = [], onMerge, addons, chosen = {}, iconStyle = 'colour', onTags, onChosen, onStyle, Choice }) {
   const [open, setOpen] = useState('')
   const [name, setName] = useState('')
   const [shown, setShown] = useState('')
+  const [merging, setMerging] = useState(false)
+  const every = usedTags(concerts, tags)
   const add = () => {
     const tag = name.trim()
     if (!tag || tags.includes(tag) || isBarricade(tag)) return
@@ -24,7 +28,8 @@ export default function TagIconSettings({ tags, addons, chosen = {}, iconStyle =
         {overview.map(([key, title]) => <button type="button" key={key} aria-label={title} aria-pressed={shown === title} onClick={() => setShown(shown === title ? '' : title)}>{picture(key, iconFor(key, chosen), title)}</button>)}
       </div>
       <p aria-live="polite">{shown ? shown + (overview.some(([key, title]) => title === shown && !iconFor(key, chosen)) ? ': no icon' : '') : 'Tap an icon to see its name.'}</p>
-      <h4>Your tags</h4>
+      <div className="st-icons__head"><h4>Your tags</h4>{onMerge && every.length > 1 && <button type="button" onClick={() => { setMerging(!merging); setOpen('') }}>{merging ? 'Cancel' : 'Merge tags'}</button>}</div>
+      {merging ? <MergeTags tags={every} concerts={concerts} chosen={chosen} picture={picture} onMerge={onMerge} onDone={() => setMerging(false)} /> : <>
       <div className="st-icons__tags">
         {tags.map(tag => <button type="button" key={tag} aria-expanded={open === tag} onClick={() => setOpen(open === tag ? '' : tag)}>{picture('tag:' + tag, iconFor('tag:' + tag, chosen), tag)} {tag}</button>)}
       </div>
@@ -36,6 +41,7 @@ export default function TagIconSettings({ tags, addons, chosen = {}, iconStyle =
         </div>
       )}
       <div className="st-icons__add"><input aria-label="New tag" value={name} placeholder="New tag…" onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} /><button type="button" onClick={add}>Add</button></div>
+      </>}
     </div>
   )
 }

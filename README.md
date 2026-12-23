@@ -33,6 +33,7 @@
 - **Know your people**: who you went with, and how your tastes overlap
 - **See the patterns**: shows per year, genres, venues on a map, money spent
 - **Show card icons**: see at a glance where you cried, stood at the barricade or heard a surprise song, in colour or in your theme
+- **Tidy your tags**: merge two or more of your own tags into one, on every show
 - **Import a list**: ask an AI to turn your concert list, or the tours you want to see, into our format, paste it, check the preview and save, or restore a backup, right from Add a show
 - **Look back**: a Year in review story for any year, or all time, that you can share as a picture, with every number and line on the Year page opening the shows, artist, venue or friend behind it
 - **Festival wristbands**: one band per festival under Shows > Fest, with a page per year for the line-up by stage, stats and a photo and sentence for each day, in three colour families

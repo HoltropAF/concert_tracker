@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.91 — 23 December 2026
+
+- Settings, Look, Tags & icons: **Merge tags** turns two or more of your tags into one, on every show.
+
 ## 1.1.90 — 23 December 2026
 - Fixed missing icons: add-ons you named yourself now get an icon, and Cried is always a tag.
 - Festivals now have ticket type and add-ons too, with "+ Add" and the same icons, when you add or edit them.

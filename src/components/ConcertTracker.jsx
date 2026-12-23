@@ -405,7 +405,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.89'
+const APP_VERSION = '1.1.90'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -3047,7 +3047,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
 
           /* ── FINANCIAL ── */
           { title: 'Tickets', content: <>
-            {!isFestival && (
+            {!(isFestival && form.wishlist) && (
               <>
                 <div style={labelStyle}>Ticket type</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
@@ -8338,20 +8338,29 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
               </div>
             );
           };
-          const financialContent = (
+          // * Shared by the Costs tab and the short festival card.
+          const ticketChoices = (
             <>
-              {!isFest && (
+              {!(isFest && form.wishlist) && (
                 <div style={{ marginBottom: 12 }}>
                   {fieldLabel('Ticket type')}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-                    {(settings.ticketTypes || ['GA','GC','Seated']).map(t => <button key={t} onClick={() => update('ticketType', form.ticketType === t ? null : t)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: form.ticketType === t ? '#a78bfa' : '#0c0c14', color: form.ticketType === t ? '#0c0c14' : '#6b6a8f', border: `1px solid ${form.ticketType === t ? '#a78bfa' : '#2e2e50'}`, fontWeight: form.ticketType === t ? 700 : 400 }}>{t}</button>)}
+                    {withOwn(typeList(settings), [form.ticketType]).map(t => <button key={t} onClick={() => update('ticketType', form.ticketType === t ? null : t)} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: form.ticketType === t ? '#a78bfa' : '#0c0c14', color: form.ticketType === t ? '#0c0c14' : '#6b6a8f', border: `1px solid ${form.ticketType === t ? '#a78bfa' : '#2e2e50'}`, fontWeight: form.ticketType === t ? 700 : 400 }}>{t}</button>)}
+                    <AddNewTagPill label="+ Add" onAdd={v => { update('ticketType', v); setPendingTag({ value: v, settingsKey: 'ticketTypes', label: 'ticket types' }) }} />
                   </div>
                   {fieldLabel('Add-ons')}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {addonList(settings).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
+                    {withOwn(addonList(settings), form.ticketAddons).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
+                    <AddNewTagPill label="+ Add" accentColor="#f472b6" onAdd={v => { if (!(form.ticketAddons || []).includes(v)) update('ticketAddons', [...(form.ticketAddons || []), v]); setPendingTag({ value: v, settingsKey: 'ticketAddons', label: 'ticket add-ons' }) }} />
                   </div>
                 </div>
               )}
+              {isFest && <div style={{ marginBottom: 12 }}><CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} onAddons={v => update('ticketAddons', v)} /></div>}
+            </>
+          );
+          const financialContent = (
+            <>
+              {ticketChoices}
               <TicketsFields value={form.tickets} onChange={v => update('tickets', v)} labelStyle={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 6, fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em' }} inputStyle={inputStyle} />
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>{fieldLabel('Merch')}<button onClick={addMerchItem} style={{ background: 'none', border: '1px solid #2a4a3a', borderRadius: 6, color: '#a78bfa', fontSize: 11, padding: '3px 10px', cursor: 'pointer', fontFamily: "'DM Mono',monospace" }}>+ Add item</button></div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -8490,7 +8499,8 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                 </div>
             </>
           );
-          if (isFest && !showDetails) return (
+          // * The other tabs need the full cards, or they would open empty.
+          if (isFest && !showDetails && editorTab === 'show') return (
             <>
               {card(form.wishlist ? 'Want to go' : quickUpcoming ? 'Upcoming festival' : 'Festival details', <>
                 <button onClick={() => update('wishlist', !form.wishlist)} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', background: 'none', border: `1px solid ${form.wishlist ? '#34d399' : '#1f1f35'}`, borderRadius: 8, padding: '8px 12px', cursor: 'pointer', marginBottom: 12, textAlign: 'left' }}>
@@ -8521,6 +8531,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                     {fieldLabel('Went with')}
                     {experienceContent}
                   </>}
+                <div style={{ marginTop: 14 }}>{ticketChoices}</div>
                 <button onClick={() => setShowDetails(true)} style={{ width: '100%', marginTop: 14, minHeight: 40, borderRadius: 8, border: '1px solid #2e2e50', background: 'none', color: '#a78bfa', cursor: 'pointer', fontSize: 12, fontFamily: "'DM Mono', monospace" }}>{form.wishlist ? 'Add lineup (optional)' : 'More details (acts, money, notes…)'}</button>
               </>)}
             </>

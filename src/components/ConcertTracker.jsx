@@ -8,6 +8,7 @@ import PostShowLog from './PostShowLog'
 import ShowIcon from './ShowIcon'
 import CardIconPicker from './CardIconPicker'
 import TagIconSettings from './TagIconSettings'
+import { mergeInSettings, mergeInShow } from '../lib/mergeTags'
 import { addonList, showIcons, tagList, typeList, withOwn } from '../lib/showIcons'
 import { isBarricade } from '../lib/barricade'
 import { attendedShows } from '../lib/milestones'
@@ -405,7 +406,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.90'
+const APP_VERSION = '1.1.91'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -9011,6 +9012,29 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
     setTagBusy(false);
   };
 
+  // * Your own tags: shows first, so a failed save leaves the old tags in the list to try again.
+  const mergeShowTags = async (from, to, icon) => {
+    try {
+      let changed = 0;
+      for (const concert of concerts) {
+        const next = mergeInShow(concert, from, to);
+        if (next === concert) continue;
+        const result = await onSaveConcertQuiet(next);
+        if (result?.error) throw result.error;
+        changed += 1;
+      }
+      for (const [key, value] of Object.entries(mergeInSettings(tagList(local), local.tagIcons, from, to, icon))) {
+        lUpdate(key, value);
+        onUpdate(key, value);
+      }
+      onNotify(`Merged into ${to} on ${changed} show${changed === 1 ? '' : 's'}`);
+      return true;
+    } catch (err) {
+      onNotify(err?.message || 'Could not finish. Some shows may have changed, try again', 'error');
+      return false;
+    }
+  };
+
   const [exportScope, setExportScope] = useState('all');
   const [exportSnapshot, setExportSnapshot] = useState(null);
   const [pendingImport, setPendingImport] = useState(null);
@@ -10256,7 +10280,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
         <h3 className="st-quiet__head">What it shows</h3>
         <Collapsible title="Tags & icons" icon="tag" defaultOpen={false} {...sec('p-icons')}>
-          <div style={settingsCard}><TagIconSettings Choice={PreferenceBlock} tags={tagList(local)} addons={ticketAddons} chosen={local.tagIcons} iconStyle={local.iconStyle} onStyle={v => lUpdate('iconStyle', v)} onTags={v => lUpdate('showTags', v)} onChosen={v => lUpdate('tagIcons', v)} /></div>
+          <div style={settingsCard}><TagIconSettings Choice={PreferenceBlock} tags={tagList(local)} concerts={concerts} onMerge={mergeShowTags} addons={ticketAddons} chosen={local.tagIcons} iconStyle={local.iconStyle} onStyle={v => lUpdate('iconStyle', v)} onTags={v => lUpdate('showTags', v)} onChosen={v => lUpdate('tagIcons', v)} /></div>
         </Collapsible>
 
         <Collapsible title="Shows list" icon="card" defaultOpen={false} {...sec('p-cards')}
@@ -11045,6 +11069,8 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   const [filterSolo, setFilterSolo] = useState(false)
   const [filterFavorite, setFilterFavorite] = useState(false)
   const [filterTags, setFilterTags] = useState([])
+  // * A removed or merged tag must not stay on as a filter you can no longer see.
+  useEffect(() => setFilterTags(old => old.filter(t => isBarricade(t) || tagList(settings).includes(t))), [settings.showTags])
   const [filterGenre, setFilterGenre] = useState('all')
   const [filterSubgenre, setFilterSubgenre] = useState('all')
   const [filterCountry, setFilterCountry] = useState('all')

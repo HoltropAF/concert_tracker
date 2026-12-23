@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.82 — 23 December 2026
+- Show cards have icons under the stars: your tags, ticket add-ons such as barricade or VIP, surprise songs, live debuts, online, abroad and festival.
+- You pick up to two per show when editing, adding or logging it.
+- Settings, Look, Tags & icons: choose colourful or theme icons and make your own tags.
+- The tear for a show you cried at now also shows on compact rows without a rating.
+
 ## 1.1.81 — 23 December 2026
 - Adding a concert is now a few short steps instead of one long screen: Who, Where, Night, Photo, Songs and Costs.
 - Want to go and tickets have their own three steps, and "I got tickets" and "Log this show" keep what you already filled in.

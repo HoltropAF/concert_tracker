@@ -739,6 +739,7 @@ div.st-nav-item { cursor: default; }
 .st-add__card[open] summary { margin-bottom: 12px; }
 .st-add label:not(.st-add__drop):not(.st-add__dash) { display: block; margin: 0 0 6px; font: 500 10px 'DM Mono', monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
 .st-add input:not([type="file"]):not([type="checkbox"]), .st-add textarea { box-sizing: border-box; width: 100%; min-height: 40px; margin-bottom: 10px; padding: 8px 12px; border: 1px solid #2e2e50; border-radius: 8px; background: #0c0c14; color: #e2e0ff; font: 13px 'DM Mono', monospace; }
+.st-add select { box-sizing: border-box; width: 100%; min-height: 40px; margin-bottom: 4px; padding: 8px 12px; border: 1px solid #2e2e50; border-radius: 10px; background: #0c0c14; color: #e2e0ff; font: 400 16px 'DM Sans', sans-serif; }
 .st-add input[aria-invalid="true"] { border-color: #f472b6 !important; }
 .st-add__row { display: flex; gap: 8px; align-items: flex-start; }
 .st-add__row > div, .st-add__row > input { flex: 1; min-width: 0; }

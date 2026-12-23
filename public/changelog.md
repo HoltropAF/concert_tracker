@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.87 — 23 December 2026
+- Editing a past show now uses the same six steps as adding one: who, where, night, photo, songs, costs. Save from any step.
+- The Setlist tab still opens the full setlist editor.
+
 ## 1.1.86 — 23 December 2026
 - VIP is a standard ticket type, with the same icon as the VIP add-on.
 - A "+ Add" button to make a new ticket type or add-on while adding or editing a show.

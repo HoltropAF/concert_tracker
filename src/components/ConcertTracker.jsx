@@ -405,7 +405,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.86'
+const APP_VERSION = '1.1.87'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -1887,9 +1887,10 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
     pendingPhotoDeletes.current = [];
     setEditing(false);
   };
-  // * Upcoming and want-to-go shows are edited in the same steps as they are added.
+  // * A concert is edited in the same steps as it is added; festivals keep the tabs.
   const [editStep, setEditStep] = useState(0);
-  const stepEdit = editing && editorTab === 'show' && form.type !== 'festival' && (!!concert.wishlist || (concert.endDate || concert.date) >= localDay());
+  const stepEdit = editing && editorTab === 'show' && form.type !== 'festival';
+  const stepPast = !concert.wishlist && (concert.endDate || concert.date) < localDay();
   useBackButton(cancelEditing, editing && !stepEdit);
   const [friendInput, setFriendInput] = useState('');
   const [supportInput, setSupportInput] = useState('');
@@ -2101,12 +2102,21 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
   }
 
   if (stepEdit) {
-    return <AddConcertForm key="edit" editShow startStep={editStep} existing={concert} initialDraft={form} initialType="concert" initialStatus="upcoming"
+    return <AddConcertForm key="edit" editShow startStep={editStep} existing={concert} initialDraft={form} initialType="concert" initialStatus={stepPast ? 'past' : 'upcoming'}
       settings={settings} onUpdateSetting={onUpdateSetting} friends={friends} concerts={concerts} allArtists={allArtists} photosEnabled={photosEnabled} ticketAccount={ticketAccount}
       recentFriends={[...new Set([...concerts].sort((a, b) => (b.date || '').localeCompare(a.date || '')).flatMap(c => getFriends(c)))].slice(0, 5)}
       onClose={() => { cancelEditing(); setEditStep(0) }}
       onDelete={onDelete ? async () => { const result = await onDelete(concert.id); if (result?.error || !result?.undoOffered) onNotify(result?.error ? 'Could not delete show' : 'Show deleted', result?.error ? 'error' : 'success'); if (!result?.error) onClose(); } : null}
-      onSave={async next => { const result = await onSave(next, { notify: true }); if (!result?.error) { setEditing(false); setEditStep(0) } }} />
+      onFestival={draft => setForm({ ...draft, type: 'festival' })}
+      onRemovePhoto={path => pendingPhotoDeletes.current.push(path)}
+      onSave={async next => {
+        const result = await onSave(next, { notify: true })
+        if (result?.error) return
+        const gone = [...new Set(pendingPhotoDeletes.current)].filter(path => path !== next.photo)
+        pendingPhotoDeletes.current = []
+        if (gone.length) Promise.resolve(result?.synced ?? true).then(synced => { if (synced) gone.forEach(path => deleteConcertPhoto(path).catch(() => { /* orphaned file */ })) })
+        setEditing(false); setEditStep(0)
+      }} />
   }
 
   if (!editing) {
@@ -2161,7 +2171,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
             <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{formatDate(concert.date)}{concert.endDate && concert.endDate !== concert.date ? ` – ${formatDate(concert.endDate)}` : ''} · {online ? formatOnlineLocation(concert) : concert.city}</div>
           </div>
           <button onClick={() => { if (!concert.wishlist && past) setShareMenu(true); else openReceipt(); }} style={{ background: "none", border: "1px solid #1f1f35", color: 'var(--text-muted)', borderRadius: 8, padding: "6px 10px", fontSize: 12, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Share</button>
-          <button onClick={detailTab === 'timetable' ? editTimetable : () => { setForm(normalizeConcertForm(concert)); if (detailTab === 'general') setEditorTab('show'); setEditing(true); }} style={{ background: "#1a1a30", border: "1px solid #2e2e50", color: "#a78bfa", borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Edit</button>
+          <button onClick={detailTab === 'timetable' ? editTimetable : () => { setForm(normalizeConcertForm(concert)); setEditStep(detailTab === 'memories' ? 2 : detailTab === 'financial' ? 5 : detailTab === 'tickets' ? 2 : 0); setEditorTab(detailTab === 'setlist' ? 'setlist' : 'show'); setEditing(true); }} style={{ background: "#1a1a30", border: "1px solid #2e2e50", color: "#a78bfa", borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Mono', monospace", flexShrink: 0 }}>Edit</button>
         </div>
 
         {/* Venue + tour hero */}
@@ -2296,8 +2306,8 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
           {detailTab === 'financial' && (
             <div>
               <CostsTab key={concert.id} concert={concert} tickets={ticketTotal(concert)} onSave={next => onSave(next, {notify:true})}
-                onEditTickets={() => { setForm(normalizeConcertForm(concert)); setEditorTab(past ? 'costs' : 'tickets'); setEditing(true) }}
-                onEditCosts={() => { setForm(normalizeConcertForm(concert)); setEditorTab('costs'); setEditing(true) }} />
+                onEditTickets={() => { setForm(normalizeConcertForm(concert)); setEditStep(5); setEditorTab(past ? 'show' : 'tickets'); setEditing(true) }}
+                onEditCosts={() => { setForm(normalizeConcertForm(concert)); setEditStep(5); setEditorTab(past ? 'show' : 'costs'); setEditing(true) }} />
               {totalCost > 0 && getSongList(concert.setlist).length > 0 && (
                 <div style={{ textAlign: "right", fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 1 }}>
                   €{(totalCost / getSongList(concert.setlist).length).toFixed(2)} / song ({getSongList(concert.setlist).length} songs)
@@ -7711,7 +7721,7 @@ function AddChips({ options, isOn, onToggle, children }) {
 
 function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts, errors, allArtists, friendChoices, setPendingTag,
   onSave, onClose, onChangeType, onArtist, onVenue, venueNames, cityBook, countryList, onCity, future,
-  setlist, photo, support, mode, existing, search, ticketFiles, addons, editShow = false, onDelete = null }) {
+  setlist, photo, support, mode, existing, search, ticketFiles, addons, editShow = false, onDelete = null, onFestival = null, onRemovePhoto = null }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [opened, setOpened] = useState(null)
   const [friend, setFriend] = useState('')
@@ -7869,10 +7879,21 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         </AddChips>
         {favesFull && <p className="st-add__hint">All-time faves are full (5/5). Remove one first.</p>}
       </div>
+      {tags.includes('Cried') && getSongList(form.setlist).length > 0 && <div className="st-add__card">
+        <label htmlFor="add-cried">💧 Which song made you cry?</label>
+        <select id="add-cried" value={form.criedSong || ''} onChange={e => update('criedSong', e.target.value || null)}>
+          <option value="">Not sure / whole show</option>
+          {getSongList(form.setlist).map((song, i) => <option key={i} value={getSongName(song)}>{getSongName(song)}</option>)}
+        </select>
+      </div>}
       <div className="st-add__card"><h3>Notes</h3><textarea aria-label="Notes" rows={3} value={form.notes || ''} placeholder="Any notes..." onChange={e => update('notes', e.target.value)} /></div>
     </>,
     Photo: <>
       {form.photo && <div className="st-add__card"><PhotoAdjust path={form.photo} pos={form.photoPos} onChange={v => update('photoPos', v)} /></div>}
+      {editShow && form.photo && <button type="button" className="st-add__dash" onClick={() => {
+        if (!window.confirm('Remove this photo? The file is deleted when you save.')) return
+        onRemovePhoto?.(form.photo); setForm(f => ({ ...f, photo: null, photoPos: null, photoTags: [] }))
+      }}>✕ Remove photo</button>}
       {photo.enabled
         ? <label className={form.photo ? 'st-add__dash' : 'st-add__drop'}>{!form.photo && <span aria-hidden="true">🎫</span>}{photo.busy ? 'Uploading…' : form.photo ? 'Replace photo' : 'Upload photo'}
             <input type="file" accept="image/*" aria-label="Concert photo" disabled={photo.busy} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) photo.upload(file) }} />
@@ -7882,6 +7903,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
       {form.photo && friends.length > 0 && <div className="st-add__card"><h3>Who's in this photo?</h3><AddChips options={friends} isOn={n => (form.photoTags || []).includes(n)} onToggle={n => toggleIn('photoTags', form.photoTags || [], n)} /></div>}
     </>,
     Songs: <>
+      <label className="st-add__hint"><input type="checkbox" checked={!!form.djSet} onChange={e => update('djSet', e.target.checked)} /> DJ set, no setlist</label>
       <div className="st-add__card">
         <h3>From setlist.fm</h3>
         {!(form.setlist || []).length && <button type="button" className="st-add__dash" disabled={!form.artist || !form.date || setlist.status === 'loading'} onClick={setlist.auto}>✨ Find it automatically</button>}
@@ -7921,6 +7943,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         <AddChips options={withOwn(addonList(settings), form.ticketAddons)} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)}>
           <AddNewTagPill label="+ Add" onAdd={v => { if (!(form.ticketAddons || []).includes(v)) update('ticketAddons', [...(form.ticketAddons || []), v]); offerTag('ticketAddons', 'ticket add-ons', v) }} />
         </AddChips>
+        <label htmlFor="add-website">Ticket website</label><input id="add-website" type="url" value={form.ticketSaleLink || ''} placeholder="Optional" onChange={e => update('ticketSaleLink', e.target.value)} />
       </details>
       <div className="st-add__card"><CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} onAddons={v => update('ticketAddons', v)} /></div>
     </>,
@@ -7956,7 +7979,9 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         {missingFields.length > 0 && <p id="add-show-errors" role="alert" className="st-add__error">Please complete: {missingFields.join(', ')}.</p>}
         {known && <div className="st-add__card st-add__known"><div><h3>Already filled in</h3><b>{[form.artist, form.tour].filter(Boolean).join(' · ')}</b><small>{known}</small></div><button type="button" className="st-add__link" onClick={() => setStep(0)}>Edit</button></div>}
         {pages[names[step]]}
-        {editShow && step === names.length - 1 && <div className="st-add__card"><h3>Notes</h3><textarea aria-label="Notes" rows={3} value={form.notes || ''} placeholder="Any notes..." onChange={e => update('notes', e.target.value)} /></div>}
+        {editShow && mode !== 'log' && step === names.length - 1 && <div className="st-add__card"><h3>Notes</h3><textarea aria-label="Notes" rows={3} value={form.notes || ''} placeholder="Any notes..." onChange={e => update('notes', e.target.value)} /></div>}
+        {editShow && step === 0 && !wish && <button type="button" className="st-add__dash" onClick={() => update('wishlist', true)}>Move back to want to go</button>}
+        {editShow && step === 0 && onFestival && <button type="button" className="st-add__dash" onClick={onFestival}>Change to festival</button>}
         {editShow && step === 0 && onDelete && (confirmDelete
           ? <div className="st-add__card"><p className="st-add__error">Delete this concert? This can't be undone.</p><div className="st-add__row"><button type="button" className="st-add__ghost" onClick={() => setConfirmDelete(false)}>Cancel</button><button type="button" className="st-add__ghost" onClick={onDelete}>Yes, delete</button></div></div>
           : <button type="button" className="st-add__dash" onClick={() => setConfirmDelete(true)}>Delete concert</button>)}
@@ -7969,7 +7994,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
   )
 }
 
-function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null, friends = [], allArtists = [], recentFriends = [], initialType = 'concert', initialAttendanceMode = 'in_person', initialWishlist = false, editShow = false, startStep = 0, onDelete = null, initialStatus = 'past', initialDraft = null, concerts = [], photosEnabled = false , existing = null, ticketAccount = 'guest'}) {
+function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null, friends = [], allArtists = [], recentFriends = [], initialType = 'concert', initialAttendanceMode = 'in_person', initialWishlist = false, editShow = false, startStep = 0, onDelete = null, onFestival = null, onRemovePhoto = null, initialStatus = 'past', initialDraft = null, concerts = [], photosEnabled = false , existing = null, ticketAccount = 'guest'}) {
   const [editorTab, setEditorTab] = useState('show');
   const [draftId] = useState(() => existing?.id || `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -8154,7 +8179,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
     const id = draftId
     const entry = { ...form, id }
     // * A show seen or logged here counts as logged, so it is not asked for again.
-    if (existing && initialStatus === 'past') entry.loggedAt = new Date().toISOString()
+    if (existing && !editShow && initialStatus === 'past') entry.loggedAt = new Date().toISOString()
     if (newTicketFiles.length) {
       try { await updateTicketFiles(ticketAccount, entry, current => [...current, ...newTicketFiles]) }
       catch { setTicketFileError('Could not store the ticket file on this device.'); return }
@@ -8179,7 +8204,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
 
   const uploadPhoto = async file => {
     setPhotoBusy(true); setPhotoError('');
-    try { const path = await uploadConcertPhoto(draftId, file); setForm(f => ({ ...f, photo: path, photoPos: null })); }
+    try { const path = await uploadConcertPhoto(draftId, file); if (editShow && form.photo) onRemovePhoto?.(form.photo); setForm(f => ({ ...f, photo: path, photoPos: null })); }
     catch (err) { setPhotoError(err.message || 'Photo upload failed. Please try again.'); }
     finally { setPhotoBusy(false); }
   }
@@ -8195,7 +8220,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
 
   // * Concerts are filled in step by step; festivals keep the tabs.
   if (!showChoices && form.type !== 'festival') return <>
-    <AddShowSteps mode={mode} existing={!!existing} editShow={editShow} onDelete={onDelete} ticketFiles={ticketFiles} addons={addonList(settings)}
+    <AddShowSteps mode={mode} existing={!!existing} editShow={editShow} onDelete={onDelete} onFestival={onFestival && (() => onFestival(form))} onRemovePhoto={onRemovePhoto} ticketFiles={ticketFiles} addons={addonList(settings)}
       search={!existing && mode !== 'past' && <ConcertSearch key={chosenStatus} mode="upcoming" initialCountry={settings.defaultCountry || ''} concerts={concerts} onChoose={c => setForm(f => ({
         ...f,
         ...Object.fromEntries(['artist','date','venue','city','country','tour','timeZone'].filter(key=>c[key]).map(key=>[key,c[key]])),

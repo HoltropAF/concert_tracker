@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.85 — 23 December 2026
+- Editing an upcoming or want-to-go show now uses the same steps as adding one: who, where, then tickets or ticket sale. Save from any step.
+
 ## 1.1.84 — 23 December 2026
 - A tag of your own called Barricade is now the standard Barricade: shows with that tag get the Barricade add-on, and you see it once.
 - The Moments filter on Shows has Barricade.

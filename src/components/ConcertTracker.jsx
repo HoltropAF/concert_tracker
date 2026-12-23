@@ -405,7 +405,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.84'
+const APP_VERSION = '1.1.85'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -1887,7 +1887,10 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
     pendingPhotoDeletes.current = [];
     setEditing(false);
   };
-  useBackButton(cancelEditing, editing);
+  // * Upcoming and want-to-go shows are edited in the same steps as they are added.
+  const [editStep, setEditStep] = useState(0);
+  const stepEdit = editing && editorTab === 'show' && form.type !== 'festival' && (!!concert.wishlist || (concert.endDate || concert.date) >= localDay());
+  useBackButton(cancelEditing, editing && !stepEdit);
   const [friendInput, setFriendInput] = useState('');
   const [supportInput, setSupportInput] = useState('');
   const [supportRole, setSupportRole] = useState('support');
@@ -2097,6 +2100,15 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
       onSave={async next => { const result = await onSave(next, { notify: true }); if (!result?.error) { close(); setDetailTab('general') } }} />
   }
 
+  if (stepEdit) {
+    return <AddConcertForm key="edit" editShow startStep={editStep} existing={concert} initialDraft={form} initialType="concert" initialStatus="upcoming"
+      settings={settings} onUpdateSetting={onUpdateSetting} friends={friends} concerts={concerts} allArtists={allArtists} photosEnabled={photosEnabled} ticketAccount={ticketAccount}
+      recentFriends={[...new Set([...concerts].sort((a, b) => (b.date || '').localeCompare(a.date || '')).flatMap(c => getFriends(c)))].slice(0, 5)}
+      onClose={() => { cancelEditing(); setEditStep(0) }}
+      onDelete={onDelete ? async () => { const result = await onDelete(concert.id); if (result?.error || !result?.undoOffered) onNotify(result?.error ? 'Could not delete show' : 'Show deleted', result?.error ? 'error' : 'success'); if (!result?.error) onClose(); } : null}
+      onSave={async next => { const result = await onSave(next, { notify: true }); if (!result?.error) { setEditing(false); setEditStep(0) } }} />
+  }
+
   if (!editing) {
     const artistPhotoKey = !concert.wishlist && !past && Object.keys(settings.artistPhotos || {}).find(name => name.toLowerCase() === (concert.artist || '').toLowerCase());
     const artistPhoto = settings.artistPhotos?.[artistPhotoKey];
@@ -2171,7 +2183,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
               </>
             )}
             </div>
-            {!concert.wishlist && !past && (companions.length > 0 || concert.solo) && <button type="button" className="st-going" aria-label={'Going with ' + (companions.join(', ') || 'nobody')} onClick={() => { setForm(normalizeConcertForm(concert)); setEditorTab('show'); setEditing(true); }}>
+            {!concert.wishlist && !past && (companions.length > 0 || concert.solo) && <button type="button" className="st-going" aria-label={'Going with ' + (companions.join(', ') || 'nobody')} onClick={() => { setForm(normalizeConcertForm(concert)); setEditStep(2); setEditorTab('show'); setEditing(true); }}>
               <span className="st-going__faces">{companions.length ? companions.slice(0, 4).map(name => <span key={name} title={name}><FriendAvatar name={name} size={30} /></span>) : <span className="st-going__solo"><small>just me</small><b aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg></b></span>}</span>
             </button>}
           </div>
@@ -7694,7 +7706,8 @@ function AddChips({ options, isOn, onToggle, children }) {
 
 function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts, errors, allArtists, friendChoices, setPendingTag,
   onSave, onClose, onChangeType, onArtist, onVenue, venueNames, cityBook, countryList, onCity, future,
-  setlist, photo, support, mode, existing, search, ticketFiles, addons }) {
+  setlist, photo, support, mode, existing, search, ticketFiles, addons, editShow = false, onDelete = null }) {
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [opened, setOpened] = useState(null)
   const [friend, setFriend] = useState('')
   const toggleIn = (key, list, value) => update(key, list.includes(value) ? list.filter(x => x !== value) : [...list, value])
@@ -7900,14 +7913,14 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
     </>,
   }
   const save = () => {
-    const missing = !form.artist.trim() || (!wish && !form.date) ? 0 : !wish && !online && (!form.venue.trim() || !form.city.trim() || !form.country.trim()) ? 1 : null
+    const missing = !form.artist.trim() || (!wish && !form.date) ? 0 : !wish && !editShow && !online && (!form.venue.trim() || !form.city.trim() || !form.country.trim()) ? 1 : null
     if (missing !== null) setStep(missing)
     onSave()
   }
   const last = step === names.length - 1
-  const title = { past: 'Add a show', wish: 'Want to go', tickets: existing ? 'I got tickets' : 'I have tickets', log: 'How was it?' }[mode]
-  const saveText = mode === 'tickets' ? 'Save ticket' : 'Save show'
-  const known = existing && step > 1 && [
+  const title = editShow ? 'Edit show' : { past: 'Add a show', wish: 'Want to go', tickets: existing ? 'I got tickets' : 'I have tickets', log: 'How was it?' }[mode]
+  const saveText = editShow ? 'Save changes' : mode === 'tickets' ? 'Save ticket' : 'Save show'
+  const known = !editShow && existing && step > 1 && [
     form.date && new Date(form.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
     form.venue,
     mode === 'log' && ticketTotal(form) > 0 && '€ ' + ticketTotal(form),
@@ -7920,7 +7933,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
     <div className="st-add" role="dialog" aria-label={title} data-no-swipe="">
       <header>
         <button type="button" className="st-add__back" aria-label="Close show editor" onClick={onClose}>←</button>
-        <div><b>{title}</b>{existing ? <small>{form.artist}</small> : <button type="button" aria-label="Change show selection" onClick={onChangeType}>{{ past: 'I went', wish: 'want to go', tickets: 'upcoming' }[mode]} · {online ? 'online' : 'concert'} · change</button>}</div>
+        <div><b>{title}</b>{existing ? <small>{[form.artist, editShow && form.tour].filter(Boolean).join(' · ')}</small> : <button type="button" aria-label="Change show selection" onClick={onChangeType}>{{ past: 'I went', wish: 'want to go', tickets: 'upcoming' }[mode]} · {online ? 'online' : 'concert'} · change</button>}</div>
         <button type="button" className="st-add__save" disabled={photo.busy} onClick={save}>Save</button>
       </header>
       <nav aria-label="Steps">
@@ -7930,6 +7943,10 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         {missingFields.length > 0 && <p id="add-show-errors" role="alert" className="st-add__error">Please complete: {missingFields.join(', ')}.</p>}
         {known && <div className="st-add__card st-add__known"><div><h3>Already filled in</h3><b>{[form.artist, form.tour].filter(Boolean).join(' · ')}</b><small>{known}</small></div><button type="button" className="st-add__link" onClick={() => setStep(0)}>Edit</button></div>}
         {pages[names[step]]}
+        {editShow && step === names.length - 1 && <div className="st-add__card"><h3>Notes</h3><textarea aria-label="Notes" rows={3} value={form.notes || ''} placeholder="Any notes..." onChange={e => update('notes', e.target.value)} /></div>}
+        {editShow && step === 0 && onDelete && (confirmDelete
+          ? <div className="st-add__card"><p className="st-add__error">Delete this concert? This can't be undone.</p><div className="st-add__row"><button type="button" className="st-add__ghost" onClick={() => setConfirmDelete(false)}>Cancel</button><button type="button" className="st-add__ghost" onClick={onDelete}>Yes, delete</button></div></div>
+          : <button type="button" className="st-add__dash" onClick={() => setConfirmDelete(true)}>Delete concert</button>)}
       </div>
       <footer>
         {step > 0 && <button type="button" onClick={() => setStep(step - 1)}>Back</button>}
@@ -7939,14 +7956,14 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
   )
 }
 
-function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null, friends = [], allArtists = [], recentFriends = [], initialType = 'concert', initialAttendanceMode = 'in_person', initialWishlist = false, initialStatus = 'past', initialDraft = null, concerts = [], photosEnabled = false , existing = null, ticketAccount = 'guest'}) {
+function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null, friends = [], allArtists = [], recentFriends = [], initialType = 'concert', initialAttendanceMode = 'in_person', initialWishlist = false, editShow = false, startStep = 0, onDelete = null, initialStatus = 'past', initialDraft = null, concerts = [], photosEnabled = false , existing = null, ticketAccount = 'guest'}) {
   const [editorTab, setEditorTab] = useState('show');
   const [draftId] = useState(() => existing?.id || `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const [showChoices, setShowChoices] = useState(false);
   const [chosenStatus, setChosenStatus] = useState(initialStatus);
-  const [step, setStep] = useState(() => !existing ? 0 : !initialDraft.date ? 0 : initialDraft.attendanceMode !== 'online' && !(initialDraft.venue && initialDraft.city) ? 1 : 2);
+  const [step, setStep] = useState(() => editShow ? startStep : !existing ? 0 : !initialDraft.date ? 0 : initialDraft.attendanceMode !== 'online' && !(initialDraft.venue && initialDraft.city) ? 1 : 2);
   const [newTicketFiles, setNewTicketFiles] = useState([])
   const [ticketFileError, setTicketFileError] = useState('')
   useBackButton(() => showChoices ? setShowChoices(false) : step > 0 ? setStep(step - 1) : onClose());
@@ -8110,9 +8127,10 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
     const e = {}
     if (!form.artist.trim()) e.artist = true
     if (!form.wishlist && !form.date) e.date = true
-    if (!form.wishlist && form.attendanceMode !== 'online' && !form.venue.trim()) e.venue = true
-    if (!form.wishlist && form.attendanceMode !== 'online' && !form.city.trim()) e.city = true
-    if (!form.wishlist && form.attendanceMode !== 'online' && !form.country.trim()) e.country = true
+    // * An older show may miss its place; that must not block changing something else.
+    if (!editShow && !form.wishlist && form.attendanceMode !== 'online' && !form.venue.trim()) e.venue = true
+    if (!editShow && !form.wishlist && form.attendanceMode !== 'online' && !form.city.trim()) e.city = true
+    if (!editShow && !form.wishlist && form.attendanceMode !== 'online' && !form.country.trim()) e.country = true
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -8164,7 +8182,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
 
   // * Concerts are filled in step by step; festivals keep the tabs.
   if (!showChoices && form.type !== 'festival') return <>
-    <AddShowSteps mode={mode} existing={!!existing} ticketFiles={ticketFiles} addons={addonList(settings)}
+    <AddShowSteps mode={mode} existing={!!existing} editShow={editShow} onDelete={onDelete} ticketFiles={ticketFiles} addons={addonList(settings)}
       search={!existing && mode !== 'past' && <ConcertSearch key={chosenStatus} mode="upcoming" initialCountry={settings.defaultCountry || ''} concerts={concerts} onChoose={c => setForm(f => ({
         ...f,
         ...Object.fromEntries(['artist','date','venue','city','country','tour','timeZone'].filter(key=>c[key]).map(key=>[key,c[key]])),

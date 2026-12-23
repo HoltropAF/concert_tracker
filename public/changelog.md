@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.84 — 23 December 2026
+- A tag of your own called Barricade is now the standard Barricade: shows with that tag get the Barricade add-on, and you see it once.
+- The Moments filter on Shows has Barricade.
+
 ## 1.1.83 — 23 December 2026
 - Barricade is a standard choice: pick it for the Shows page without first ticking the add-on (picking it ticks it), and it is always in your add-on list.
 - The heart fence can be chosen as the icon for your own tags.

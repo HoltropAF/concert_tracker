@@ -9,6 +9,7 @@ import ShowIcon from './ShowIcon'
 import CardIconPicker from './CardIconPicker'
 import TagIconSettings from './TagIconSettings'
 import { addonList, showIcons } from '../lib/showIcons'
+import { isBarricade } from '../lib/barricade'
 import { attendedShows } from '../lib/milestones'
 import {canLogPostShow, recentShowsToLog} from '../lib/postShowLog'
 import HomeBoard from './HomeBoard'
@@ -404,7 +405,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.83'
+const APP_VERSION = '1.1.84'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -11268,7 +11269,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     if (filterRating !== 0 && (c.rating || 0) < filterRating) return false
     if (filterSolo && !(getFriends(c).length === 0 || c.solo)) return false
     if (filterFavorite && !c.favorite) return false
-    if (filterTags.length > 0 && !filterTags.every(t => (c.tags || []).includes(t))) return false
+    if (filterTags.length > 0 && !filterTags.every(t => isBarricade(t) ? (c.ticketAddons || []).some(isBarricade) : (c.tags || []).includes(t))) return false
     if (filterGenre !== 'all' && !getGenres(c).includes(filterGenre)) return false
     if (filterHasPhoto && !c.photo) return false
     if (filterSubgenre !== 'all' && c.subgenre !== filterSubgenre) return false
@@ -11707,7 +11708,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                 {toggle('Favourites only',filterFavorite,setFilterFavorite)}
                 {toggle('Solo only',filterSolo,setFilterSolo)}
                 {toggle('Only with photos',filterHasPhoto,setFilterHasPhoto)}
-                {(settings.showTags||['Cried']).map(t=>toggle(t,filterTags.includes(t),v=>setFilterTags(old=>v?[...new Set([...old,t])]:old.filter(x=>x!==t))))}
+                {['Barricade',...(settings.showTags||['Cried']).filter(t=>!isBarricade(t))].map(t=>toggle(t,filterTags.includes(t),v=>setFilterTags(old=>v?[...new Set([...old,t])]:old.filter(x=>x!==t))))}
               </>;
             })()}
           </ShowControlSheet>

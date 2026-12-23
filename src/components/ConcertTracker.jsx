@@ -393,7 +393,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.79'
+const APP_VERSION = '1.1.80'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -3588,7 +3588,7 @@ function StatsView({ concerts, settings = {}, onNavigate = () => {}, onUpdateSet
       {!selectedSong && !selectedVenue && <>
       {/* ── SUMMARY ── */}
       {statsTab === "summary" && (
-        <div style={{ padding: "16px 16px 0", display: "flex", flexDirection: "column", flex: fillHeight ? 1 : undefined, overflowY: fillHeight ? "auto" : undefined, minHeight: 0 }}>
+        <div style={{ padding: "4px 16px 0", display: "flex", flexDirection: "column", flex: fillHeight ? 1 : undefined, overflowY: fillHeight ? "auto" : undefined, minHeight: 0 }}>
 
           {/* Year scope toggle */}
           {(() => {
@@ -11256,7 +11256,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
 
       {/* Header */}
       {!(view === 'photos' || (view === 'venues' && venueDetailOpen) || (view === 'artists' && artistDetailOpen) || (view === 'songs' && songDetailOpen)) && (
-      <div className={isSummaryHeader ? 'st-stage' : undefined} style={{ flexShrink: 0, padding: isSummaryHeader ? '58px 16px 10px' : inStatsHub || inLibrary ? 0 : '36px 16px 0', marginBottom: inLibrary ? 14 : 0 }}>
+      <div className={isSummaryHeader ? 'st-stage' : undefined} style={{ flexShrink: 0, padding: isSummaryHeader ? '58px 16px 2px' : inStatsHub || inLibrary ? 0 : '36px 16px 0', marginBottom: inLibrary ? 14 : 0 }}>
         {inStatsHub && !(badgesFull && statsTab === 'badges') && <TopBanner label="Stats" value={statsTab} items={[{ id: 'review', label: 'Year' }, { id: 'badges', label: 'Badges' }]} onChange={id => { setSlide(''); setStatsTab(id) }} />}
         {inLibrary && <TopBanner label="Library" value={libraryNow} items={[{ id: 'artists', label: 'Artists' }, { id: 'songs', label: 'Songs' }, { id: 'venues', label: 'Venues' }, { id: 'friends', label: 'Friends' }]} onChange={id => { setSlide(''); goLibrary(id) }} />}
         {isSummaryHeader && <StageLights />}
@@ -11398,7 +11398,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                       <div className="st-pop" tabIndex={-1} data-initial-focus>
                         <div className="st-pop__head"><h2>{title}</h2><button type="button" aria-label="Close" onClick={() => setPeek(null)}>×</button></div>
                         {peek === 'want' && <WishlistCheckAll concerts={concerts} />}
-                        {items.map(c => <ConcertCard key={c.id} concert={c} fallback={artistPicture(c.artist)} compact showPhoto={settings.showListPhotos !== false} showVenue={settings.showVenueOnCards !== false}
+                        {items.map(c => <ConcertCard key={c.id} concert={c} fallback={artistPicture(c.artist)} compact showVenue={settings.showVenueOnCards !== false}
                           onOpen={concert => { setPeek(null); handleOpenConcert(concert) }} onDelete={peek === 'want' ? (concert => { setPeek(null); deleteWithUndo(concert.id) }) : null} />)}
                         {items.length === 0 && <p>Nothing here any more.</p>}
                       </div>
@@ -11426,7 +11426,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                       </div>
                       <span style={{ fontSize: 11, color: '#818cf8', transform: showUpcoming ? 'rotate(180deg)' : 'none', display: 'inline-block', transition: 'transform 0.2s' }}>▾</span>
                     </button>
-                    {showUpcoming && renderConcertList(upcoming, settings.showListPhotos !== false)}
+                    {showUpcoming && renderConcertList(upcoming, true)}
                   </div>
                 )}
                 {(filterStatus.length === 0 || filterStatus.includes('past')) && past.length > 0 && (bandsView
@@ -11434,7 +11434,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                       renderPhoto={c => c.photo ? <PhotoImg eager path={c.photo} pos={c.photoPos} variant="list" style={{ position: 'absolute', inset: 0 }} /> : null}
                       renderPath={path => <PhotoImg eager path={path} style={{ position: 'absolute', inset: 0 }} />}
                       uploadDayPhoto={(id, day, file) => uploadConcertPhoto(`${id}-day${day}`, file)} />
-                  : <div className="stagger-list">{renderConcertList(past, settings.showListPhotos !== false, false, true)}</div>
+                  : <div className="stagger-list">{renderConcertList(past, true, false, true)}</div>
                 )}
               </div>
             )}

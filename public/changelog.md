@@ -1,14 +1,19 @@
 # Changelog
 
+## 1.1.80 â€” 23 December 2026
+- Pictures on the Shows tab are back on for everyone. A setting saved long ago could switch them off with no way to turn them on again.
+- All-time faves have a new list: a gold, silver and bronze number on a line, the show's photo, the artist, the tour name and the year.
+- Home sits a little higher with a slightly taller plot, and the All plot uses lighter colours than a single year. The buttons underneath stay where they were.
+
 ## 1.1.79  21 December 2026
-- Your all-time favourites are a ranking now: number 1 on top, in gold. Tap the pen on Home ’ ATF and move each show up or down with the arrows. A new favourite starts at the bottom.
+- Your all-time favourites are a ranking now: number 1 on top, in gold. Tap the pen on Home ï¿½ ATF and move each show up or down with the arrows. A new favourite starts at the bottom.
 
 ## 1.1.78  21 December 2026
-- On Stats ’ Year a genre or venue size keeps the same colour in every year: your four biggest of all time get their own colour, the rest is grey Others, and the legend is the same under every year. Mono uses shades of grey.
+- On Stats ï¿½ Year a genre or venue size keeps the same colour in every year: your four biggest of all time get their own colour, the rest is grey Others, and the legend is the same under every year. Mono uses shades of grey.
 - Swiping between years and sections is more sensitive: a shorter, quicker flick is enough.
 
 ## 1.1.77  21 December 2026
-- Switching years on Stats ’ Year is smoother: the circles stay in place and glide to their new size, and the ticket numbers count from the old number to the new one. Reduce Motion makes it instant.
+- Switching years on Stats ï¿½ Year is smoother: the circles stay in place and glide to their new size, and the ticket numbers count from the old number to the new one. Reduce Motion makes it instant.
 
 ## 1.1.76 â€” 20 December 2026
 - On the Stats Year page the numbers and lines are tappable. Shows, festivals, cities and countries open a list (a city or country shows its shows); priciest and best night open that show; most seen, home venue and most with open the artist, venue and friend.

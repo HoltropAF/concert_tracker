@@ -15,7 +15,11 @@ const ICONS = {
 
 // * One column per month or year. The columns stay in place between views, so the bars
 // * grow, shrink and slide to their new values.
-function Plot({ columns, title }) {
+// * The All page uses a slightly lighter tint of the three colours, so it reads apart from a single year.
+const TINTS = { year: ['#38bdf8', '#a78bfa', '#f472b6'], all: ['#7dd3fc', '#c4b5fd', '#f9a8d4'] }
+
+function Plot({ columns, title, all }) {
+  const [cShows, cSpent, cFest] = all ? TINTS.all : TINTS.year
   const n = columns.length || 1
   const slots = Math.max(12, columns.length)
   const maxCount = Math.max(1, ...columns.map(c => c.count))
@@ -25,26 +29,26 @@ function Plot({ columns, title }) {
     <div role="img" aria-label={`${title}. ${summary || 'No shows.'}`}>
       <div className="st-plot__head" aria-hidden="true">
         <b>{title}</b>
-        <span><i style={{ background: '#38bdf8' }} />shows</span>
-        <span><i style={{ background: '#a78bfa' }} />spent</span>
-        <span><i style={{ background: '#f472b6' }} />festivals</span>
+        <span><i style={{ background: cShows }} />shows</span>
+        <span><i style={{ background: cSpent }} />spent</span>
+        <span><i style={{ background: cFest }} />festivals</span>
       </div>
       <div className="st-plot" aria-hidden="true">
         {Array.from({ length: slots }, (_, i) => {
           const on = i < columns.length
           const c = on ? columns[i] : { label: '', count: 0, spent: 0, festivals: 0 }
-          const up = (c.count / maxCount) * 62
-          const down = (c.spent / maxMoney) * 66
-          const fest = (c.festivals / maxMoney) * 66
+          const up = (c.count / maxCount) * 70
+          const down = (c.spent / maxMoney) * 74
+          const fest = (c.festivals / maxMoney) * 74
           const money = c.spent + c.festivals
           return (
             <div key={i} className="st-plot__col" style={{ left: `${((Math.min(i, n - 1) + 0.5) / n) * 100}%`, width: `min(22px, ${100 / n}% - 2px)`, opacity: on ? (c.upcoming ? 0.45 : 1) : 0 }}>
-              <em style={{ top: 75 - up - 14 }}>{c.count || ''}</em>
-              <i style={{ top: 75 - up, height: up, background: '#38bdf8' }} />
+              <em style={{ top: 83 - up - 14 }}>{c.count || ''}</em>
+              <i style={{ top: 83 - up, height: up, background: cShows }} />
               <span style={{ color: c.count ? '#e2e0ff' : '#6b6894' }}>{c.label}</span>
-              <i style={{ top: 92, height: down, background: '#a78bfa' }} />
-              <i style={{ top: 92 + down, height: fest, background: '#f472b6' }} />
-              <em style={{ top: 94 + down + fest }}>{money ? euro(money) : ''}</em>
+              <i style={{ top: 100, height: down, background: cSpent }} />
+              <i style={{ top: 100 + down, height: fest, background: cFest }} />
+              <em style={{ top: 102 + down + fest }}>{money ? euro(money) : ''}</em>
             </div>
           )
         })}
@@ -68,9 +72,10 @@ function Faves({ faves, shows, onToggle, onMove, onOpen, Photo }) {
           {faves.map((c, i) => (
             <li key={c.id}>
               <button type="button" onClick={() => onOpen(c)}>
-                <em className="st-faves__n" data-first={i === 0 || undefined}>{i + 1}</em>
-                {c.photo && <i><Photo path={c.photo} pos={c.photoPos} variant="memories" style={{ width: '100%', height: '100%' }} /></i>}
-                <span><b>{c.artist}</b><small>{shortDate(c.date)}</small></span>
+                <em className="st-faves__n" data-keep-colour="" data-medal={i < 3 ? i + 1 : undefined}>{i + 1}</em>
+                <i>{c.photo ? <Photo path={c.photo} pos={c.photoPos} variant="memories" style={{ width: '100%', height: '100%' }} /> : (c.artist || '?').slice(0, 1).toUpperCase()}</i>
+                <span><b>{c.artist}</b>{c.tour && <u>{c.tour}</u>}</span>
+                <small>{(c.date || '').slice(0, 4)}</small>
               </button>
             </li>
           ))}
@@ -84,8 +89,8 @@ function Faves({ faves, shows, onToggle, onMove, onOpen, Photo }) {
               <div className="st-rank" role="group" aria-label="Rank your faves">
                 {faves.map((c, i) => (
                   <div key={c.id}>
-                    <em className="st-faves__n" data-first={i === 0 || undefined}>{i + 1}</em>
-                    <span><b>{c.artist}</b><small>{shortDate(c.date)}</small></span>
+                    <em className="st-faves__n" data-keep-colour="" data-medal={i < 3 ? i + 1 : undefined}>{i + 1}</em>
+                    <span><b>{c.artist}</b><small>{c.tour ? <u>{c.tour}</u> : <em>{shortDate(c.date)}</em>}</small></span>
                     <button type="button" aria-label={`Move ${c.artist} up`} disabled={i === 0} onClick={() => onMove(c, -1)}>▲</button>
                     <button type="button" aria-label={`Move ${c.artist} down`} disabled={i === faves.length - 1} onClick={() => onMove(c, 1)}>▼</button>
                   </div>
@@ -136,7 +141,7 @@ export default function HomeBoard({ page, pages, onPage, columns, title, faves, 
         {/* The same hand-drawn line as under the title, drawn round the plot. */}
         <svg className="st-board__edge" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M5 1.6Q30 .5 52 1.4T95 1.2Q99 1.6 98.8 6T99.2 50 98.6 94Q98 98.6 93 98.4T50 99 7 98.4Q1.8 98 1.2 93T.8 50 1.2 7Q1.2 2 5 1.6Z" /></svg>
         <div key={page === 'atf' ? 'atf' : 'plot'} className="tab-fade-in">
-          {page === 'atf' ? <Faves faves={faves} shows={pickable} onToggle={onToggleFave} onMove={onMoveFave} onOpen={onOpen} Photo={Photo} /> : <Plot columns={columns} title={title} />}
+          {page === 'atf' ? <Faves faves={faves} shows={pickable} onToggle={onToggleFave} onMove={onMoveFave} onOpen={onOpen} Photo={Photo} /> : <Plot columns={columns} title={title} all={page === 'all'} />}
         </div>
       </div>
       <div className="st-board__dots" aria-hidden="true">{pages.map(p => <i key={p} className={p === page ? 'on' : undefined} />)}</div>

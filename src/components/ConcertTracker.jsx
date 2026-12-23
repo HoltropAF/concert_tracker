@@ -17,7 +17,7 @@ import {timetableRows,visibleShowTimeFields} from '../lib/showTimes'
 import {cachedSchedule,checkShowSchedule,hasScheduleSuggestions,scheduleRequest,scheduleUpdatedEvent,showsDueForSchedule} from '../lib/showScheduleLookup'
 import {showsToday, anniversaryShows, birthdaysToday, showCountdown, localDay, preparationItems, eveningPlanRows, eveningStops} from '../lib/showDay'
 import TicketFiles, { OfflineTicketLibrary, TicketFileSheet } from './TicketFiles'
-import {clearOfflineTickets, listTicketFiles, pruneExpiredTickets} from '../lib/ticketFiles'
+import {clearOfflineTickets, listTicketFiles, pruneExpiredTickets, updateTicketFiles, validateTicketFile} from '../lib/ticketFiles'
 import ShowControlSheet from './ShowControlSheet'
 import ArtistPhotoSearch from './ArtistPhotoSearch'
 import {createBackStack} from '../lib/backStack'
@@ -90,6 +90,7 @@ import { BottomBar, YouTabs, StageLights, StageLine, TopBanner } from './AppNav'
 import Mascot from './Mascot'
 import { swipeBlocked, swipeDirection, stepIn } from '../lib/swipe'
 import { rankFaves, moveFave } from '../lib/faveRank'
+import { SHAPES, setShape, frameRect } from '../lib/cropFrame'
 import { pickPastShow } from '../lib/surprise'
 import { barPalette, lookTheme, THEME_DEG } from '../lib/barPalette'
 import { useSeasonal } from '../hooks/useSeasonal'
@@ -231,15 +232,10 @@ function CountUp({ value, duration = 900, id }) {
 // * <img src> directly — it has to be exchanged for a signed URL first (getPhotoUrl
 // * caches those). Renders a skeleton until the URL arrives.
 // * `pos` holds an independent crop — { x, y, zoom } — per place the photo is framed
-// * differently: 'detail' (16:9 show page), 'list' (5:2 shows-list card) and
+// * differently: 'detail' (16:9 show page), 'list' (square shows-list card) and
 // * 'memories' (1:1 grids). Older data only has a flat { x, y } from before crops
-// * were split apart; CROP_VARIANTS.resolve treats that as a shared starting point
+// * were split apart; resolveCropPos treats that as a shared starting point
 // * for whichever variant hasn't been individually adjusted yet.
-const CROP_VARIANTS = [
-  { key: 'detail', label: 'Detail view', ratio: '16 / 9' },
-  { key: 'list', label: 'Shows list', ratio: '5 / 2' },
-  { key: 'memories', label: 'Memories', ratio: '1' },
-]
 function resolveCropPos(pos, variant) {
   if (!pos) return { x: 50, y: 50, zoom: 1 }
   const v = pos[variant]
@@ -289,58 +285,69 @@ function PhotoImg({ path, style, pos, variant = 'list', eager = false }) {
   )
 }
 
-// Drag-to-reframe + zoom control for a concert photo. Nothing is re-encoded — this
-// only writes a per-variant { x, y, zoom } into `photoPos`, applied everywhere via
-// CSS object-position/transform. One tab is open at a time, and each of the three
-// crops (detail/list/memories) is adjusted independently — reframing the square
-// Memories crop doesn't touch the 16:9 detail crop or vice versa.
+// The whole photo once, with a frame on it for what is kept, and a box per shape (square and wide).
+// Nothing is re-encoded: this only writes { x, y, zoom } per place into `photoPos`, applied
+// everywhere through CSS object-position/transform. Drag moves the frame, the slider or a pinch zooms.
 function PhotoAdjust({ path, pos, onChange }) {
   const [url, setUrl] = useState(null)
-  const [activeTab, setActiveTab] = useState('detail')
-  const boxRef = useRef(null)
-  const drag = useRef(null)
-  useEffect(() => { let on = true; getPhotoUrl(path).then(u => { if (on) setUrl(u) }); return () => { on = false } }, [path])
-  const crop = resolveCropPos(pos, activeTab)
-  const setCrop = next => {
-    if (pos && typeof pos.x === 'number') {
-      const { x, y, zoom, ...rest } = pos
-      onChange({ ...rest, _legacy: { x, y: y ?? 50, zoom: zoom ?? 1 }, [activeTab]: next })
-    } else {
-      onChange({ ...(pos || {}), [activeTab]: next })
+  const [shape, setShapeKey] = useState('square')
+  const [aspect, setAspect] = useState(null)
+  const stage = useRef(null)
+  const pointers = useRef(new Map())
+  const pinch = useRef(0)
+  useEffect(() => {
+    let on = true, local
+    getPhotoUrl(path).then(async u => {
+      const saved = u ? null : await readOfflinePhoto(path)
+      if (saved) local = URL.createObjectURL(saved)
+      if (on) setUrl(u || local || null)
+    })
+    return () => { on = false; if (local) URL.revokeObjectURL(local) }
+  }, [path])
+  const active = SHAPES.find(x => x.key === shape)
+  const crop = resolveCropPos(pos, active.variants[0])
+  const rect = aspect ? frameRect(crop, aspect, active.ratio) : null
+  const move = next => onChange(setShape(pos, shape, next))
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+  const down = e => { e.currentTarget.setPointerCapture?.(e.pointerId); pointers.current.set(e.pointerId, [e.clientX, e.clientY]); pinch.current = 0 }
+  const up = e => { pointers.current.delete(e.pointerId); pinch.current = 0 }
+  const drag = e => {
+    const last = pointers.current.get(e.pointerId)
+    if (!last || !rect) return
+    pointers.current.set(e.pointerId, [e.clientX, e.clientY])
+    if (pointers.current.size === 2) {
+      const [p, q] = [...pointers.current.values()]
+      const gap = Math.hypot(p[0] - q[0], p[1] - q[1])
+      if (pinch.current) move({ ...crop, zoom: clamp(crop.zoom * pinch.current / gap, 1, 2.5) })
+      pinch.current = gap
+      return
     }
+    const box = stage.current.getBoundingClientRect()
+    const roomX = box.width * (1 - rect.width / 100), roomY = box.height * (1 - rect.height / 100)
+    move({ ...crop,
+      x: roomX > 1 ? clamp(Math.round((crop.x + (e.clientX - last[0]) / roomX * 100) * 10) / 10, 0, 100) : crop.x,
+      y: roomY > 1 ? clamp(Math.round((crop.y + (e.clientY - last[1]) / roomY * 100) * 10) / 10, 0, 100) : crop.y })
   }
-  const start = (cx, cy) => { drag.current = { x: cx, y: cy, px: crop.x, py: crop.y } }
-  const move = (cx, cy) => {
-    if (!drag.current || !boxRef.current) return
-    const rect = boxRef.current.getBoundingClientRect()
-    const nx = Math.max(0, Math.min(100, drag.current.px - ((cx - drag.current.x) / rect.width) * 100))
-    const ny = Math.max(0, Math.min(100, drag.current.py - ((cy - drag.current.y) / rect.height) * 100))
-    setCrop({ ...crop, x: Math.round(nx), y: Math.round(ny) })
-  }
-  const tab = CROP_VARIANTS.find(t => t.key === activeTab)
   return (
-    <div>
-      <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
-        {CROP_VARIANTS.map(t => (
-          <button key={t.key} onClick={() => setActiveTab(t.key)} style={{ flex: 1, background: t.key === activeTab ? '#a78bfa' : 'none', border: '1px solid #2e2e50', borderRadius: 8, color: t.key === activeTab ? '#0c0c14' : '#6b6a8f', fontSize: 11, fontWeight: t.key === activeTab ? 700 : 400, padding: '6px 4px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>{t.label}</button>
-        ))}
+    <div data-no-swipe="">
+      <div ref={stage} className="st-crop__stage" onPointerDown={down} onPointerMove={drag} onPointerUp={up} onPointerCancel={up}>
+        {url && <img src={url} alt="The whole photo" draggable={false} onLoad={e => setAspect(e.target.naturalWidth / e.target.naturalHeight)} />}
+        {rect && <div className="st-crop__frame" data-keep-colour="" style={{ left: `${rect.left}%`, top: `${rect.top}%`, width: `${rect.width}%`, height: `${rect.height}%` }} />}
       </div>
-      <div ref={boxRef}
-        onTouchStart={e => { const t2 = e.touches[0]; start(t2.clientX, t2.clientY) }}
-        onTouchMove={e => { const t2 = e.touches[0]; move(t2.clientX, t2.clientY) }}
-        onTouchEnd={() => { drag.current = null }}
-        onMouseDown={e => start(e.clientX, e.clientY)}
-        onMouseMove={e => { if (e.buttons === 1) move(e.clientX, e.clientY) }}
-        onMouseUp={() => { drag.current = null }}
-        onMouseLeave={() => { drag.current = null }}
-        style={{ width: '100%', aspectRatio: tab.ratio, borderRadius: 12, overflow: 'hidden', touchAction: 'none', cursor: 'grab', background: '#13131f', position: 'relative', border: '1px solid #2e2e50' }}>
-        {url && <img src={url} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${crop.x}% ${crop.y}%`, transform: crop.zoom !== 1 ? `scale(${crop.zoom})` : undefined, transformOrigin: `${crop.x}% ${crop.y}%`, display: 'block', pointerEvents: 'none' }} />}
-        <div style={{ position: 'absolute', top: 8, left: 8, fontSize: 9, color: '#e2e0ff', background: '#0c0c14aa', padding: '3px 8px', borderRadius: 99, fontFamily: "'DM Mono', monospace", pointerEvents: 'none' }}>↕↔ drag to reframe</div>
+      <div className="st-crop__zoom">
+        <label>zoom<input type="range" min="1" max="2.5" step="0.05" value={crop.zoom} onChange={e => move({ ...crop, zoom: parseFloat(e.target.value) })} /></label>
+        <button type="button" onClick={() => move({ x: 50, y: 50, zoom: 1 })}>reset</button>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-        <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.06em' }}>zoom</span>
-        <input type="range" min="1" max="2.5" step="0.05" value={crop.zoom} onChange={e => setCrop({ ...crop, zoom: parseFloat(e.target.value) })} style={{ flex: 1 }} />
-        <button onClick={() => setCrop({ x: 50, y: 50, zoom: 1 })} style={{ background: 'none', border: '1px solid #2e2e50', borderRadius: 8, color: 'var(--text-muted)', fontSize: 11, padding: '4px 12px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>reset</button>
+      <div className="st-crop__boxes">
+        {SHAPES.map(x => {
+          const c = resolveCropPos(pos, x.variants[0])
+          return (
+            <button key={x.key} type="button" aria-pressed={x.key === shape} onClick={() => setShapeKey(x.key)}>
+              <span><i style={{ aspectRatio: x.ratio }}>{url && <img src={url} alt="" draggable={false} style={{ objectPosition: `${c.x}% ${c.y}%`, transform: `scale(${c.zoom})`, transformOrigin: `${c.x}% ${c.y}%` }} />}</i></span>
+              {x.label}
+            </button>
+          )
+        })}
       </div>
     </div>
   )
@@ -393,7 +400,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.80'
+const APP_VERSION = '1.1.81'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -906,7 +913,7 @@ function SaveTagPrompt({ value, label, onConfirm, onDismiss }) {
 // language/venue-size pill rows so a brand-new option can be typed directly on a show, instead
 // of only being addable from Settings. On confirm, calls onAdd(value) which the caller is
 // expected to use to both apply the value to the current show AND offer SaveTagPrompt.
-function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
+function AddNewTagPill({ onAdd, accentColor = '#a78bfa', label = '+ Add new' }) {
   const [adding, setAdding] = useState(false);
   const [value, setValue] = useState('');
   const triggerRef = useRef(null);
@@ -923,7 +930,7 @@ function AddNewTagPill({ onAdd, accentColor = '#a78bfa' }) {
       <button ref={triggerRef} onClick={() => setAdding(true)} style={{
         padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer',
         background: 'none', color: accentColor, border: `1px dashed ${accentColor}66`, fontWeight: 600
-      }}>+ Add new</button>
+      }}>{label}</button>
     );
   }
 
@@ -1840,6 +1847,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
   const [detailTab, setDetailTab] = useState(startTab);
   const [ticketView, setTicketView] = useState(null);
   const [postShowOpen,setPostShowOpen] = useState(startLog);
+  const [flow, setFlow] = useState(null);
   useBackButton(() => setPostShowOpen(false),postShowOpen);
   useEffect(() => { setDetailTab(startTab); setTicketView(null); }, [concert.id, startTab]);
   const goBackFromDetail = () => detailTab === 'general' ? onClose() : setDetailTab('general');
@@ -2077,6 +2085,18 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
   const editTimetable = () => { setForm(normalizeConcertForm(concert)); setEditorTab('timetable'); setEditing(true); };
   const editTickets = () => { setForm(normalizeConcertForm(concert)); setEditorTab('tickets'); setEditing(true); };
 
+  // * "I got tickets" and logging a concert use the same steps as adding one.
+  const logging = postShowOpen && concert.type !== 'festival' && (canLogPostShow(concert) || (iWentNow && canLogPostShow(concert, '9999-12-31')))
+  if (!editing && (flow || logging)) {
+    const close = () => { setFlow(null); setPostShowOpen(false) }
+    const draft = flow || normalizeConcertForm(concert)
+    return <AddConcertForm key={flow ? 'tickets' : 'log'} existing={concert} initialDraft={draft} initialType={concert.type || 'concert'} initialStatus={flow ? 'upcoming' : 'past'}
+      settings={settings} onUpdateSetting={onUpdateSetting} friends={friends} concerts={concerts} allArtists={allArtists} photosEnabled={photosEnabled} ticketAccount={ticketAccount}
+      recentFriends={[...new Set([...concerts].sort((a, b) => (b.date || '').localeCompare(a.date || '')).flatMap(c => getFriends(c)))].slice(0, 5)}
+      onClose={close}
+      onSave={async next => { const result = await onSave(next, { notify: true }); if (!result?.error) { close(); setDetailTab('general') } }} />
+  }
+
   if (!editing) {
     const artistPhotoKey = !concert.wishlist && !past && Object.keys(settings.artistPhotos || {}).find(name => name.toLowerCase() === (concert.artist || '').toLowerCase());
     const artistPhoto = settings.artistPhotos?.[artistPhotoKey];
@@ -2166,7 +2186,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
 
           {concert.wishlist && <>
             {detailTab === 'general' && concert.photo && <PhotoImg path={concert.photo} pos={concert.photoPos} variant="detail" style={{ width: '100%', aspectRatio: '16 / 9', borderRadius: 12, marginBottom: 12 }} />}
-            <WishlistUpdateDetails key={concert.id} concert={concert} onNotGoing={onDelete ? () => setNotGoing(true) : null} onSave={async (...args) => { const result = await onSave(...args); if (!result?.error && !args[0].wishlist) setDetailTab('general'); return result }} onGotTickets={option => { setForm(normalizeConcertForm({...concert,wishlist:false,bookedAt:concert.bookedAt||new Date().toISOString(),...(option?{ticketType:option.label,selectedTicketOption:option}: {})})); setEditorTab('show'); setEditing(true); }} />
+            <WishlistUpdateDetails key={concert.id} concert={concert} onNotGoing={onDelete ? () => setNotGoing(true) : null} onSave={async (...args) => { const result = await onSave(...args); if (!result?.error && !args[0].wishlist) setDetailTab('general'); return result }} onGotTickets={option => { const next = {...concert,date:concert.date==='9999-12-31'?'':concert.date,wishlist:false,bookedAt:concert.bookedAt||new Date().toISOString(),...(option?{ticketType:option.label,selectedTicketOption:option}: {})}; if (concert.type !== 'festival') { setFlow(normalizeConcertForm(next)); return } setForm(normalizeConcertForm(next)); setEditorTab('show'); setEditing(true); }} />
           </>}
           {!concert.wishlist && past && detailTab === 'general' && (
           <>
@@ -2505,7 +2525,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
 
         </div>
 
-        {postShowOpen && (canLogPostShow(concert) || (iWentNow && canLogPostShow(concert, '9999-12-31'))) && <PostShowLog concert={concert} concerts={concerts} ratingMax={settings.ratingSystem||5} onSave={onSave} onClose={() => setPostShowOpen(false)} />}
+        {postShowOpen && concert.type === 'festival' && (canLogPostShow(concert) || (iWentNow && canLogPostShow(concert, '9999-12-31'))) && <PostShowLog concert={concert} concerts={concerts} ratingMax={settings.ratingSystem||5} onSave={onSave} onClose={() => setPostShowOpen(false)} />}
 
         {/* Share / Receipt */}
           {shareMenu && <ShareMenu options={SHARE_OPTIONS.filter(o => o.id !== 'sheet' || hasSheet)} onClose={() => setShareMenu(false)} onPick={id => { setShareMenu(false); if (id === 'collage') setCollageOpen(true); else if (id === 'sheet') setSheetOpen(true); else openReceipt(); }} />}
@@ -2724,7 +2744,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
           ...(photosEnabled ? [{ title: 'Photo', content: <>
             {form.photo ? <>
               <PhotoAdjust path={form.photo} pos={form.photoPos} onChange={v => update('photoPos', v)} />
-              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 6 }}>Drag the image to choose which part shows in the rectangle. Applies to the show page and list banner.</div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 6 }}>Tap Square or Wide, then drag the frame on the photo. Square is used in lists, ATF and Memories; Wide on the show page.</div>
               <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                 <button onClick={() => photoInputRef.current?.click()} disabled={photoBusy} style={{ flex: 1, background: 'none', border: '1px solid #2e2e50', borderRadius: 8, color: '#a78bfa', fontSize: 12, padding: '8px', cursor: 'pointer', fontFamily: "'DM Mono', monospace" }}>{photoBusy ? 'Uploading…' : '📷 Replace photo'}</button>
                 <button onClick={() => {
@@ -7653,14 +7673,279 @@ function QuickShowChoices({ initialType = 'concert', initialAttendanceMode = 'in
 // * `onUpdateSetting` is threaded down so a brand-new tag typed here can be promoted
 // * to a permanent option via SaveTagPrompt without leaving the form.
 // * Builds the concert object and hands it to `onSave`; it never writes directly.
-function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null, friends = [], allArtists = [], recentFriends = [], initialType = 'concert', initialAttendanceMode = 'in_person', initialWishlist = false, initialStatus = 'past', initialDraft = null, concerts = [], photosEnabled = false }) {
+// Adding a concert in short steps: want to go, tickets, and the night itself. Only the layout lives here: the form,
+// its checks and saving stay in AddConcertForm, so both layouts store exactly the same thing.
+const ADD_STEPS = {
+  past: ['Who', 'Where', 'Night', 'Photo', 'Songs', 'Costs'],
+  log: ['Who', 'Where', 'Night', 'Photo', 'Songs', 'Costs'],
+  wish: ['Who', 'Where', 'Sale'],
+  tickets: ['Who', 'Where', 'Tickets'],
+}
+
+function AddChips({ options, isOn, onToggle, children }) {
+  return <div className="st-add__chips">
+    {options.map(option => <button type="button" key={option} aria-pressed={isOn(option)} onClick={() => onToggle(option)}>{option}</button>)}
+    {children}
+  </div>
+}
+
+function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts, errors, allArtists, friendChoices, setPendingTag,
+  onSave, onClose, onChangeType, onArtist, onVenue, venueNames, cityBook, countryList, onCity, future,
+  setlist, photo, support, mode, existing, search, ticketFiles, addons }) {
+  const [opened, setOpened] = useState(null)
+  const [friend, setFriend] = useState('')
+  const toggleIn = (key, list, value) => update(key, list.includes(value) ? list.filter(x => x !== value) : [...list, value])
+  const offerTag = (settingsKey, label, value) => setPendingTag({ value, settingsKey, label })
+  const genres = getGenres(form)
+  const setGenres = next => update('genre', next.length === 0 ? null : next.length === 1 ? next[0] : next)
+  const languages = Array.isArray(form.language) ? form.language : form.language ? [form.language] : []
+  const tags = form.tags || []
+  const friends = form.friends || []
+  const venues = (settings.savedVenues || []).length ? settings.savedVenues.map(v => v.name || v) : frequentVenues(concerts)
+  const favesFull = concerts.filter(c => c.favorite).length >= 5 && !form.favorite
+  const online = form.attendanceMode === 'online'
+  const names = ADD_STEPS[mode]
+  const wish = mode === 'wish'
+  const needed = text => wish ? text : text + ' *'
+  const setPrice = price => update('tickets', (form.tickets || []).length ? form.tickets.map((t, i) => i ? t : { ...t, price }) : [{ name: 'Ticket', price }])
+  const filled = name => name === 'Who' ? !!(form.artist && form.date) : name === 'Where' ? !!(online || (form.venue && form.city)) : false
+  const friendChips = <>
+    <div className="st-add__chips">
+      <button type="button" aria-pressed={!!form.solo} onClick={() => setForm(f => ({ ...f, solo: !f.solo, friends: [] }))}>solo</button>
+      {(settings.friendGroups || []).map(g => <button type="button" key={g.label} aria-pressed={g.friends.every(n => (form.friends || []).includes(n))} onClick={() => setForm(f => ({ ...f, friends: [...new Set([...(f.friends || []), ...g.friends])], solo: false }))}>{g.label}</button>)}
+      {friendChoices.map(name => <button type="button" key={name} aria-pressed={(form.friends || []).includes(name)} onClick={() => setForm(f => ({ ...f, friends: (f.friends || []).includes(name) ? f.friends.filter(x => x !== name) : [...(f.friends || []), name], solo: false }))}>{name}</button>)}
+    </div>
+  </>
+  // Only what is still empty counts as missing, so a filled field stops being marked at once.
+  const missingFields = Object.keys(errors).filter(key => !String(form[key] || '').trim())
+  const label = (key, text) => <label htmlFor={`add-show-${key}`}>{text}</label>
+  const field = (key, text, props) => <>
+    {label(key, text)}
+    <input id={`add-show-${key}`} aria-invalid={missingFields.includes(key)} value={form[key] || ''} onChange={e => update(key, e.target.value)} {...props} />
+  </>
+  const addFriend = () => {
+    const name = friend.trim()
+    if (name && !friends.includes(name)) setForm(f => ({ ...f, friends: [...(f.friends || []), name], solo: false }))
+    setFriend('')
+  }
+  const merchNames = settings.merchCategories || ['T-shirt', 'Hoodie', 'Crewneck', 'Tote bag', 'Poster', 'Hat / Cap', 'Other']
+  const merch = form.merch || []
+  const pages = {
+    Who: <>
+      {search}
+      <div className="st-add__card">
+        <h3>Show</h3>
+        {field('artist', 'Artist *', { list: 'add-artists', placeholder: 'Artist name', autoComplete: 'off', onChange: e => onArtist(e.target.value) })}
+        <datalist id="add-artists">{allArtists.map(a => <option key={a} value={a} />)}</datalist>
+        {field('date', wish ? 'Date (if known)' : 'Date *', { type: 'date', value: form.date === '9999-12-31' ? '' : form.date || '' })}
+        {future && <p className="st-add__hint">This date is still to come, so it is saved as upcoming.</p>}
+        {field('tour', 'Tour', { placeholder: 'Tour name (optional)' })}
+        {(mode === 'past' || mode === 'log') && <>
+          <button type="button" className="st-add__dash" disabled={!form.artist || !form.date || setlist.status === 'loading'} onClick={setlist.auto}>{setlist.status === 'loading' ? 'Searching setlist.fm…' : '✨ Auto-fill from setlist.fm'}</button>
+          {setlist.message && <p className="st-add__hint" role="status">{setlist.message}</p>}
+        </>}
+      </div>
+      <details className="st-add__card">
+        <summary>Lineup & genre</summary>
+        <label>Seen as</label>
+        <AddChips options={['Headliner', 'Support', 'Guest']} isOn={o => form.seenAs === o} onToggle={o => update('seenAs', form.seenAs === o ? null : o)} />
+        <label>Support acts</label>
+        {form.support.length > 0 && <div className="st-add__chips">{form.support.map(s => { const name = getSupportName(s); return <button type="button" key={name} aria-pressed="true" aria-label={`Remove ${name}`} onClick={() => setForm(f => ({ ...f, support: f.support.filter(x => getSupportName(x) !== name) }))}>{name}{getSupportRole(s) === 'guest' ? ' · guest' : ''} ×</button> })}</div>}
+        <AddChips options={['support', 'guest']} isOn={o => support.role === o} onToggle={support.setRole} />
+        <div className="st-add__row"><input aria-label="Add a support act" value={support.input} placeholder="Add an act…" onChange={e => support.setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && support.add()} /><button type="button" className="st-add__ghost" onClick={support.add}>Add</button></div>
+        <label>Genre</label>
+        <AddChips options={settings.genres || []} isOn={o => genres.includes(o)} onToggle={o => setGenres(genres.includes(o) ? genres.filter(x => x !== o) : [...genres, o])}>
+          <AddNewTagPill label="+ new" onAdd={v => { setGenres([...genres, v]); offerTag('genres', 'genres', v) }} />
+        </AddChips>
+        <label>Subgenre</label>
+        <AddChips options={settings.subgenres || []} isOn={o => form.subgenre === o} onToggle={o => update('subgenre', form.subgenre === o ? null : o)}>
+          <AddNewTagPill label="+ new" onAdd={v => { update('subgenre', v); offerTag('subgenres', 'subgenres', v) }} />
+        </AddChips>
+        <label>Language</label>
+        <AddChips options={settings.languages || []} isOn={o => languages.includes(o)} onToggle={o => toggleIn('language', languages, o)}>
+          <AddNewTagPill label="+ new" onAdd={v => { update('language', [...languages, v]); offerTag('languages', 'languages', v) }} />
+        </AddChips>
+        <ShowMemberLineups concert={form} settings={settings} editing onChange={lineups => update('memberLineups', lineups)} />
+      </details>
+    </>,
+    Where: <>
+      <div className="st-add__card">
+        <h3>Way of attending</h3>
+        <div className="st-add__toggle">
+          {[['in_person', '📍 In person'], ['online', '💻 Online']].map(([value, text]) => <button type="button" key={value} aria-pressed={online === (value === 'online')} onClick={() => update('attendanceMode', value)}>{text}</button>)}
+        </div>
+      </div>
+      {online ? <div className="st-add__card">
+        <h3>Online</h3>
+        <AddChips options={['Concert', 'Fanmeeting']} isOn={o => (form.onlineType || 'concert') === o.toLowerCase()} onToggle={o => update('onlineType', o.toLowerCase())} />
+        {field('platform', 'Platform', { placeholder: 'e.g. Beyond Live, Weverse (optional)' })}
+      </div> : <div className="st-add__card">
+        <h3>Venue</h3>
+        <AddChips options={venues} isOn={o => form.venue === o} onToggle={o => onVenue(form.venue === o ? '' : o)} />
+        {field('venue', needed('Venue name'), { list: 'add-venues', placeholder: 'Venue name', autoComplete: 'off', onChange: e => onVenue(e.target.value) })}
+        <datalist id="add-venues">{venueNames.map(v => <option key={v} value={v} />)}</datalist>
+        {field('room', 'Room / stage', { placeholder: 'Optional' })}
+        <div className="st-add__row">
+          <div>{field('city', needed('City'), { list: 'add-cities', placeholder: 'City', onChange: e => onCity(e.target.value) })}</div>
+          <div>{field('country', needed('Country'), { list: 'add-countries', placeholder: 'Country' })}</div>
+        </div>
+        <datalist id="add-cities">{Object.keys(cityBook).map(v => <option key={v} value={v} />)}</datalist>
+        <datalist id="add-countries">{countryList.map(v => <option key={v} value={v} />)}</datalist>
+        <label>Venue size</label>
+        <AddChips options={settings.venueSizes || []} isOn={o => form.venueSize === o} onToggle={o => update('venueSize', form.venueSize === o ? null : o)}>
+          <AddNewTagPill label="+ new" onAdd={v => { update('venueSize', v); offerTag('venueSizes', 'venue sizes', v) }} />
+        </AddChips>
+      </div>}
+    </>,
+    Sale: <div className="st-add__card">
+      <h3>Ticket sale</h3>
+      <div className="st-add__row">
+        <div><label htmlFor="add-sale-date">Date</label><input id="add-sale-date" type="date" value={(form.ticketSaleAt || '').slice(0, 10)} onChange={e => update('ticketSaleAt', e.target.value ? e.target.value + 'T' + ((form.ticketSaleAt || '').slice(11, 16) || '10:00') : null)} /></div>
+        <div><label htmlFor="add-sale-time">Time</label><input id="add-sale-time" type="time" value={(form.ticketSaleAt || '').slice(11, 16) || '10:00'} disabled={!form.ticketSaleAt} onChange={e => update('ticketSaleAt', (form.ticketSaleAt || '').slice(0, 10) + 'T' + e.target.value)} /></div>
+      </div>
+      <label htmlFor="add-sale-link">Ticket link</label><input id="add-sale-link" value={form.ticketSaleLink || ''} placeholder="Optional" onChange={e => update('ticketSaleLink', e.target.value)} />
+      <label htmlFor="add-sale-note">Note</label><input id="add-sale-note" value={form.ticketSaleNote || ''} placeholder="e.g. presale code (optional)" onChange={e => update('ticketSaleNote', e.target.value)} />
+    </div>,
+    Tickets: <>
+      <div className="st-add__card">
+        <h3>Your ticket</h3>
+        {(form.tickets || []).length > 1
+          ? <TicketsFields value={form.tickets} onChange={v => update('tickets', v)} labelStyle={{}} inputStyle={{}} />
+          : <><label htmlFor="add-price">Price</label><input id="add-price" type="number" inputMode="decimal" placeholder="€" value={form.tickets?.[0]?.price || ''} onChange={e => setPrice(e.target.value)} /></>}
+        <label>Type</label>
+        <AddChips options={settings.ticketTypes || ['GA', 'GC', 'Seated']} isOn={o => form.ticketType === o} onToggle={o => update('ticketType', form.ticketType === o ? null : o)} />
+        <label>Add-ons</label>
+        <AddChips options={addons} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)} />
+        <label htmlFor="add-seat">Seat / section</label><input id="add-seat" value={form.ticketBlock || ''} placeholder="Optional" onChange={e => update('ticketBlock', e.target.value)} />
+        <label className="st-add__dash">＋ Add ticket PDF or photo
+          <input type="file" aria-label="Ticket PDF or photo" multiple accept="application/pdf,.pdf,image/*,.svg" onChange={e => { const files = [...e.target.files]; e.target.value = ''; ticketFiles.add(files) }} />
+        </label>
+        {ticketFiles.list.map(item => <p className="st-add__hint" key={item.id}>{item.name} <button type="button" className="st-add__link" aria-label={`Remove ${item.name}`} onClick={() => ticketFiles.remove(item.id)}>remove</button></p>)}
+        {ticketFiles.error && <p role="alert" className="st-add__error">{ticketFiles.error}</p>}
+      </div>
+      <div className="st-add__card">
+        <h3>Going with</h3>
+        {friendChips}
+        <div className="st-add__row"><input aria-label="Add a new friend" value={friend} placeholder="Add new friend…" onChange={e => setFriend(e.target.value)} onKeyDown={e => e.key === 'Enter' && addFriend()} /><button type="button" className="st-add__ghost" onClick={addFriend}>Add</button></div>
+      </div>
+    </>,
+    Night: <>
+      <div className="st-add__card"><h3>Rating</h3><StarRating value={form.rating} onChange={v => update('rating', v)} max={settings.ratingSystem || 5} /></div>
+      <div className="st-add__card">
+        <h3>Went with</h3>
+        {friendChips}
+        <div className="st-add__row"><input aria-label="Add a new friend" value={friend} placeholder="Add new friend…" onChange={e => setFriend(e.target.value)} onKeyDown={e => e.key === 'Enter' && addFriend()} /><button type="button" className="st-add__ghost" onClick={addFriend}>Add</button></div>
+      </div>
+      <div className="st-add__card">
+        <h3>Tags</h3>
+        <AddChips options={settings.showTags || ['Cried']} isOn={o => tags.includes(o)} onToggle={o => toggleIn('tags', tags, o)}>
+          <AddNewTagPill label="+ new" onAdd={v => { update('tags', [...tags, v]); offerTag('showTags', 'tags', v) }} />
+          <button type="button" aria-pressed={!!form.favorite} disabled={favesFull} onClick={() => update('favorite', !form.favorite)}>★ All-time favorite</button>
+        </AddChips>
+        {favesFull && <p className="st-add__hint">All-time faves are full (5/5). Remove one first.</p>}
+      </div>
+      <div className="st-add__card"><h3>Notes</h3><textarea aria-label="Notes" rows={3} value={form.notes || ''} placeholder="Any notes..." onChange={e => update('notes', e.target.value)} /></div>
+    </>,
+    Photo: <>
+      {form.photo && <div className="st-add__card"><PhotoAdjust path={form.photo} pos={form.photoPos} onChange={v => update('photoPos', v)} /></div>}
+      {photo.enabled
+        ? <label className={form.photo ? 'st-add__dash' : 'st-add__drop'}>{!form.photo && <span aria-hidden="true">🎫</span>}{photo.busy ? 'Uploading…' : form.photo ? 'Replace photo' : 'Upload photo'}
+            <input type="file" accept="image/*" aria-label="Concert photo" disabled={photo.busy} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) photo.upload(file) }} />
+          </label>
+        : <p className="st-add__drop">Sign in to upload a photo.</p>}
+      {photo.error && <p role="alert" className="st-add__error">{photo.error}</p>}
+      {form.photo && friends.length > 0 && <div className="st-add__card"><h3>Who's in this photo?</h3><AddChips options={friends} isOn={n => (form.photoTags || []).includes(n)} onToggle={n => toggleIn('photoTags', form.photoTags || [], n)} /></div>}
+    </>,
+    Songs: <>
+      <div className="st-add__card">
+        <h3>From setlist.fm</h3>
+        {!(form.setlist || []).length && <button type="button" className="st-add__dash" disabled={!form.artist || !form.date || setlist.status === 'loading'} onClick={setlist.auto}>✨ Find it automatically</button>}
+        <div className="st-add__how"><b>1</b><div>Find your show
+          <a className="st-add__dash" href={`https://www.setlist.fm/search?query=${encodeURIComponent([form.artist, (form.date || '').slice(0, 4)].filter(Boolean).join(' '))}`} target="_blank" rel="noopener noreferrer">🔍 Search on setlist.fm ↗</a></div></div>
+        <div className="st-add__how"><b>2</b><div>Found the right one? <strong>Copy the link</strong> from the address bar.</div></div>
+        <div className="st-add__how"><b>3</b><div>Come back and paste it here
+          <div className="st-add__row"><input aria-label="setlist.fm link" value={setlist.url} placeholder="✨ Paste setlist.fm link" onChange={e => setlist.setUrl(e.target.value)} onKeyDown={e => e.key === 'Enter' && setlist.fromUrl()} /><button type="button" className="st-add__ghost" disabled={!setlist.url.trim() || setlist.status === 'loading'} onClick={setlist.fromUrl}>Import</button></div></div></div>
+        {setlist.message && <p className="st-add__hint" role="status">{setlist.message}</p>}
+      </div>
+      <details className="st-add__card" open={(form.setlist || []).length > 0 || undefined}>
+        <summary>{(form.setlist || []).length ? 'Your songs' : 'Or add songs yourself'}</summary>
+        {setlist.editor}
+      </details>
+    </>,
+    Costs: <>
+      <CostsTab concert={form} tickets={ticketTotal(form)} onSave={next => setForm(next)} onEditTickets={() => { if (!(form.tickets || []).length) update('tickets', [{ name: 'Ticket', price: '' }]); setOpened('tickets') }} onEditCosts={() => setOpened('merch')} />
+      {opened === 'tickets' && <div className="st-add__card"><TicketsFields value={form.tickets} onChange={v => update('tickets', v)} labelStyle={{}} inputStyle={{}} /></div>}
+      {opened === 'merch' && <div className="st-add__card">
+        <h3>Merch</h3>
+        {merch.map((m, i) => <div className="st-add__row" key={i}>
+          <input aria-label="Merch item" list="add-merch" value={m.item} onChange={e => update('merch', merch.map((x, j) => j === i ? { ...x, item: e.target.value } : x))}
+            onBlur={e => { const v = e.target.value.trim(); if (v && !merchNames.some(c => c.toLowerCase() === v.toLowerCase())) offerTag('merchCategories', 'merch tags', v) }} />
+          <input aria-label="Price in euro" className="st-add__price" type="number" inputMode="decimal" placeholder="€" value={m.price} onChange={e => update('merch', merch.map((x, j) => j === i ? { ...x, price: e.target.value } : x))} />
+          <button type="button" className="st-add__ghost" aria-label={`Remove ${m.item}`} onClick={() => update('merch', merch.filter((_, j) => j !== i))}>×</button>
+        </div>)}
+        <datalist id="add-merch">{merchNames.map(v => <option key={v} value={v} />)}</datalist>
+        <AddChips options={merchNames} isOn={() => false} onToggle={item => update('merch', [...merch, { item, price: '' }])} />
+      </div>}
+      <details className="st-add__card">
+        <summary>Ticket type & add-ons</summary>
+        <label>Ticket type</label>
+        <AddChips options={settings.ticketTypes || ['GA', 'GC', 'Seated']} isOn={o => form.ticketType === o} onToggle={o => update('ticketType', form.ticketType === o ? null : o)} />
+        <label>Add-ons</label>
+        <AddChips options={settings.ticketAddons || ['Barricade', 'VIP', 'Soundcheck', 'Hi-touch', 'Send-off', 'Early entry']} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)} />
+      </details>
+    </>,
+  }
+  const save = () => {
+    const missing = !form.artist.trim() || (!wish && !form.date) ? 0 : !wish && !online && (!form.venue.trim() || !form.city.trim() || !form.country.trim()) ? 1 : null
+    if (missing !== null) setStep(missing)
+    onSave()
+  }
+  const last = step === names.length - 1
+  const title = { past: 'Add a show', wish: 'Want to go', tickets: existing ? 'I got tickets' : 'I have tickets', log: 'How was it?' }[mode]
+  const saveText = mode === 'tickets' ? 'Save ticket' : 'Save show'
+  const known = existing && step > 1 && [
+    form.date && new Date(form.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    form.venue,
+    mode === 'log' && ticketTotal(form) > 0 && '€ ' + ticketTotal(form),
+    mode === 'log' && (form.friends || []).length > 0 && 'with ' + form.friends.join(', '),
+  ].filter(Boolean).join(' · ')
+  const body = useRef(null)
+  useEffect(() => { if (body.current) body.current.scrollTop = 0 }, [step])
+
+  return (
+    <div className="st-add" role="dialog" aria-label={title} data-no-swipe="">
+      <header>
+        <button type="button" className="st-add__back" aria-label="Close show editor" onClick={onClose}>←</button>
+        <div><b>{title}</b>{existing ? <small>{form.artist}</small> : <button type="button" aria-label="Change show selection" onClick={onChangeType}>{{ past: 'I went', wish: 'want to go', tickets: 'upcoming' }[mode]} · {online ? 'online' : 'concert'} · change</button>}</div>
+        <button type="button" className="st-add__save" disabled={photo.busy} onClick={save}>Save</button>
+      </header>
+      <nav aria-label="Steps">
+        {names.map((name, i) => { const done = i !== step && (existing && filled(name) ? true : i < step); return <button type="button" key={name} aria-current={i === step ? 'step' : undefined} data-done={done ? '' : undefined} onClick={() => setStep(i)}><span>{existing && done && filled(name) ? '✓' : i + 1}</span>{name}</button> })}
+      </nav>
+      <div className="st-add__body" ref={body}>
+        {missingFields.length > 0 && <p id="add-show-errors" role="alert" className="st-add__error">Please complete: {missingFields.join(', ')}.</p>}
+        {known && <div className="st-add__card st-add__known"><div><h3>Already filled in</h3><b>{[form.artist, form.tour].filter(Boolean).join(' · ')}</b><small>{known}</small></div><button type="button" className="st-add__link" onClick={() => setStep(0)}>Edit</button></div>}
+        {pages[names[step]]}
+      </div>
+      <footer>
+        {step > 0 && <button type="button" onClick={() => setStep(step - 1)}>Back</button>}
+        <button type="button" className="st-add__next" disabled={photo.busy} onClick={last ? save : () => setStep(step + 1)}>{last ? saveText : 'Next'}</button>
+      </footer>
+    </div>
+  )
+}
+
+function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null, friends = [], allArtists = [], recentFriends = [], initialType = 'concert', initialAttendanceMode = 'in_person', initialWishlist = false, initialStatus = 'past', initialDraft = null, concerts = [], photosEnabled = false , existing = null, ticketAccount = 'guest'}) {
   const [editorTab, setEditorTab] = useState('show');
-  const [draftId] = useState(() => `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+  const [draftId] = useState(() => existing?.id || `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState('');
   const [showChoices, setShowChoices] = useState(false);
   const [chosenStatus, setChosenStatus] = useState(initialStatus);
-  useBackButton(() => showChoices ? setShowChoices(false) : onClose());
+  const [step, setStep] = useState(() => !existing ? 0 : !initialDraft.date ? 0 : initialDraft.attendanceMode !== 'online' && !(initialDraft.venue && initialDraft.city) ? 1 : 2);
+  const [newTicketFiles, setNewTicketFiles] = useState([])
+  const [ticketFileError, setTicketFileError] = useState('')
+  useBackButton(() => showChoices ? setShowChoices(false) : step > 0 ? setStep(step - 1) : onClose());
   const [pendingTag, setPendingTag] = useState(null);
   const [form, setForm] = useState({
     artist: '', date: '', endDate: '', venue: '', room: '', city: '', country: settings.defaultCountry || [...concerts].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0]?.country || '',
@@ -7828,11 +8113,17 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
     return Object.keys(e).length === 0
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (photoBusy) return;
     if (!validate()) { setEditorTab('show'); return; }
     const id = draftId
     const entry = { ...form, id }
+    // * A show seen or logged here counts as logged, so it is not asked for again.
+    if (existing && initialStatus === 'past') entry.loggedAt = new Date().toISOString()
+    if (newTicketFiles.length) {
+      try { await updateTicketFiles(ticketAccount, entry, current => [...current, ...newTicketFiles]) }
+      catch { setTicketFileError('Could not store the ticket file on this device.'); return }
+    }
     if (form.wishlist && !form.date) entry.date = '9999-12-31' // far future so isPast never fires
     onSave(entry)
   }
@@ -7850,6 +8141,45 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
   }
 
   const allFriendChoices = [...new Set([...friends, ...form.friends])].sort()
+
+  const uploadPhoto = async file => {
+    setPhotoBusy(true); setPhotoError('');
+    try { const path = await uploadConcertPhoto(draftId, file); setForm(f => ({ ...f, photo: path, photoPos: null })); }
+    catch (err) { setPhotoError(err.message || 'Photo upload failed. Please try again.'); }
+    finally { setPhotoBusy(false); }
+  }
+
+  const mode = form.wishlist ? 'wish' : chosenStatus === 'past' ? (existing ? 'log' : 'past') : 'tickets'
+  const ticketFiles = { list: newTicketFiles, error: ticketFileError,
+    add: files => {
+      const invalid = files.map(validateTicketFile).find(Boolean)
+      setTicketFileError(invalid || '')
+      if (!invalid) setNewTicketFiles(list => [...list, ...files.map(file => ({ id: window.crypto.randomUUID(), name: file.name, file }))])
+    },
+    remove: id => setNewTicketFiles(list => list.filter(item => item.id !== id)) }
+
+  // * Concerts are filled in step by step; festivals keep the tabs.
+  if (!showChoices && form.type !== 'festival') return <>
+    <AddShowSteps mode={mode} existing={!!existing} ticketFiles={ticketFiles} addons={settings.ticketAddons || ['Barricade', 'VIP', 'Soundcheck', 'Hi-touch', 'Send-off', 'Early entry']}
+      search={!existing && mode !== 'past' && <ConcertSearch key={chosenStatus} mode="upcoming" initialCountry={settings.defaultCountry || ''} concerts={concerts} onChoose={c => setForm(f => ({
+        ...f,
+        ...Object.fromEntries(['artist','date','venue','city','country','tour','timeZone'].filter(key=>c[key]).map(key=>[key,c[key]])),
+        ...(c.discovery ? {discovery:c.discovery,ticketSaleAt:c.ticketSaleAt||f.ticketSaleAt,ticketSaleLink:c.ticketSaleLink||f.ticketSaleLink,ticketOptions:mergeTicketOptions(f.ticketOptions,c.ticketOptions)} : {}),
+        attendanceMode:'in_person',
+      }))} />}
+      step={step} setStep={setStep} form={form} setForm={setForm} update={update} settings={settings} concerts={concerts} errors={errors}
+      allArtists={allArtists} friendChoices={[...new Set([...recentFriends, ...allFriendChoices])]} setPendingTag={setPendingTag}
+      onSave={handleSave} onClose={onClose} onChangeType={() => { setStep(0); setShowChoices(true) }} future={mode === 'past' && quickUpcoming}
+      onArtist={name => allArtists.includes(name) ? selectArtist(name) : update('artist', name)}
+      onVenue={name => venueBook[name] ? selectVenue(name) : update('venue', name)} venueNames={Object.keys(venueBook)}
+      cityBook={cityBook} countryList={countryList} onCity={city => setForm(f => ({ ...f, city, country: f.country || cityBook[city] || '' }))}
+      setlist={{ status: sfStatus, message: sfMsg, auto: autoFillFromSearch, url: sfUrl, setUrl: setSfUrl, fromUrl: fillFromSetlistUrl,
+        editor: <SetlistSection concert={{ ...form, id: draftId }} settings={settings} onSaveSetlist={v => update('setlist', v)} allArtists={allArtists} /> }}
+      photo={{ enabled: photosEnabled, busy: photoBusy, error: photoError, upload: uploadPhoto }}
+      support={{ role: supportRole, setRole: setSupportRole, input: supportInput, setInput: setSupportInput, add: addSupport }} />
+    {pendingTag && <SaveTagPrompt value={pendingTag.value} label={pendingTag.label} onDismiss={() => setPendingTag(null)}
+      onConfirm={() => { if (onUpdateSetting) onUpdateSetting(pendingTag.settingsKey, [...(settings[pendingTag.settingsKey] || []), pendingTag.value.trim()]); setPendingTag(null) }} />}
+  </>
 
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 100, display: 'flex', alignItems: 'flex-end' }}>
@@ -11195,6 +11525,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
               setSpotifyPrompt(c);
             }
           }}
+          ticketAccount={ticketAccount}
           onClose={() => { setShowAdd(null); setDiscoveryDraft(null) }}
           initialDraft={discoveryDraft}
           initialType={showAdd}

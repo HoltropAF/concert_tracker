@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.81 — 23 December 2026
+- Adding a concert is now a few short steps instead of one long screen: Who, Where, Night, Photo, Songs and Costs.
+- Want to go and tickets have their own three steps, and "I got tickets" and "Log this show" keep what you already filled in.
+- The Songs step shows how to get a setlist: search on setlist.fm, copy the link, paste it.
+- Framing a photo: you see the whole picture once and drag a square and a wide frame on it.
+
 ## 1.1.80 — 23 December 2026
 - Pictures on the Shows tab are back on for everyone. A setting saved long ago could switch them off with no way to turn them on again.
 - All-time faves have a new list: a gold, silver and bronze number on a line, the show's photo, the artist, the tour name and the year.

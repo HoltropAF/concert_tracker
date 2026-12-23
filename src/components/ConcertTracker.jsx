@@ -8,7 +8,7 @@ import PostShowLog from './PostShowLog'
 import ShowIcon from './ShowIcon'
 import CardIconPicker from './CardIconPicker'
 import TagIconSettings from './TagIconSettings'
-import { showIcons } from '../lib/showIcons'
+import { addonList, showIcons } from '../lib/showIcons'
 import { attendedShows } from '../lib/milestones'
 import {canLogPostShow, recentShowsToLog} from '../lib/postShowLog'
 import HomeBoard from './HomeBoard'
@@ -404,7 +404,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.82'
+const APP_VERSION = '1.1.83'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -3016,7 +3016,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
             </div>}
             <div style={{ ...labelStyle, marginTop: 14 }}>Tags</div>
             <div className="st-cardicons"><div>{(settings.showTags || ['Cried']).map(t => <button type="button" key={t} aria-pressed={(form.tags || []).includes(t)} onClick={() => update('tags', (form.tags || []).includes(t) ? form.tags.filter(x => x !== t) : [...(form.tags || []), t])}>{t}</button>)}</div></div>
-            <CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} />
+            <CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} onAddons={v => update('ticketAddons', v)} />
           </> },
 
           /* ── FINANCIAL ── */
@@ -3029,7 +3029,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
                 </div>
                 <div style={labelStyle}>Add-ons</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
-                  {(settings.ticketAddons || ['Barricade','VIP','Soundcheck','Hi-touch','Send-off','Early entry']).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : 'var(--text-muted)', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
+                  {addonList(settings).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : 'var(--text-muted)', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
                 </div>
               </>
             )}
@@ -7893,9 +7893,9 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         <label>Ticket type</label>
         <AddChips options={settings.ticketTypes || ['GA', 'GC', 'Seated']} isOn={o => form.ticketType === o} onToggle={o => update('ticketType', form.ticketType === o ? null : o)} />
         <label>Add-ons</label>
-        <AddChips options={settings.ticketAddons || ['Barricade', 'VIP', 'Soundcheck', 'Hi-touch', 'Send-off', 'Early entry']} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)} />
+        <AddChips options={addonList(settings)} isOn={o => (form.ticketAddons || []).includes(o)} onToggle={o => toggleIn('ticketAddons', form.ticketAddons || [], o)} />
       </details>
-      <div className="st-add__card"><CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} /></div>
+      <div className="st-add__card"><CardIconPicker show={form} settings={settings} onChange={v => update('cardIcons', v)} onAddons={v => update('ticketAddons', v)} /></div>
     </>,
   }
   const save = () => {
@@ -8163,7 +8163,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
 
   // * Concerts are filled in step by step; festivals keep the tabs.
   if (!showChoices && form.type !== 'festival') return <>
-    <AddShowSteps mode={mode} existing={!!existing} ticketFiles={ticketFiles} addons={settings.ticketAddons || ['Barricade', 'VIP', 'Soundcheck', 'Hi-touch', 'Send-off', 'Early entry']}
+    <AddShowSteps mode={mode} existing={!!existing} ticketFiles={ticketFiles} addons={addonList(settings)}
       search={!existing && mode !== 'past' && <ConcertSearch key={chosenStatus} mode="upcoming" initialCountry={settings.defaultCountry || ''} concerts={concerts} onChoose={c => setForm(f => ({
         ...f,
         ...Object.fromEntries(['artist','date','venue','city','country','tour','timeZone'].filter(key=>c[key]).map(key=>[key,c[key]])),
@@ -8278,7 +8278,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
                   </div>
                   {fieldLabel('Add-ons')}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {(settings.ticketAddons || ['Barricade','VIP','Soundcheck','Hi-touch','Send-off','Early entry']).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
+                    {addonList(settings).map(a => { const on = (form.ticketAddons || []).includes(a); return <button key={a} onClick={() => update('ticketAddons', on ? (form.ticketAddons || []).filter(x => x !== a) : [...(form.ticketAddons || []), a])} style={{ padding: '4px 10px', borderRadius: 99, fontSize: 12, cursor: 'pointer', background: on ? '#f472b6' : '#0c0c14', color: on ? '#0c0c14' : '#6b6a8f', border: `1px solid ${on ? '#f472b6' : '#2e2e50'}`, fontWeight: on ? 700 : 400 }}>{a}</button>; })}
                   </div>
                 </div>
               )}
@@ -8774,7 +8774,7 @@ const TagManager = ({ items, onRemove, input, onInput, onAdd, placeholder }) => 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: items.length ? 10 : 0 }}>
         {items.map(item => (
           <div key={item} style={tagStyle}>{item}
-            <button onClick={() => onRemove(item)} style={{ background: "none", border: "none", color: 'var(--text-muted)', cursor: "pointer", fontSize: 13, padding: 0, lineHeight: 1, marginLeft: 2 }}>×</button>
+            {item !== 'Barricade' && <button onClick={() => onRemove(item)} style={{ background: "none", border: "none", color: 'var(--text-muted)', cursor: "pointer", fontSize: 13, padding: 0, lineHeight: 1, marginLeft: 2 }}>×</button>}
           </div>
         ))}
       </div>
@@ -9258,7 +9258,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
   };
   const removeVenueSize = (v) => lUpdate("venueSizes", venueSizes.filter(x => x !== v));
   const ticketTypes = local.ticketTypes || ['GA','GC','Seated'];
-  const ticketAddons = local.ticketAddons || ['Barricade','VIP','Soundcheck','Hi-touch','Send-off','Early entry'];
+  const ticketAddons = addonList(local);
   const addTicketType = () => { const t = newTicketType.trim(); if (!t || ticketTypes.includes(t)) return; lUpdate("ticketTypes", [...ticketTypes, t]); setNewTicketType(""); };
   const removeTicketType = (t) => lUpdate("ticketTypes", ticketTypes.filter(x => x !== t));
   const addTicketAddon = () => { const t = newTicketAddon.trim(); if (!t || ticketAddons.includes(t)) return; lUpdate("ticketAddons", [...ticketAddons, t]); setNewTicketAddon(""); };

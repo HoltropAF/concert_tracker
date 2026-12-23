@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.83 — 23 December 2026
+- Barricade is a standard choice: pick it for the Shows page without first ticking the add-on (picking it ticks it), and it is always in your add-on list.
+- The heart fence can be chosen as the icon for your own tags.
+
 ## 1.1.82 — 23 December 2026
 - Show cards have icons under the stars: your tags, ticket add-ons such as barricade or VIP, surprise songs, live debuts, online, abroad and festival.
 - You pick up to two per show when editing, adding or logging it.

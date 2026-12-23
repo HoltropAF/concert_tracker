@@ -7,7 +7,7 @@ export const DEFAULT_ICONS = {
   'addon:Barricade': 'FENCE', 'addon:VIP': '👑', 'addon:Soundcheck': '🔊', 'addon:Hi-touch': '✋', 'addon:Send-off': '👋', 'addon:Early entry': '🏃',
   surprise: '🎲', debut: '🆕', online: '📺', abroad: '✈️', festival: '🎪', saleSoon: '⏳', saleOpen: '🎫',
 }
-export const ICON_CHOICES = ['💧', '💜', '🔥', '🎂', '🤩', '✨', '🎲', '🆕', '👑', '🔊', '🙏', '👋', '🏃', '📺', '✈️', '🎪', '🏕️', '📸', '🎁', '🌧️', '🫶', '🔔', '🎫', '✋', '⏳']
+export const ICON_CHOICES = ['💧', 'FENCE', '💜', '🔥', '🎂', '🤩', '✨', '🎲', '🆕', '👑', '🔊', '🙏', '👋', '🏃', '📺', '✈️', '🎪', '🏕️', '📸', '🎁', '🌧️', '🫶', '🔔', '🎫', '✋', '⏳']
 export const AUTO_ICONS = [
   ['surprise', 'Surprise song', 'A song in the setlist is marked surprise'],
   ['debut', 'Live debut', 'A song note says debut'],
@@ -35,6 +35,12 @@ const isSurprise = row => !!row && typeof row !== 'string' && (row.sectionCatego
   || (!row.sectionCategory && /\b(surprise|secret)\b/i.test((isSectionRow(row) ? row.label : row.sectionLabel) || '')))
 const plain = text => (text || '').trim().toLowerCase()
 
+// * Barricade is always a standard choice, also for an add-on list saved without it.
+export function addonList(settings = {}) {
+  const list = settings.ticketAddons || ['Barricade', 'VIP', 'Soundcheck', 'Hi-touch', 'Send-off', 'Early entry']
+  return list.some(addon => plain(addon) === 'barricade') ? list : ['Barricade', ...list]
+}
+
 export function allIcons(show, settings = {}, now = Date.now()) {
   const found = []
   const add = (key, label) => {
@@ -45,7 +51,7 @@ export function allIcons(show, settings = {}, now = Date.now()) {
   const sale = show.wishlist && show.ticketSaleAt ? new Date(show.ticketSaleAt).getTime() : NaN
   if (Number.isFinite(sale)) add(sale <= now ? 'saleOpen' : 'saleSoon', sale <= now ? 'Ticket sale started' : 'Ticket sale coming')
   for (const tag of show.tags || []) add('tag:' + tag, tag)
-  for (const addon of show.ticketAddons || []) add('addon:' + addon, addon)
+  for (const addon of show.ticketAddons || []) add('addon:' + (plain(addon) === 'barricade' ? 'Barricade' : addon), addon)
   const songs = setlistsOf(show).flatMap(list => performanceSongs(list))
   if (songs.some(song => song?.varies) || setlistsOf(show).some(list => list.some(isSurprise))) add('surprise', 'Surprise song')
   if (songs.some(song => /debut/i.test(song?.info || ''))) add('debut', 'Live debut')

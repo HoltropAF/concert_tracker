@@ -27,7 +27,7 @@ export default function TagIconSettings({ tags, addons, chosen = {}, iconStyle =
       </div>
       {tags.includes(open) && (
         <div className="st-icons__choices">
-          {ICON_CHOICES.map(choice => <button type="button" className="st-icons__pick" key={choice} aria-pressed={iconFor('tag:' + open, chosen) === choice} onClick={() => { onChosen({ ...chosen, ['tag:' + open]: choice }); setOpen('') }}>{picture('tag:' + open, choice, choice)}</button>)}
+          {ICON_CHOICES.map(choice => <button type="button" className="st-icons__pick" key={choice} aria-label={choice === 'FENCE' ? 'Heart fence' : choice} aria-pressed={iconFor('tag:' + open, chosen) === choice} onClick={() => { onChosen({ ...chosen, ['tag:' + open]: choice }); setOpen('') }}>{picture('tag:' + open, choice, choice === 'FENCE' ? 'Heart fence' : choice)}</button>)}
           <button type="button" className="st-icons__none" onClick={() => { onChosen({ ...chosen, ['tag:' + open]: '' }); setOpen('') }}>No icon</button>
           {open !== 'Cried' && <button type="button" className="st-icons__none" onClick={() => { onTags(tags.filter(x => x !== open)); setOpen('') }}>Remove tag</button>}
         </div>

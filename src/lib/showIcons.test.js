@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { showIcons } from './showIcons.js'
+import { addonList, showIcons } from './showIcons.js'
 
 const keys = (show, settings) => showIcons(show, settings).map(i => i.key)
 
@@ -28,4 +28,10 @@ test('a surprise section counts, and a sale shows only for want to go', () => {
   assert.deepEqual(keys({ setlist: [{ type: 'section', label: 'Surprise songs' }, { name: 'A' }] }), ['surprise'])
   assert.deepEqual(keys({ ticketSaleAt: '2000-01-01T10:00' }), [])
   assert.deepEqual(keys({ wishlist: true, ticketSaleAt: '2000-01-01T10:00' }), ['saleOpen'])
+})
+
+test('barricade is a standard add-on, whatever the saved list says', () => {
+  assert.deepEqual(addonList({ ticketAddons: ['VIP'] }), ['Barricade', 'VIP'])
+  assert.deepEqual(addonList({ ticketAddons: ['barricade'] }), ['barricade'])
+  assert.deepEqual(keys({ ticketAddons: ['barricade'] }), ['addon:Barricade'])
 })

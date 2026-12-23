@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ShowIcon from './ShowIcon'
+import { isBarricade } from '../lib/barricade'
 import { AUTO_ICONS, ICON_CHOICES, MAX_ICONS, iconFor, lineFor } from '../lib/showIcons'
 
 // * The icon style, one strip with every icon (tap for its name), and your own tags.
@@ -9,7 +10,7 @@ export default function TagIconSettings({ tags, addons, chosen = {}, iconStyle =
   const [shown, setShown] = useState('')
   const add = () => {
     const tag = name.trim()
-    if (!tag || tags.includes(tag)) return
+    if (!tag || tags.includes(tag) || isBarricade(tag)) return
     onTags([...tags, tag]); setName(''); setOpen(tag)
   }
   const picture = (key, icon, title) => icon ? <ShowIcon icon={icon} line={lineFor(key, icon, { iconStyle })} label={title} /> : <i>–</i>

@@ -10,6 +10,7 @@
 // * derived at render time from strings inside the concert blobs. That's why the
 // * normalizers below matter: a blob written by an older version of the app is still
 // * a valid row, so shape has to be enforced on read rather than by the database.
+import { isBarricade, mergeBarricade } from '../lib/barricade'
 import { useState, useEffect, useCallback } from 'react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { DEFAULT_SETTINGS } from '../lib/data'
@@ -49,7 +50,7 @@ const setlistMap = (value) => {
 // * Always access them via the getSong* helpers in ConcertTracker — never raw.
 const normalizeConcert = (value, fallbackId = '') => {
   const concert = value && typeof value === 'object' ? value : {}
-  return {
+  return mergeBarricade({
     ...concert,
     id: String(concert.id || fallbackId || crypto.randomUUID()),
     artist: String(concert.artist || ''),
@@ -69,7 +70,7 @@ const normalizeConcert = (value, fallbackId = '') => {
     setlist: decodeSetlistNames(arrayOr(concert.setlist).filter(Boolean)),
     supportSetlists: setlistMap(concert.supportSetlists),
     notes: String(concert.notes || ''),
-  }
+  })
 }
 
 // * Merges a stored settings blob over DEFAULT_SETTINGS, then re-validates the fields
@@ -87,6 +88,7 @@ const normalizeSettings = (value) => {
     subgenres: stringList(merged.subgenres, DEFAULT_SETTINGS.subgenres),
     languages: stringList(merged.languages, DEFAULT_SETTINGS.languages),
     venueSizes: stringList(merged.venueSizes, DEFAULT_SETTINGS.venueSizes),
+    ...(Array.isArray(merged.showTags) && { showTags: merged.showTags.filter(tag => !isBarricade(tag)) }),
     hiddenChartGroups: stringList(merged.hiddenChartGroups),
     hiddenCharts: stringList(merged.hiddenCharts),
     hiddenSummaryBlocks: stringList(merged.hiddenSummaryBlocks),

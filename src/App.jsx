@@ -10,6 +10,7 @@
 // *
 // * It also completes the Spotify OAuth redirect, since that lands on "/" and has to
 // * be handled before any view renders.
+import { isBarricade, mergeBarricade } from './lib/barricade'
 import { Component, Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth, useConcerts, useSettings } from './hooks/useSupabase'
 import { DEFAULT_SETTINGS, SAMPLE_CONCERTS, SAMPLE_SETTINGS } from './lib/data'
@@ -129,10 +130,13 @@ function InstallBanner({ onInstall, onDismiss }) {
 // * return { error: null } to match the async signature callers expect.
 function useGuestMode() {
   const [concerts, setConcerts] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('guest_concerts') || '[]') } catch { return [] }
+    try { return JSON.parse(localStorage.getItem('guest_concerts') || '[]').map(mergeBarricade) } catch { return [] }
   })
   const [settings, setSettings] = useState(() => {
-    try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('guest_settings') || '{}') } } catch { return DEFAULT_SETTINGS }
+    try {
+      const stored = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('guest_settings') || '{}') }
+      return Array.isArray(stored.showTags) ? { ...stored, showTags: stored.showTags.filter(tag => !isBarricade(tag)) } : stored
+    } catch { return DEFAULT_SETTINGS }
   })
 
   const concertsRef = useRef(concerts)

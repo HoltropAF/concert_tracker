@@ -120,6 +120,20 @@ The automatic tests use a stand-in for Supabase, so try the real thing now and t
 
 </details>
 
+## The headers
+
+Five headers were drawn for settracker, and all of them are in `docs/headers`. They are SVG files that move by themselves, with their fonts and the logo inside, and they stand still for people who have motion turned off.
+
+| File | What it shows | Where it is used |
+|---|---|---|
+| `on-stage.svg` | A ticket with a show in it: spotlights and a crowd holding up phones | Not used yet, kept for later |
+| `stubs.svg` | A pile of ticket stubs | The README and the front page of this wiki |
+| `torn-ticket.svg` | A ticket torn at the door | The sign-in screen, and [Using the app](Using-the-app.md#getting-in) |
+| `wristbands.svg` | Three festival wristbands | An empty Fest tab, and [Festivals](Features.md#festivals) |
+| `setlist.svg` | A handwritten setlist | A night without a setlist, and [Setlists](Features.md#setlists) |
+
+In the app they are smaller drawings, in `src/components/NightArt.jsx`. The wiki has versions with their own words, in `docs/wiki/images` (`scene-*.svg`).
+
 ## The wiki
 
 The pages are written in `docs/wiki`, and the wiki on GitHub is a copy. When they change on `main`, `.github/workflows/wiki.yml` copies them over with `scripts/wiki.mjs`, so don't edit the wiki itself: the next copy overwrites it. Every picture is linked by the commit that last changed it, so that nobody keeps seeing an old one.

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import ModalOverlay from './ModalOverlay.jsx'
+import { EmptyWristbands } from './NightArt'
 import { useRememberedState } from './NavigationMemory'
 import { BAND_TEXT, paletteId, FESTIVAL_TAGS, festivalGroups, compareEditions, festivalBuddies, entryFor, readExtras, setActDetail, setMemory, setTag, setDayPhoto, setCover, actKey, editionStats, artistsSeenBefore, shareCardContent, festivalDayCount, bandColour, EXTRAS_KEY } from '../lib/festivals'
 import { drawFestivalCard, shareCanvas, TIER_COLOURS } from '../lib/shareImage'
@@ -256,7 +257,7 @@ export default function FestivalBands({ concerts, settings, onUpdateSetting, onO
   if (!group) {
     if (!groups.length) return (
       <div style={{ textAlign: 'center', padding: '30px 18px', border: '1px dashed #1f1f35', borderRadius: 12, background: '#10101b', marginTop: 4 }}>
-        <svg width="72" height="72" viewBox="0 0 80 80" aria-hidden="true"><rect x="8" y="28" width="64" height="24" rx="6" fill="none" stroke="var(--accent)" strokeWidth="2" /><path d="M16 28v24M64 28v24" stroke="var(--accent)" strokeWidth="2" /><circle cx="58" cy="40" r="3" fill="none" stroke="var(--accent)" strokeWidth="2" /><path d="M24 36h22M24 44h14" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" /></svg>
+        <EmptyWristbands />
         <div style={{ fontFamily: SYNE, fontWeight: 800, fontSize: 17, color: '#c4c2f0', margin: '8px 0' }}>No festivals yet</div>
         <div style={{ fontFamily: MONO, fontSize: 12, lineHeight: 1.6, color: 'var(--text-muted)', marginBottom: 16 }}>Add a festival you went to and its wristband appears here, with the acts you saw.</div>
         <button type="button" style={ghost} onClick={onAdd}>Add festival</button>

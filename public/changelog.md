@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.91 — 28 December 2026
+- The sign-in screen has a ticket that tears off as you come in, with a bit of confetti.
+- New drawings for a Fest tab without festivals (wristbands) and a night without a setlist (an empty one, taped up).
+
 ## 1.1.90 — 23 December 2026
 - Fixed missing icons: add-ons you named yourself now get an icon, and Cried is always a tag.
 - Festivals now have ticket type and add-ons too, with "+ Add" and the same icons, when you add or edit them.

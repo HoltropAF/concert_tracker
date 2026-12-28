@@ -57,6 +57,8 @@ A ticket can have several lines, such as the ticket, a fee and an extra, and the
 
 ## Setlists
 
+<p align="center"><img src="images/scene-setlist.svg" width="100%" alt="A handwritten setlist taped to the stage floor"></p>
+
 <p align="center">
   <img src="images/setlist.png" align="top" width="32%" alt="The setlist as a timeline: the support act, then the show">
   <img src="images/setlist-edit.png" align="top" width="32%" alt="Editing the setlist: handles to drag, headings and Edit buttons">
@@ -111,6 +113,8 @@ Spotify has its own limits for these personal apps: the account that owns the ap
 </details>
 
 ## Festivals
+
+<p align="center"><img src="images/scene-wristbands.svg" width="100%" alt="Three festival wristbands, with the settracker pin as the clasp"></p>
 
 <p align="center">
   <img src="images/bands.png" align="top" width="32%" alt="Festivals as wristbands">

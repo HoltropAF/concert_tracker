@@ -6,6 +6,8 @@ This page follows one night, Fontaines D.C. in Amsterdam, from an empty screen t
 
 ## Getting in
 
+<p align="center"><img src="images/scene-ticket.svg" width="100%" alt="You're in: a ticket with its stub torn off, and confetti"></p>
+
 <p align="center">
   <img src="images/start.png" align="top" width="32%" alt="The sign-in card: 1 your email address, 2 Email me a link, 3 Try the demo">
   <img src="images/shows.png" align="top" width="32%" alt="The Shows tab: 1 the round plus, 2 the compass, 3 Upcoming, 4 Want to go">

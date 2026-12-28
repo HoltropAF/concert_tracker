@@ -107,6 +107,7 @@ import ShareCollage from './ShareCollage'
 import { travelSummary } from '../lib/travel'
 import YearReview from './YearReview'
 import FestivalBands from './FestivalBands'
+import { EmptySetlist } from './NightArt'
 import ImportFromAI from './ImportFromAI'
 import ShareMenu, { SHARE_OPTIONS } from './ShareMenu'
 import SetlistSheet from './SetlistSheet'
@@ -405,7 +406,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.90'
+const APP_VERSION = '1.1.91'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -2516,7 +2517,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
                   <>
                     {performers[0].songs.length > 0
                       ? <SetlistSection concert={concert} settings={settings} {...starProps} overrideSongs={performers[0].songs} onArtistClick={openSetlistArtist} readOnly setlistView={setlistView} sortMode={setlistSort} />
-                      : <div style={{ fontSize: 12, color: '#2e2e4a', fontFamily: "'DM Mono', monospace", padding: '8px 0' }}>no setlist logged</div>}
+                      : <EmptySetlist />}
                   </>
                 ) : (
                   // * The night as a timeline: each act and part of the evening is a chapter.
@@ -11800,8 +11801,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
                 * below has to match or the cards hang 16px wider than the search box
                 * they sit under — which is exactly how Artists is laid out. */}
             <div style={{ padding: '0 16px 96px', flexShrink: 0 }}>
-            {concerts.length > 0 && combinedShows.length === 0 && (
-              <EmptyState icon="🔍" title="No matches" detail="Nothing fits the current search and filters." actionLabel="Clear filters" onAction={() => { setSearch(''); setFilterYears([]); setFilterType('all'); resetFilters(); resetSort(); }} />
+            {concerts.length > 0 && combinedShows.length === 0 && (bandsView
+              ? <FestivalBands concerts={concerts} settings={settings} onUpdateSetting={updateSetting} onOpen={handleOpenConcert} onAdd={() => setAddFlowStep('type')} />
+              : <EmptyState icon="🔍" title="No matches" detail="Nothing fits the current search and filters." actionLabel="Clear filters" onAction={() => { setSearch(''); setFilterYears([]); setFilterType('all'); resetFilters(); resetSort(); }} />
             )}
             {combinedShows.length > 0 && (
               <div style={{ marginTop: 2 }}>

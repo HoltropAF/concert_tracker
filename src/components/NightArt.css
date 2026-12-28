@@ -1,0 +1,8 @@
+/* The ticket on the sign-in screen: the stub tears off once, with a little confetti, and stays torn. */
+.st-torn { display: block; width: 100%; overflow: visible; }
+.st-torn__stub { transform-origin: 10px 160px; transform: translate(-5px, 3px) rotate(-6deg); animation: st-tear 0.7s 0.9s cubic-bezier(0.5, 0, 0.3, 1.3) backwards; }
+@keyframes st-tear { from { transform: none; } }
+.st-torn__bit { transform-box: fill-box; transform-origin: center; transform: var(--to); animation: st-confetti 0.9s 1.2s ease-out backwards; }
+@keyframes st-confetti { from { transform: none; opacity: 0; } 15% { opacity: 1; } }
+:root[data-motion="reduced"] :is(.st-torn__stub, .st-torn__bit) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .st-torn__stub, .st-torn__bit { animation: none; } }

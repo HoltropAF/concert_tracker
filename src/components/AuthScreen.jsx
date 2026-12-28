@@ -1,4 +1,5 @@
 import WelcomeFlow from './WelcomeFlow'
+import { TornTicket } from './NightArt'
 
 // * The signed-out landing page. WelcomeFlow uses an email link for both new and returning users.
 // * Installation is optional and uses the prompt captured by App.
@@ -47,10 +48,10 @@ export default function AuthScreen({ onSignIn, onGuest, onInstall, installAvaila
 
       <div style={{ maxWidth: 360, width: '100%' }}>
 
-        {/* Hero: wave + title */}
-        <div className="auth-block-1" style={{ textAlign: 'center', marginBottom: 36, paddingTop: 0 }}>
+        {/* Hero: wave + ticket */}
+        <div className="auth-block-1" style={{ textAlign: 'center', marginBottom: 24, paddingTop: 0 }}>
           {/* Animated sound wave bars */}
-          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 5, height: 40, marginBottom: 24 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 5, height: 40, marginBottom: 16 }}>
             {bars.map((b, i) => (
               <div key={i} style={{
                 width: 4, borderRadius: 2, minHeight: 4,
@@ -64,22 +65,7 @@ export default function AuthScreen({ onSignIn, onGuest, onInstall, installAvaila
             ))}
           </div>
 
-          {/* Title */}
-          <div style={{
-            fontFamily: "'Syne', sans-serif", fontWeight: 800, lineHeight: 1,
-            letterSpacing: '-0.03em', marginBottom: 12,
-          }}>
-            <span style={{ fontSize: 13, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", letterSpacing: '0.18em', textTransform: 'uppercase', fontWeight: 400, display: 'block', marginBottom: 8 }}>
-              your concert log
-            </span>
-            <span style={{ fontSize: 36, color: '#e2e0ff', display: 'block' }}>
-              set<span style={{ color: '#a78bfa' }}>tracker</span>
-            </span>
-          </div>
-
-          <div style={{ fontSize: 13, color: '#6b6a8f', fontFamily: "'DM Mono', monospace", letterSpacing: '0.06em' }}>
-            Every. Show. Remembered.
-          </div>
+          <TornTicket />
         </div>
 
         {/* Feature pills */}

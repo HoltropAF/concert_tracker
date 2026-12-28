@@ -107,11 +107,24 @@ Work flows `feature/*` -> `dev` -> `main`, and Vercel only builds `main`.
 - **Preview locally**: `npm ci`, then `npm run dev` (or `npm run build && npm run preview` for a production build); in guest mode no Supabase project is needed. Check a seasonal touch with `?season=halloween`.
 - **Keeping `dev` level**: after a release `dev` and `main` hold the same content. If `dev` ever falls behind `main` (the very first release, v1.1.62, was merged straight into `main`, and a hotfix on `main` would do the same), bring it up with `git checkout dev && git merge --ff-only main` and push.
 
+<details>
+<summary><b>What to try before a release</b></summary>
+<br>
+
+The automatic tests use a stand-in for Supabase, so try the real thing now and then, with a spare account.
+
+- **In the demo:** the tabs, adding a show, and reloading.
+- **Signed in:** adding, changing and deleting a show, and doing the same offline and then reconnecting.
+- **With only a keyboard:** in a pop-up, Tab stays inside it, and Escape brings you back to the button you came from.
+- **A backup, between two spare Supabase projects:** restore a complete backup from one in the other, and compare the shows, the photos and the settings. Your Spotify login should not come along.
+
+</details>
+
 ## The wiki
 
 The pages are written in `docs/wiki`, and the wiki on GitHub is a copy. When they change on `main`, `.github/workflows/wiki.yml` copies them over with `scripts/wiki.mjs`, so don't edit the wiki itself: the next copy overwrites it. Every picture is linked by the commit that last changed it, so that nobody keeps seeing an old one.
 
-`scripts/wiki-pictures.mjs` takes all the screenshots, from the demo shows and at one size, with drawn photos so that nobody real is in them. `scripts/wiki-headers.mjs` draws the page headers. The top of each says how to run it.
+`scripts/wiki-pictures.mjs` takes all the screenshots, from the demo shows and at one size, with drawn photos so that nobody real is in them. Its first lines say how to run it.
 
 ---
 

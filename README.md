@@ -70,7 +70,3 @@ Found a bug or have an idea? [Open an issue](https://github.com/HoltropAF/concer
   Built by <a href="https://www.threads.com/@annuhfloor">@annuhfloor</a> with React, Vite, Supabase and Vercel.<br>
   Setlists from <a href="https://www.setlist.fm">setlist.fm</a>, maps from <a href="https://www.openstreetmap.org">OpenStreetMap</a>.
 </p>
-
-## Maintainer quickstart
-
-[Local setup and release checks](docs/maintainer-quickstart.md)

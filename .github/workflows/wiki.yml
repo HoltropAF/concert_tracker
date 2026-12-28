@@ -1,0 +1,39 @@
+# Copies the guide in docs/wiki to the GitHub wiki whenever it changes on main.
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/wiki/**", "scripts/wiki.mjs", ".github/workflows/wiki.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: wiki
+
+jobs:
+  wiki:
+    # A fork has no wiki of its own to fill.
+    if: github.repository == 'HoltropAF/concert_tracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          # All of the history, to find the commit of each picture.
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+      - run: node scripts/wiki.mjs wiki
+      - working-directory: wiki
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update from docs/wiki"
+          git push

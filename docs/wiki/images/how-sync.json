@@ -1,0 +1,14 @@
+{
+  "aria": "How a change to a show is saved: you edit and it is saved on your phone first, waits there while you are offline, then once online only the changed fields are sent and checked; if the show changed on another device the app gets the latest version and applies your change again, and then it is stored in Supabase",
+  "accent": {"light": "#7c3aed", "dark": "#a78bfa"},
+  "group_label": "once online",
+  "steps": [
+    {"tag": "START", "title": "edit", "lines": ["Saved on your", "phone first."]},
+    {"tag": "OFFLINE", "title": "wait", "lines": ["Changes wait on", "the device."]},
+    {"tag": "1", "title": "send", "lines": ["Only the fields", "you touched."], "group": true},
+    {"tag": "2", "title": "check", "lines": ["Changed on", "another device?"], "group": true, "focus": true},
+    {"tag": "DONE", "title": "saved", "lines": ["Stored in", "Supabase."], "final": true}
+  ],
+  "loop": {"from": "2", "to": "1", "label": "yes: get latest, apply again"},
+  "arrow_labels": {"DONE": "no"}
+}

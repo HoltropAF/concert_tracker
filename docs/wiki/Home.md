@@ -1,6 +1,6 @@
 # settracker
 
-<p align="center"><img src="../headers/stubs.svg" width="100%" alt="settracker, your personal concert log, on top of a pile of purple and blue ticket stubs"></p>
+<p align="center"><img src="../headers/stubs.svg" width="100%" alt="settracker, your personal concert log, on top of a pile of purple and blue ticket stubs, with stage lights behind it"></p>
 
 You remember the encore, and who you were with. But was that 2022 or 2023? And what was the support act called again?
 

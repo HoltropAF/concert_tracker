@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/headers/stubs.svg" alt="settracker on top of a pile of purple and blue ticket stubs, with stage lights behind it. Your concert log. Every. Show. Remembered." width="760">
+  <img src="docs/headers/on-stage.svg" alt="settracker on a ticket with a show in it: spotlights, and a crowd holding up phones and lightsticks. Your concert log. Every. Show. Remembered." width="760">
 </p>
 
 <p align="center">

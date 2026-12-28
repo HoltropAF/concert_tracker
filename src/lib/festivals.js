@@ -137,12 +137,6 @@ export const setActDetail = (raw, id, aKey, patch) => change(raw, id, e => { e.a
 export const setMemory = (raw, id, day, text) => change(raw, id, e => { e.memories[String(day)] = text })
 export const setTag = (raw, id, tag, on) => change(raw, id, e => { if (TAG_IDS.includes(tag)) e.tags[tag] = on === true })
 
-// * Drops extras of shows that no longer exist (deleted, or after a restore into an empty library).
-export function pruneExtras(raw, concerts) {
-  const ids = new Set(list(concerts).map(c => c?.id).filter(v => v != null).map(String))
-  return Object.fromEntries(Object.entries(readExtras(raw)).filter(([id]) => ids.has(id)))
-}
-
 // ---- one edition ----
 export function artistsSeenBefore(concerts, edition, { today }) {
   const names = new Set()

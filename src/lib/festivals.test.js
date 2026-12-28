@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  festivalGroups, festivalName, festivalDayCount, readExtras, entryFor, setActDetail, setMemory, setTag, pruneExtras, actKey,
+  festivalGroups, festivalName, festivalDayCount, readExtras, entryFor, setActDetail, setMemory, setTag, actKey,
   editionStats, compareEditions, festivalBuddies, topActs, shareCardContent, festivalBadgeStats, bandColour, longestRun, artistsSeenBefore,
   BAND_PALETTES, BAND_TEXT, paletteId,
 } from './festivals.js'
@@ -79,12 +79,6 @@ test('extras write immutably and drop empty entries', () => {
   assert.equal(cleared.f2.tags.camped, true)
   assert.deepEqual(setTag(cleared, 'f2', 'camped', false), {})
   assert.equal(actKey({ name: ' Mitski ', day: 2 }), '2|mitski'); assert.equal(actKey({ name: 'A' }), '1|a')
-})
-
-test('extras of deleted shows are pruned', () => {
-  const raw = { f1: { tags: { camped: true } }, gone: { tags: { mud: true } } }
-  assert.deepEqual(Object.keys(pruneExtras(raw, [{ id: 'f1' }])), ['f1'])
-  assert.deepEqual(pruneExtras(undefined, []), {})
 })
 
 test('edition stats: days, favourites, discoveries, stage and best day', () => {

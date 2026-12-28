@@ -126,7 +126,7 @@ Five headers were drawn for settracker, and all of them are in `docs/headers`. T
 
 | File | What it shows | Where it is used |
 |---|---|---|
-| `on-stage.svg` | A ticket with a show in it: spotlights and a crowd holding up phones and lightsticks | The README and the front page of this wiki |
+| `on-stage.svg` | A ticket with a foil edge and a show in it: spotlights and a crowd holding up phones and lightsticks | The README and the front page of this wiki |
 | `stubs.svg` | A pile of ticket stubs | Not used at the moment, kept for later |
 | `torn-ticket.svg` | A ticket torn at the door | The sign-in screen, and [Using the app](Using-the-app.md#getting-in) |
 | `wristbands.svg` | Three festival wristbands | An empty Fest tab, and [Festivals](Features.md#festivals) |

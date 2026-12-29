@@ -1,8 +1,18 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import process from 'node:process'
+
+// The author's own site: built from the author's repository, not from someone's copy of it.
+// It takes no new accounts, so nobody's data lands in the author's database.
+function isAuthorsSite() {
+  const { VERCEL_GIT_REPO_OWNER: owner, VERCEL_GIT_REPO_SLUG: slug } = process.env
+  if (owner && slug) return `${owner}/${slug}`.toLowerCase() === 'holtropaf/concert_tracker'
+  return process.env.OWNER_BUILD === '1'
+}
 
 export default defineConfig({
+  define: { __AUTHORS_SITE__: JSON.stringify(isAuthorsSite()) },
   plugins: [
     react(),
     VitePWA({

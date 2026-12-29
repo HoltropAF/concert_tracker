@@ -2,21 +2,18 @@
 
 <p align="center"><img src="images/header-setup.png" width="100%" alt="Setup guide: a stage of your own"></p>
 
-You can use settracker without setting anything up: open [the shared app](https://settracker-theta.vercel.app/), sign in, and add your first show. But if you'd like your shows in a database that only you manage, you can make a copy of your own. It takes about twenty minutes, it's free, and you only click, copy and paste.
+To keep your own shows, you make your own copy of settracker. Your shows are then in a database that only you manage. It takes about twenty minutes, it's free, and you only click, copy and paste. Only want to look around? [Try the demo](https://settracker-theta.vercel.app/) first; that needs no account. The site itself takes no new accounts.
 
-There are three ways to use settracker, depending on how much you want to look after yourself.
+There are two ways to have your own.
 
-| Level | What you do | What depends on the maintainer |
+| | What you do | Updates |
 |---|---|---|
-| 1. Shared app | Sign in | Everything: hosting, the database, keeping it awake, updates |
-| 2. Your own copy | Set it up once, keep your database awake | Nothing |
-| 3. Your own fork | Set it up once, keep your database awake, pull in updates when you want them | Only the updates you choose to take |
+| **Your own copy** | Set it up once, keep your database awake | None by themselves |
+| **Your own fork** | The same, starting from a fork on GitHub | You pull them in when you want them |
 
-**Shared app.** Anyone can sign in to the [shared app](https://settracker-theta.vercel.app/) with an email address and start logging shows. The maintainer looks after the hosting, the database, keeping it awake and the updates, and you do nothing. The catch is that you depend on that: if the shared database is asleep, or the maintainer ever stops running it, you can't get in until it's back. That's why it's worth making a complete backup now and then ([Using the app](Using-the-app.md) shows how), which you can restore into your own copy at any time.
+**Your own copy.** Steps 1 to 3 below give you your own version, on your own free Supabase and Vercel accounts. None of the maintainer's accounts are involved, so nobody else can get to your shows. In return, keeping your free database awake is up to you; [Keeping your database awake](#keeping-your-database-awake) explains how. The Deploy button makes a plain copy, not a fork, so later improvements to settracker don't reach it.
 
-**Your own copy.** Steps 1 to 3 below give you your own version, on your own free Supabase and Vercel accounts. None of the maintainer's accounts are involved and it doesn't count against their limits, so your copy carries on whatever happens to the shared app. In return, keeping your free database awake is up to you; [Keeping your database awake](#keeping-your-database-awake) explains how. The Deploy button makes a plain copy, not a fork, so later improvements to settracker don't reach it. To bring your shows along, download a complete backup in the shared app and restore it in your copy.
-
-**Your own fork.** This is the same as your own copy, except that your code stays linked to the original. You can pull in updates with one click and change the code yourself. [Your own fork](#your-own-fork) at the end of this page shows the few steps that differ. Your shows move across the same way, with a complete backup and a restore.
+**Your own fork.** This is the same as your own copy, except that your code stays linked to the original. You can pull in updates with one click and change the code yourself. [Your own fork](#your-own-fork) at the end of this page shows the few steps that differ.
 
 Setting up your own copy or fork takes about twenty minutes, costs nothing, and involves no coding: you click through three websites and copy two values from one to the other.
 
@@ -41,11 +38,13 @@ Vercel asks you to sign in with GitHub and then makes your own copy of the app. 
 
 Sign-in works by emailing you a link, and Supabase needs to know where that link should lead. In Supabase, open **Authentication → URL Configuration**. Set **Site URL** to your new address, for example `https://settracker-xyz.vercel.app`, add the same address followed by `/**` under **Redirect URLs**, and save.
 
-That's it. Open your address, enter your email, and tap the link you receive; it comes from Supabase and sometimes lands in spam. To put the app on your phone, open the address there and choose **Add to Home screen** from the Chrome menu on Android, or from the Share menu in Safari on iPhone.
+That's it. Open your address, enter the email address of your Supabase account (its built-in mail only writes to that one), and tap the link you receive; it comes from Supabase and sometimes lands in spam. After that you can choose a password in **Settings**. To put the app on your phone, open the address there and choose **Add to Home screen** from the Chrome menu on Android, or from the Share menu in Safari on iPhone.
 
-If you were already using the shared app, you can take your shows with you. In the shared app, go to Settings → Data → **Download a backup**. Then sign in to your own copy, open **Restore a backup** in the same list and choose that file. Your shows, settings and photos come across; ticket files don't, since they only ever lived on your device.
+Do you have shows in another settracker already? You can take them with you. There, go to Settings → Data → **Download a backup**. Then sign in to your own copy, open **Restore a backup** in the same list and choose that file. Your shows, settings and photos come across; ticket files don't, since they only ever lived on your device.
 
-Two things are worth doing afterwards, and both are described below: keeping your free database awake, and putting your own name on your copy. Setlist import, venue lookup and artist photo search need extra keys, which are optional and explained next. The [Developer guide](Developer-guide.md) is where to go if you want to change the code or help improve settracker.
+**Close the door behind you.** Your copy lets anyone who finds it make an account. Is it only for you? In Supabase, open **Authentication → Sign In / Providers** and switch off **Allow new users to sign up**, after you have signed in once yourself.
+
+Two more things are worth doing afterwards, and both are described below: keeping your free database awake, and putting your own name on your copy. Setlist import, venue lookup and artist photo search need extra keys, which are optional and explained next. The [Developer guide](Developer-guide.md) is where to go if you want to change the code or help improve settracker.
 
 ## Optional extra keys
 

@@ -92,7 +92,7 @@ Each of these needs its own key in Vercel: `SETLISTFM_API_KEY`, `TICKETMASTER_AP
 <summary><b>"Sign in to use online lookups" or "You have used your demo tries"</b></summary>
 <br>
 
-Online lookups use paid services, so they are for signed-in people. In the demo you can try setlist search and show discovery three times each (all demo visitors also share a daily limit); after that, or for anything else, sign in with your email (it's free) and everything works. If you see this message while you *are* signed in, your sign-in has probably expired: sign out and in again.
+Online lookups use paid services, so they are for signed-in people. In the demo you can try setlist search and show discovery three times each (all demo visitors also share a daily limit); after that, or for anything else, you need [your own copy](Setup-guide.md), which is free. If you see this message while you *are* signed in, your sign-in has probably expired: sign out and in again.
 
 </details>
 

@@ -13,7 +13,7 @@ settracker remembers the rest. You add the shows you've been to, rate the night,
   <img src="images/badges.png" align="top" hspace="2" width="22%" alt="Your level on a record, and the badges you are working on">
 </p>
 
-**[Open settracker](https://settracker-theta.vercel.app/)**, enter your email and tap the link you receive. That's your own private log. If you'd rather look around first, tap **Try the demo** on the sign-in screen.
+**[Open settracker](https://settracker-theta.vercel.app/)** and tap **Try the demo** to look around in a log that's already filled. To keep your own shows, make your own copy with the [Setup guide](Setup-guide.md): it's free, and it's in your own database.
 
 ## Where to go from here
 
@@ -23,11 +23,13 @@ settracker remembers the rest. You add the shows you've been to, rate the night,
 
 **Something not working?** Look for it in [Troubleshooting](Troubleshooting.md).
 
-**Want one that's really yours?** The [Setup guide](Setup-guide.md) helps you make your own copy, on a free database and free hosting, without writing any code. If you do like code, there's a [Developer guide](Developer-guide.md) too.
+**Want to keep your own?** The [Setup guide](Setup-guide.md) helps you make your own copy, on a free database and free hosting, without writing any code. If you do like code, there's a [Developer guide](Developer-guide.md) too.
 
 ## Questions people ask
 
-**Is it free?** Yes, both the shared app and a copy of your own.
+**Is it free?** Yes. The demo is, and so is a copy of your own.
+
+**Can I make an account on your site?** No, it takes no new accounts. That way your data is only ever with you.
 
 **Who can see my shows?** Only you. [Who can see your data](Using-the-app.md#who-can-see-your-data) explains what is stored, and who could technically get to it.
 
@@ -35,11 +37,11 @@ settracker remembers the rest. You add the shows you've been to, rate the night,
 
 **Does it work without a connection?** Yes. Your log opens, and changes you make are sent once you're back online.
 
-**What can I do in the demo?** Everything that stays on your own device. Searching for setlists and for upcoming shows works three times each. Looking up photos and venues needs a (free) account.
+**What can I do in the demo?** Everything that stays on your own device. Searching for setlists and for upcoming shows works three times each. Looking up photos and venues needs an account, so your own copy.
 
 **What if I lose my phone?** Your log lives online. Sign in on the new phone and it's all there, except for ticket files: those stay on the device you added them on.
 
-**What if the shared app is down?** Usually its free database is napping, and it's back once the maintainer wakes it up. Until then the app shows the copy on your phone. If you'd rather not depend on anyone, the [Setup guide](Setup-guide.md) shows how to run your own, and a backup brings your shows along.
+**What if the app says its database isn't answering?** A free database falls asleep when nobody has used it for a week. The [Setup guide](Setup-guide.md) shows how to wake yours and keep it awake.
 
 **Can I get my data out?** Yes, whenever you like, as a complete backup or as a spreadsheet.
 

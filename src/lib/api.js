@@ -16,7 +16,7 @@ export const demoFeatureNames = {
 export const signInOnlyFeatures = new Set(['artist-images', 'show-times', 'venue-updates', 'festival', 'venues'])
 export function signInOnlyMessage(feature) {
   const name = demoFeatureNames[feature] || 'This feature'
-  return `${name[0].toUpperCase() + name.slice(1)} needs an account. Sign in (it is free) to use it.`
+  return `${name[0].toUpperCase() + name.slice(1)} needs an account. Sign in, or make your own free copy, to use it.`
 }
 
 export function takeDemoTry(feature, storage = globalThis.localStorage, now = Date.now()) {
@@ -32,7 +32,7 @@ export function takeDemoTry(feature, storage = globalThis.localStorage, now = Da
 }
 
 export function demoLimitMessage(feature) {
-  return `You have used your ${DEMO_TRIES} demo tries of ${demoFeatureNames[feature] || 'this feature'}. Sign in (it is free) to keep using it.`
+  return `You have used your ${DEMO_TRIES} demo tries of ${demoFeatureNames[feature] || 'this feature'}. Sign in, or make your own free copy, to keep using it.`
 }
 
 export async function apiFetch(url, options = {}) {

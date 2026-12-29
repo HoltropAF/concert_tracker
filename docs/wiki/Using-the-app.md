@@ -15,7 +15,7 @@ This page follows one night, Fontaines D.C. in Amsterdam, from an empty screen t
   <br><i>Sign in, find the plus, and say what kind of show it is</i>
 </p>
 
-Open [settracker](https://settracker-theta.vercel.app/), type your email address **(1)** and tap **Email me a link instead** **(2)**. Tap the link in your inbox and you're in, without a password. **Try the demo** **(3)** lets you look around first, in a log that's already filled.
+Open your own copy ([this is how you make one](Setup-guide.md)), type your email address **(1)** and tap **Email me a link instead** **(2)**. Tap the link in your inbox and you're in. After that you can choose a password in **Settings**, under your account, and use that from then on. Only looking? [Try the demo](https://settracker-theta.vercel.app/) **(3)** opens a log that's already filled, without an account.
 
 You start on **Shows**. The round **+** **(1)** adds something, and the compass **(2)** in the middle of the bar brings you Home. The other buttons in the bar are **Library**, with your artists, songs, venues and friends, then **Stats** and **Settings**. They work from anywhere, and tapping the one you're on takes you back to its start.
 
@@ -136,7 +136,7 @@ One thing is never in a backup: your ticket files. They stay on the device you a
 
 Your log is yours alone. The database only hands a signed-in person their own shows, settings and photos, so no other user can see or change them. There is no advertising or tracking in the app. What's stored about you is your email address, for signing in, and whatever you put in your log.
 
-The shared app runs on a database owned by its maker, [@annuhfloor](https://www.threads.com/@annuhfloor). As with any online service, the person who runs the database can technically look inside it. If that matters to you, the [Setup guide](Setup-guide.md) shows how to run your own copy, where only you have access.
+In your own copy, that database is yours: nobody else runs it, the maker of settracker included. If you let other people use your copy, remember that whoever runs a database can technically look inside it.
 
 <details>
 <summary><b>Which other services are asked</b></summary>

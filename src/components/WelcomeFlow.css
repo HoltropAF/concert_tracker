@@ -2,6 +2,7 @@
 .welcome-flow h1{font-family:'Syne',sans-serif;font-size:24px;line-height:1.2;margin:0 0 12px;letter-spacing:-.025em}
 .welcome-flow h1:focus{outline:none}
 .welcome-flow p{font-size:14px;line-height:1.6;color:#aaa7c5;margin:0 0 20px}
+.welcome-flow p a{color:#c4b5fd}
 .welcome-flow button,.welcome-flow input{font:inherit;font-size:16px;min-height:44px;border-radius:10px}
 .welcome-flow button{cursor:pointer}
 .welcome-flow button:disabled{cursor:default;opacity:.55}

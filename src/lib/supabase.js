@@ -14,3 +14,6 @@ if (!isSupabaseConfigured) {
 }
 
 export const supabase = isSupabaseConfigured ? createClient(supabaseUrl, supabaseAnonKey) : null
+
+// Your own copy makes accounts; the author's site takes no new ones (see vite.config.js).
+export const ownSite = !(typeof __AUTHORS_SITE__ !== 'undefined' && __AUTHORS_SITE__)

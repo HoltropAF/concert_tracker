@@ -42,21 +42,22 @@
 
 ## Start your log
 
-All you need is a browser and an email address.
+**Just looking?** Open **[settracker-theta.vercel.app](https://settracker-theta.vercel.app/)** and tap **Try the demo**. It's a log that is already filled, and no account is needed.
 
-1. Open **[settracker-theta.vercel.app](https://settracker-theta.vercel.app/)**
-2. Enter your email, tap **Email me a link instead**, and tap the link in your inbox. After that you can choose a password in **Settings**
+**Want to keep your own shows?** Then you make your own copy, on your own free Vercel and Supabase accounts. Your shows are in your own database, where nobody else can look, and it keeps working whatever happens to mine. My site takes no new accounts.
+
+1. Follow the [Setup guide](https://github.com/HoltropAF/concert_tracker/wiki/Setup-guide). It takes about twenty minutes, with no coding: one button and a few things to copy
+2. Open your own address, enter your email, tap **Email me a link instead**, and tap the link in your inbox. After that you can choose a password in **Settings**
 3. Tap the round **+** at the bottom right of Shows to add your first show
 
-Just looking? Tap **Try the demo** on the first screen instead; no account needed. To keep the app on your phone, choose **Add to Home screen** from your browser's menu.
+To keep the app on your phone, choose **Add to Home screen** from your browser's menu.
 
-## How much control do you want?
+## Copy or fork?
 
-1. **Use the shared app.** Sign in and go; I look after the hosting, the database and the updates. The catch: if the shared database is asleep or I stop running it, you can't get in until it's back.
-2. **Run your own copy.** One button puts the app on your own free Vercel and Supabase accounts, so it keeps working whatever happens to mine. You keep your own database awake, and my later updates don't reach it.
-3. **Run your own fork.** The same, but linked to this repository: pull in updates with one click and change the code as you like.
+1. **Your own copy.** The easiest: one button. You keep your own database awake, and my later updates don't reach it.
+2. **Your own fork.** The same, but linked to this repository: pull in updates with one click and change the code as you like.
 
-You can move between them at any time with a complete backup from one and a restore in the other. The [Setup guide](https://github.com/HoltropAF/concert_tracker/wiki/Setup-guide) walks through levels 2 and 3 in about twenty minutes, with no coding, and the [Developer guide](https://github.com/HoltropAF/concert_tracker/wiki/Developer-guide) takes it from there. settracker is open source under the [MIT licence](LICENSE).
+The [Setup guide](https://github.com/HoltropAF/concert_tracker/wiki/Setup-guide) walks through both, and the [Developer guide](https://github.com/HoltropAF/concert_tracker/wiki/Developer-guide) takes it from there. settracker is open source under the [MIT licence](LICENSE).
 
 ## Learn more
 

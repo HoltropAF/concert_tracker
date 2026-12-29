@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './WelcomeFlow.css'
+import { ownSite } from '../lib/supabase'
 
 function installHint() {
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
@@ -59,7 +60,7 @@ export default function WelcomeFlow({ onSignIn, onPassword, onGuest, onInstall, 
         if (refused) throw refused
         return
       }
-      const result = await onSignIn(address, { shouldCreateUser: true })
+      const result = await onSignIn(address, { shouldCreateUser: ownSite })
       if (result?.error) throw result.error
       setSentEmail(address)
       setRetryAt(Date.now() + 60000)
@@ -68,6 +69,8 @@ export default function WelcomeFlow({ onSignIn, onPassword, onGuest, onInstall, 
         setError('Too many requests. Wait a little and check for an earlier email.')
       } else if (err?.code === 'email_address_not_authorized' || err?.code === 'signup_disabled') {
         setError('This site can’t send an account link to this address. Ask the person who shared settracker with you, or try the demo.')
+      } else if (/signups? not allowed/i.test(err?.message || '')) {
+        setError('There is no account with this address here. Make your own copy instead: it is free, and then everything is yours.')
       } else if (/invalid login/i.test(err?.message || '')) {
         setError('That email and password don’t belong together. No password yet? Ask for a link.')
       } else {
@@ -104,7 +107,7 @@ export default function WelcomeFlow({ onSignIn, onPassword, onGuest, onInstall, 
             <p>Check spam or junk, or request another link. Use the newest email. Each link works once.</p>
           </details>
         </> : <>
-          <p>Use your email to start a private concert log or open your existing one.</p>
+          <p>{ownSite ? 'Use your email to start a private concert log or open your existing one.' : <>This site takes no new accounts. <a href="/setup.html">Make your own free copy</a>, with your own database, or look around in the demo.</>}</p>
           <label htmlFor="welcome-email">Email address</label>
           <input ref={emailInput} id="welcome-email" type="email" required autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false}
             value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" disabled={busy}
@@ -117,7 +120,7 @@ export default function WelcomeFlow({ onSignIn, onPassword, onGuest, onInstall, 
         <button className={sentEmail ? 'wf-primary' : 'wf-second'} type="submit" value="link" disabled={busy || waiting || !email.trim()}>
           {busy && sentEmail ? 'Sending…' : waiting ? `Send again in ${remaining}s` : sentEmail ? 'Send another link' : 'Email me a link instead'}
         </button>
-        {!sentEmail && <p className="wf-hint">New here, or no password yet? Use the link once, then choose a password in Settings.</p>}
+        {!sentEmail && <p className="wf-hint">No password yet? Use the link once, then choose one in Settings.</p>}
         {sentEmail && <button className="wf-link" type="button" disabled={busy} onClick={() => {
           setSentEmail('')
           setError('')

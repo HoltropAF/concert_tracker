@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.93 — 29 December 2026
+- This site no longer takes new accounts. New here? Try the demo, or make your own free copy with your own database. Existing accounts keep working.
+
 ## 1.1.92 — 29 December 2026
 - Sign in with a password. Choose one in Settings, under the three dots next to your name. An email link still works too.
 

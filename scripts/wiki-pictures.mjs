@@ -69,7 +69,7 @@ function tile(z, x, y) {
 // `do` lists what to tap (a CSS selector, or "=Text" for a button), or [selector, text to type].
 // `card` shows an open sheet by itself; `marks` numbers what the text talks about.
 export const pictures = {
-  start: { signedOut: true, marks: ['input[type=email]', '=Email me a link', '=Try the demo'], scroll: 96, wait: 2500 },
+  start: { signedOut: true, marks: ['input[type=email]', '=Email me a link instead', '=Try the demo'], scroll: 96, wait: 2500 },
   shows: { do: ['=Shows'], marks: ['[aria-label="Add a show"]', '[aria-label^="Home:"]', '=Upcoming', '=Want to go'] },
   'add-choice': { do: ['=Shows', '[aria-label="Add a show"]'], marks: ['=Concert', '=Want to go', '=I have tickets', '=I went'] },
   'add-who': { do: ['=Shows', '=Fontaines D.C.', '=Edit'], marks: ['=1Who', '=✨ Auto-fill', '=Save'] },

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.92 — 29 December 2026
+- Sign in with a password. Choose one in Settings, under the three dots next to your name. An email link still works too.
+
 ## 1.1.91 — 28 December 2026
 - The sign-in screen has a ticket that tears off as you come in, with a bit of confetti.
 - New drawings for a Fest tab without festivals (wristbands) and a night without a setlist (an empty one, taped up).

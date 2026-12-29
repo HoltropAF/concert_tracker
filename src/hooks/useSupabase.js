@@ -192,6 +192,16 @@ export function useAuth() {
     }
   }, [])
 
+  const withPassword = async (email, password) => {
+    if (!isSupabaseConfigured) return { error: new Error('Supabase is not configured') }
+    return supabase.auth.signInWithPassword({ email, password })
+  }
+
+  const setPassword = async password => {
+    if (!isSupabaseConfigured) return { error: new Error('Supabase is not configured') }
+    return supabase.auth.updateUser({ password })
+  }
+
   const signIn = async (email, { shouldCreateUser = false } = {}) => {
     if (!isSupabaseConfigured) return { error: new Error('Supabase is not configured') }
     return supabase.auth.signInWithOtp({
@@ -215,7 +225,7 @@ export function useAuth() {
     return result
   }
 
-  return { user, loading, signIn, signOut, dbSleeping, online, canConnect: online && !offlineAccount }
+  return { user, loading, signIn, withPassword, setPassword, signOut, dbSleeping, online, canConnect: online && !offlineAccount }
 }
 
 export function useConcerts(userId, canConnect) {

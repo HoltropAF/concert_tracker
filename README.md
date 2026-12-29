@@ -45,7 +45,7 @@
 All you need is a browser and an email address.
 
 1. Open **[settracker-theta.vercel.app](https://settracker-theta.vercel.app/)**
-2. Enter your email, tap **Email me a link**, and tap the link in your inbox
+2. Enter your email, tap **Email me a link instead**, and tap the link in your inbox. After that you can choose a password in **Settings**
 3. Tap the round **+** at the bottom right of Shows to add your first show
 
 Just looking? Tap **Try the demo** on the first screen instead; no account needed. To keep the app on your phone, choose **Add to Home screen** from your browser's menu.

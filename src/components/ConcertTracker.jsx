@@ -1,4 +1,5 @@
 import ModalOverlay from './ModalOverlay.jsx';
+import PasswordForm from './PasswordForm'
 import {BAND_PALETTES, paletteId, festivalPhotoPaths} from '../lib/festivals'
 import {countdownFor} from '../lib/countdown'
 import {apiFetch} from '../lib/api'
@@ -406,7 +407,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.91'
+const APP_VERSION = '1.1.92'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -8878,7 +8879,7 @@ const TagManager = ({ items, onRemove, input, onInput, onAdd, placeholder }) => 
 // ! settings into `next` or they will wipe every unrelated preference.
 // * The XLSX library is imported lazily via loadXlsx() — it is large and most
 // * sessions never open import/export.
-function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveConcert, onSaveConcertQuiet = () => {}, onDeleteConcert, onSignOut, userEmail, librarySync, onNotify = () => {}, onThemePreview = () => {}, badges = null, onOpenBadges = () => {}, onOpenReview = () => {}, page = null, onPage = null, onImportAI = null }) {
+function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveConcert, onSaveConcertQuiet = () => {}, onDeleteConcert, onSignOut, onSetPassword = null, userEmail, librarySync, onNotify = () => {}, onThemePreview = () => {}, badges = null, onOpenBadges = () => {}, onOpenReview = () => {}, page = null, onPage = null, onImportAI = null }) {
   // * While Settings is open its own update line is enough, so the floating update bar steps aside.
   useEffect(() => {
     document.body.dataset.settingsOpen = '1';
@@ -10661,6 +10662,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
           <div className="st-account__body">
             <button type="button" className="st-account__action" onClick={() => { setInitialsInput(local.userInitials || (userEmail === 'guest' ? '' : (userEmail || 'ST').slice(0, 2).toUpperCase())); setEditingInitials(true) }}>{local.userName ? 'Edit your name and initials' : 'Add your name and initials'}</button>
             <BirthdayCard value={local.birthday} onSave={v => { setLocal(prev => ({ ...prev, birthday: v })); onUpdate('birthday', v) }} />
+            {onSetPassword && <PasswordForm email={userEmail} onSave={onSetPassword} />}
             <button type="button" className="st-account__action" onClick={onSignOut}>{userEmail === 'guest' ? 'Exit guest mode' : 'Log out'}</button>
           </div>
         )}
@@ -10969,7 +10971,7 @@ function TodayShowPanel({concerts,settings,ticketAccount,onOpen,onClose,now}) {
   </ShowControlSheet><TicketFileSheet files={files} view={ticketView} onChangeView={setTicketView} /></>
 }
 
-function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConcert, onUpdateSetting, onUpdateSettings, onSignOut, userEmail, settingsLoaded = true, librarySync }) {
+function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConcert, onUpdateSetting, onUpdateSettings, onSignOut, onSetPassword, userEmail, settingsLoaded = true, librarySync }) {
   const today = new Date()
   const todayDate = localDay(today)
   const isPastDate = (dateStr) => dateStr < todayDate
@@ -11868,7 +11870,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
         {view === 'songs' && <SongsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} saveSettings={onUpdateSettings} onLinkSong={handleLinkSongSpotify} onDetailChange={setSongDetailOpen} initialSearch={pendingSongsSearch} onInitialSearchConsumed={() => setPendingSongsSearch(null)} initialSongSelect={pendingSongSelect} onInitialSongSelectConsumed={() => setPendingSongSelect(null)} onBackToOrigin={songReturnArtist ? () => { setView('artists'); setPendingArtistSelect(songReturnArtist); setSongReturnArtist(null); } : null} />}
         {view === 'artists' && <ArtistsView concerts={concerts} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onUpdateSettings={onUpdateSettings} onSaveConcert={handleSave} onDetailChange={setArtistDetailOpen} initialSelectedArtist={pendingArtistSelect} onInitialArtistConsumed={() => setPendingArtistSelect(null)} onBackToOrigin={artistReturnConcert ? () => { setSelected(artistReturnConcert); setArtistReturnConcert(null); } : null} onNotify={notify} onNavigate={({ view: v, search: s, songSelect: ss, fromArtist: fa }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'songs' && s) setPendingSongsSearch(s); if (v === 'songs' && ss) { setPendingSongSelect(ss); setSongReturnArtist(fa); } } }} />}
         {view === 'venues' && <VenuesView concerts={concerts} onDiscover={openDiscoveryDraft} onOpen={handleOpenConcert} settings={settings} onUpdateSetting={updateSetting} onDetailChange={setVenueDetailOpen} initialSelectedVenue={pendingVenueSelect} onInitialVenueConsumed={() => setPendingVenueSelect(null)} onBackToOrigin={venueReturnConcert ? () => { setSelected(venueReturnConcert); setVenueReturnConcert(null); } : null} onNavigate={({ view: v }) => { if (v === 'friends') { setView('stats'); setStatsTab('friends'); } else setView(v); }} />}
-        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} page={youPage} onPage={setYouPage} onImportAI={() => setAddFlowStep('import')} onOpenBadges={() => { setView('stats'); setStatsTab('badges'); }} onOpenReview={() => { setView('stats'); setStatsTab('review'); }} />}
+        {view === 'settings' && <SettingsView settings={settings} onUpdate={updateSetting} onUpdateAll={onUpdateSettings ? updateSettings : null} concerts={concerts} onSaveConcert={onSaveConcert} onSaveConcertQuiet={onSaveConcert} onDeleteConcert={onDeleteConcert} onSignOut={onSignOut} onSetPassword={onSetPassword} userEmail={userEmail} librarySync={librarySync} onNotify={notify} onThemePreview={setThemePreview} badges={badges} page={youPage} onPage={setYouPage} onImportAI={() => setAddFlowStep('import')} onOpenBadges={() => { setView('stats'); setStatsTab('badges'); }} onOpenReview={() => { setView('stats'); setStatsTab('review'); }} />}
         {view === 'photos' && <PhotoWallView concerts={concerts} onOpen={handleOpenConcert} onBack={() => setView(settings.defaultTab || 'home')} />}
         </div>
       </div>

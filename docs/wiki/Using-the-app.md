@@ -9,13 +9,13 @@ This page follows one night, Fontaines D.C. in Amsterdam, from an empty screen t
 <p align="center"><img src="images/scene-ticket.svg" width="100%" alt="You're in: a ticket with its stub torn off, and confetti"></p>
 
 <p align="center">
-  <img src="images/start.png" align="top" width="32%" alt="The sign-in card: 1 your email address, 2 Email me a link, 3 Try the demo">
+  <img src="images/start.png" align="top" width="32%" alt="The sign-in card: 1 your email address, 2 Email me a link instead, 3 Try the demo">
   <img src="images/shows.png" align="top" width="32%" alt="The Shows tab: 1 the round plus, 2 the compass, 3 Upcoming, 4 Want to go">
   <img src="images/add-choice.png" align="top" width="32%" alt="Add a show: 1 the kind of show, 2 Want to go, 3 I have tickets, 4 I went">
   <br><i>Sign in, find the plus, and say what kind of show it is</i>
 </p>
 
-Open [settracker](https://settracker-theta.vercel.app/), type your email address **(1)** and tap **Email me a link** **(2)**. Tap the link in your inbox and you're in, without a password. **Try the demo** **(3)** lets you look around first, in a log that's already filled.
+Open [settracker](https://settracker-theta.vercel.app/), type your email address **(1)** and tap **Email me a link instead** **(2)**. Tap the link in your inbox and you're in, without a password. **Try the demo** **(3)** lets you look around first, in a log that's already filled.
 
 You start on **Shows**. The round **+** **(1)** adds something, and the compass **(2)** in the middle of the bar brings you Home. The other buttons in the bar are **Library**, with your artists, songs, venues and friends, then **Stats** and **Settings**. They work from anywhere, and tapping the one you're on takes you back to its start.
 

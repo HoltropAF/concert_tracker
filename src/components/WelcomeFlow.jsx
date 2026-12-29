@@ -8,8 +8,9 @@ function installHint() {
   return 'Open settracker in Chrome or Edge and choose Install app or Add to home screen from the browser menu.'
 }
 
-export default function WelcomeFlow({ onSignIn, onGuest, onInstall, installAvailable = false }) {
+export default function WelcomeFlow({ onSignIn, onPassword, onGuest, onInstall, installAvailable = false }) {
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [sentEmail, setSentEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(() => {
@@ -39,15 +40,25 @@ export default function WelcomeFlow({ onSignIn, onGuest, onInstall, installAvail
   const send = async event => {
     event.preventDefault()
     const address = sentEmail || email.trim()
-    if (inFlight.current || Date.now() < retryAt) return
+    const byLink = !!sentEmail || event.nativeEvent.submitter?.value === 'link'
+    if (inFlight.current || (byLink && Date.now() < retryAt)) return
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
       setError('Enter a valid email address, like you@example.com.')
+      return
+    }
+    if (!byLink && !password) {
+      setError('Fill in your password, or ask for a link.')
       return
     }
     inFlight.current = true
     setBusy(true)
     setError('')
     try {
+      if (!byLink) {
+        const { error: refused } = await onPassword(address, password)
+        if (refused) throw refused
+        return
+      }
       const result = await onSignIn(address, { shouldCreateUser: true })
       if (result?.error) throw result.error
       setSentEmail(address)
@@ -57,8 +68,10 @@ export default function WelcomeFlow({ onSignIn, onGuest, onInstall, installAvail
         setError('Too many requests. Wait a little and check for an earlier email.')
       } else if (err?.code === 'email_address_not_authorized' || err?.code === 'signup_disabled') {
         setError('This site can’t send an account link to this address. Ask the person who shared settracker with you, or try the demo.')
+      } else if (/invalid login/i.test(err?.message || '')) {
+        setError('That email and password don’t belong together. No password yet? Ask for a link.')
       } else {
-        setError('We couldn’t send the link. Check your connection and email address, then try again.')
+        setError(byLink ? 'We couldn’t send the link. Check your connection and email address, then try again.' : 'We couldn’t sign you in. Check your connection and try again.')
       }
     } finally {
       inFlight.current = false
@@ -93,13 +106,18 @@ export default function WelcomeFlow({ onSignIn, onGuest, onInstall, installAvail
         </> : <>
           <p>Use your email to start a private concert log or open your existing one.</p>
           <label htmlFor="welcome-email">Email address</label>
-          <input ref={emailInput} id="welcome-email" type="email" required autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false}
+          <input ref={emailInput} id="welcome-email" type="email" required autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false}
             value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" disabled={busy}
             aria-describedby={error ? 'welcome-error' : undefined} />
+          <label htmlFor="welcome-password">Password</label>
+          <input id="welcome-password" type="password" autoComplete="current-password" value={password}
+            onChange={event => setPassword(event.target.value)} disabled={busy} />
+          <button className="wf-primary" type="submit" disabled={busy || !email.trim()}>{busy ? 'One moment…' : 'Sign in'}</button>
         </>}
-        <button className="wf-primary" type="submit" disabled={busy || waiting || !email.trim()}>
-          {busy ? 'Sending…' : waiting ? `Send again in ${remaining}s` : sentEmail ? 'Send another link' : 'Email me a link'}
+        <button className={sentEmail ? 'wf-primary' : 'wf-second'} type="submit" value="link" disabled={busy || waiting || !email.trim()}>
+          {busy && sentEmail ? 'Sending…' : waiting ? `Send again in ${remaining}s` : sentEmail ? 'Send another link' : 'Email me a link instead'}
         </button>
+        {!sentEmail && <p className="wf-hint">New here, or no password yet? Use the link once, then choose a password in Settings.</p>}
         {sentEmail && <button className="wf-link" type="button" disabled={busy} onClick={() => {
           setSentEmail('')
           setError('')

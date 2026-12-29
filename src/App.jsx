@@ -195,7 +195,7 @@ export default function App() {
   // * return values in a dependency array — otherwise the dep array is evaluated
   // * while those const bindings are still in TDZ, causing a runtime crash.
   const guest = useGuestMode()
-  const { user, loading: authLoading, signIn, signOut, dbSleeping, online, canConnect } = useAuth()
+  const { user, loading: authLoading, signIn, withPassword, setPassword, signOut, dbSleeping, online, canConnect } = useAuth()
   const concertLibrary = useConcerts(guestMode ? null : user?.id, canConnect)
   const settingsLibrary = useSettings(guestMode ? null : user?.id, canConnect)
   const { concerts, loaded, loadError: concertLoadError, reload: reloadConcerts, saveConcert, deleteConcert } = concertLibrary
@@ -415,7 +415,7 @@ export default function App() {
     </div>
   )
 
-  if (!user) return <AuthScreen onSignIn={signIn} onGuest={enterGuest} onInstall={handleInstall} installAvailable={!!installPrompt} />
+  if (!user) return <AuthScreen onSignIn={signIn} onPassword={withPassword} onGuest={enterGuest} onInstall={handleInstall} installAvailable={!!installPrompt} />
 
   if (concertLoadError || settingsLoadError) return (
     <main style={{ minHeight: '100vh', padding: 32, background: '#0c0c14', color: '#e2e0ff', fontFamily: 'sans-serif' }}>
@@ -443,6 +443,7 @@ export default function App() {
           onDeleteConcert={deleteConcert}
           onUpdateSetting={saveSetting}
           onUpdateSettings={saveSettings}
+          onSetPassword={setPassword}
           onSignOut={async () => {
             if (!online) return window.alert('Go online to sign out. Your changes are still on this device.')
             const result = await signOut()

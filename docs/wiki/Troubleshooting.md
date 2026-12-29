@@ -7,6 +7,14 @@ Something not doing what you expected? Tap the sentence that sounds like your pr
 ## In the app
 
 <details>
+<summary><b>My log on this device is empty or gone</b></summary>
+<br>
+
+It lives in one browser, at one web address. Open the app in the same browser as before (a private window, or the app inside Instagram, counts as another one) and tap **Open my log on this device**. If the browser's data was cleared, your shows went with it, and a backup is the way to get them back: **Settings**, **Data**, restore.
+
+</details>
+
+<details>
 <summary><b>The sign-in email never arrived</b></summary>
 <br>
 

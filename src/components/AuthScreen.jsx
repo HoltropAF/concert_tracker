@@ -7,7 +7,7 @@ import { TornTicket } from './NightArt'
 // * same screen works in a deployment where guest mode isn't offered.
 // ! Purely presentational: it does not know whether the user is authenticated. App
 // ! decides whether to render this or ConcertTracker.
-export default function AuthScreen({ onSignIn, onPassword, onGuest, onInstall, installAvailable }) {
+export default function AuthScreen({ onSignIn, onPassword, onGuest, onLocal, localShows, onInstall, installAvailable }) {
   const bars = [
     { anim: 'bar1', dur: '0.9s', delay: '0.00s' },
     { anim: 'bar2', dur: '0.7s', delay: '0.12s' },
@@ -84,7 +84,7 @@ export default function AuthScreen({ onSignIn, onPassword, onGuest, onInstall, i
           background: '#13131f', border: '1px solid #1f1f35',
           borderRadius: 16, padding: '24px', marginBottom: 20
         }}>
-          <WelcomeFlow onSignIn={onSignIn} onPassword={onPassword} onGuest={onGuest} onInstall={onInstall} installAvailable={installAvailable} />
+          <WelcomeFlow onSignIn={onSignIn} onPassword={onPassword} onGuest={onGuest} onLocal={onLocal} localShows={localShows} onInstall={onInstall} installAvailable={installAvailable} />
         </div>
         {/* Social links */}
         <div className="auth-block-3" style={{ textAlign: 'center' }}>

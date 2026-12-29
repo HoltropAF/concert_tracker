@@ -9,7 +9,7 @@ function installHint() {
   return 'Open settracker in Chrome or Edge and choose Install app or Add to home screen from the browser menu.'
 }
 
-export default function WelcomeFlow({ onSignIn, onPassword, onGuest, onInstall, installAvailable = false }) {
+export default function WelcomeFlow({ onSignIn, onPassword, onGuest, onLocal, localShows = 0, onInstall, installAvailable = false }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [sentEmail, setSentEmail] = useState('')
@@ -107,7 +107,7 @@ export default function WelcomeFlow({ onSignIn, onPassword, onGuest, onInstall, 
             <p>Check spam or junk, or request another link. Use the newest email. Each link works once.</p>
           </details>
         </> : <>
-          <p>{ownSite ? 'Use your email to start a private concert log or open your existing one.' : <>This site takes no new accounts. <a href="/setup.html">Make your own free copy</a>, with your own database, or look around in the demo.</>}</p>
+          <p>{ownSite ? 'Use your email to start a private concert log or open your existing one.' : <>This site takes no new accounts. <a href="/setup.html">Make your own free copy</a>, with your own database, or keep your log on this device only.</>}</p>
           <label htmlFor="welcome-email">Email address</label>
           <input ref={emailInput} id="welcome-email" type="email" required autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false}
             value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" disabled={busy}
@@ -128,6 +128,10 @@ export default function WelcomeFlow({ onSignIn, onPassword, onGuest, onInstall, 
         }}>Change email</button>}
         {error && <p className="wf-error" id="welcome-error" role="alert">{error}</p>}
       </form>
+      {onLocal && <div className="wf-local">
+        <button className="wf-second" type="button" onClick={onLocal}>{localShows ? 'Open my log on this device' : 'Use it on this device'}</button>
+        <p className="wf-hint">{localShows ? `${localShows} ${localShows === 1 ? 'show' : 'shows'}, only on this device.` : 'No email, no account. Your shows stay in this browser.'}</p>
+      </div>}
       {onGuest && <button className="wf-link" type="button" onClick={onGuest}>Try the demo</button>}
       <details>
         <summary>Install on your device</summary>

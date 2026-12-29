@@ -1,5 +1,6 @@
 import ModalOverlay from './ModalOverlay.jsx';
 import PasswordForm from './PasswordForm'
+import {onDevice} from '../lib/onDevice'
 import {BAND_PALETTES, paletteId, festivalPhotoPaths} from '../lib/festivals'
 import {countdownFor} from '../lib/countdown'
 import {apiFetch} from '../lib/api'
@@ -407,7 +408,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.1.93'
+const APP_VERSION = '1.2.0'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -7913,7 +7914,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         ? <label className={form.photo ? 'st-add__dash' : 'st-add__drop'}>{!form.photo && <span aria-hidden="true">🎫</span>}{photo.busy ? 'Uploading…' : form.photo ? 'Replace photo' : 'Upload photo'}
             <input type="file" accept="image/*" aria-label="Concert photo" disabled={photo.busy} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) photo.upload(file) }} />
           </label>
-        : <p className="st-add__drop">Sign in to upload a photo.</p>}
+        : <p className="st-add__drop">Photos need an account.</p>}
       {photo.error && <p role="alert" className="st-add__error">{photo.error}</p>}
       {form.photo && friends.length > 0 && <div className="st-add__card"><h3>Who's in this photo?</h3><AddChips options={friends} isOn={n => (form.photoTags || []).includes(n)} onToggle={n => toggleIn('photoTags', form.photoTags || [], n)} /></div>}
     </>,
@@ -8299,7 +8300,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
             try { const path = await uploadConcertPhoto(draftId, file); setForm(f => ({ ...f, photo: path, photoPos: null })); }
             catch (err) { setPhotoError(err.message || 'Photo upload failed. Please try again.'); }
             finally { setPhotoBusy(false); }
-          }} /></label> : <p style={{ color: '#9491b8', fontSize: 13 }}>Sign in to upload a photo.</p>}
+          }} /></label> : <p style={{ color: '#9491b8', fontSize: 13 }}>Photos need an account.</p>}
           {photoError && <p role="alert" style={{ color: '#fda4af' }}>{photoError}</p>}
         </div>}
         {(() => {
@@ -9101,7 +9102,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
     if (librarySync && !librarySync.connected) { onNotify('Connect before deleting your library', 'error'); return; }
     setDeleteBusy(true);
     try {
-      const files = await listUserPhotos();
+      const files = onDevice(userEmail) ? [] : await listUserPhotos();
       if (files.length > 0) {
         const { error } = await deletePhotos(files.map(f => f.path));
         if (error) throw error;
@@ -10393,7 +10394,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
 
       {activeSettingsPage === 'offline' && <div className="st-data">
         <h3 className="st-data__head">Your data</h3>
-        {librarySync && userEmail !== 'guest' && <DataRow label="Sync" value={librarySync.pending ? `${librarySync.pending} waiting` : !librarySync.online ? 'offline' : !librarySync.connected ? 'reconnecting' : librarySync.error ? 'not available' : librarySync.syncing ? 'checking…' : 'up to date'}>
+        {librarySync && !onDevice(userEmail) && <DataRow label="Sync" value={librarySync.pending ? `${librarySync.pending} waiting` : !librarySync.online ? 'offline' : !librarySync.connected ? 'reconnecting' : librarySync.error ? 'not available' : librarySync.syncing ? 'checking…' : 'up to date'}>
           <p className="st-data__note">Changes made without internet wait here and are sent when you are back online.</p>
           {librarySync.connected && (librarySync.pending > 0 || librarySync.error) &&
             <button type="button" className="st-outline" disabled={librarySync.syncing} onClick={librarySync.retry}>Sync now</button>}
@@ -10654,16 +10655,17 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       {activeSettingsPage === 'account' && <>
         {/* The account row: "…" opens your name, initials, birthday and sign out. */}
         <div className="st-account">
-          <span className="st-account__avatar" aria-hidden="true">{local.userInitials || (userEmail === 'guest' ? '?' : (userEmail || 'ST').slice(0, 2).toUpperCase())}</span>
-          <span className="st-account__who"><b>{local.userName || 'Your concert log'}</b><small>{userEmail === 'guest' ? 'Guest mode · stored on this device' : userEmail}{navigator.onLine === false ? ' · offline' : ''}</small></span>
+          <span className="st-account__avatar" aria-hidden="true">{local.userInitials || (onDevice(userEmail) ? '?' : (userEmail || 'ST').slice(0, 2).toUpperCase())}</span>
+          <span className="st-account__who"><b>{local.userName || 'Your concert log'}</b><small>{userEmail === 'guest' ? 'Guest mode · stored on this device' : userEmail === 'local' ? 'Only on this device' : userEmail}{navigator.onLine === false ? ' · offline' : ''}</small></span>
           <button type="button" className="st-account__more" aria-expanded={accountOpen} aria-label="Account options" title="Account options" onClick={() => setAccountOpen(o => !o)}>…</button>
         </div>
         {accountOpen && (
           <div className="st-account__body">
-            <button type="button" className="st-account__action" onClick={() => { setInitialsInput(local.userInitials || (userEmail === 'guest' ? '' : (userEmail || 'ST').slice(0, 2).toUpperCase())); setEditingInitials(true) }}>{local.userName ? 'Edit your name and initials' : 'Add your name and initials'}</button>
+            {userEmail === 'local' && <p className="st-data__note">Your shows are only in this browser. Download a backup now and then, under Data.</p>}
+            <button type="button" className="st-account__action" onClick={() => { setInitialsInput(local.userInitials || (onDevice(userEmail) ? '' : (userEmail || 'ST').slice(0, 2).toUpperCase())); setEditingInitials(true) }}>{local.userName ? 'Edit your name and initials' : 'Add your name and initials'}</button>
             <BirthdayCard value={local.birthday} onSave={v => { setLocal(prev => ({ ...prev, birthday: v })); onUpdate('birthday', v) }} />
             {onSetPassword && <PasswordForm email={userEmail} onSave={onSetPassword} />}
-            <button type="button" className="st-account__action" onClick={onSignOut}>{userEmail === 'guest' ? 'Exit guest mode' : 'Log out'}</button>
+            <button type="button" className="st-account__action" onClick={onSignOut}>{userEmail === 'guest' ? 'Exit guest mode' : userEmail === 'local' ? 'Go to the sign-in screen' : 'Log out'}</button>
           </div>
         )}
 
@@ -11625,7 +11627,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
           initialAttendanceMode={showAddAttendance}
           initialWishlist={showAddWishlist}
           initialStatus={showAddStatus}
-          photosEnabled={!!userEmail && userEmail !== 'guest'}
+          photosEnabled={!!userEmail && !onDevice(userEmail)}
           settings={settings}
           onUpdateSetting={onUpdateSetting}
           friends={allFriends}

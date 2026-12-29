@@ -10,6 +10,7 @@
 .welcome-flow .wf-primary{width:100%;background:#a78bfa;color:#0c0c14;border:0;padding:12px;font-weight:700;margin:14px 0 10px}
 .welcome-flow .wf-second{width:100%;background:transparent;border:1px solid #48405e;color:#e2e0ff;padding:12px}
 .welcome-flow .wf-hint{font-size:12.5px;margin:12px 0 0;text-align:center}
+.welcome-flow .wf-local{margin-top:18px;padding-top:18px;border-top:1px solid #48405e}
 .welcome-flow .wf-link{background:transparent;border:0;color:#c4b5fd;padding:10px 0;font-size:13px}
 .welcome-flow .wf-link{display:block;width:100%;text-align:center}
 .welcome-flow label{display:block;color:#d0cde7;font-size:13px;margin:12px 0 8px}

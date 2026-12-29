@@ -42,13 +42,17 @@
 
 ## Start your log
 
-**Just looking?** Open **[settracker-theta.vercel.app](https://settracker-theta.vercel.app/)** and tap **Try the demo**. It's a log that is already filled, and no account is needed.
+There are three ways to use settracker, and all of them are free.
 
-**Want to keep your own shows?** Then you make your own copy, on your own free Vercel and Supabase accounts. Your shows are in your own database, where nobody else can look, and it keeps working whatever happens to mine. My site takes no new accounts.
+| | What you get | Where your shows are |
+| --- | --- | --- |
+| **Try the demo** | A log that is already filled, to look around in | Example shows, gone when you leave |
+| **On this device** | An empty log of your own, right away. No email, no account | Only in that browser, on that one device |
+| **Your own copy** | The same on all your devices, with your own web address | In your own [Supabase](https://supabase.com) database, which only you manage |
 
-1. Follow the [Setup guide](https://github.com/HoltropAF/concert_tracker/wiki/Setup-guide). It takes about twenty minutes, with no coding: one button and a few things to copy
-2. Open your own address, enter your email, tap **Email me a link instead**, and tap the link in your inbox. After that you can choose a password in **Settings**
-3. Tap the round **+** at the bottom right of Shows to add your first show
+**The first two** are at **[settracker-theta.vercel.app](https://settracker-theta.vercel.app/)**: tap **Try the demo** or **Use it on this device**. Then tap the round **+** at the bottom right of Shows to add your first show. Photos and online lookups need your own copy.
+
+**Your own copy** takes about twenty minutes and no coding: one button and a few things to copy. The [Setup guide](https://github.com/HoltropAF/concert_tracker/wiki/Setup-guide) walks you through it. Did you start on one device? A backup brings your shows along. My site takes no new accounts, so your shows are only ever with you.
 
 To keep the app on your phone, choose **Add to Home screen** from your browser's menu.
 

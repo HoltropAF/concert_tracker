@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0 — 29 December 2026
+- Keep a log of your own without an account: tap Use it on this device on the sign-in screen. It starts empty, stays in that browser, and a backup brings it to your own copy later.
+- Deleting everything now also works in the demo.
+
 ## 1.1.93 — 29 December 2026
 - This site no longer takes new accounts. New here? Try the demo, or make your own free copy with your own database. Existing accounts keep working.
 

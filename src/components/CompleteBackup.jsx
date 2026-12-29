@@ -1,5 +1,6 @@
 import {useState} from 'react'
 import {createCompleteBackup, restoreCompleteBackup, validateBackup, MAX_BACKUP_BYTES} from '../lib/completeBackup'
+import {onDevice} from '../lib/onDevice'
 import {listUserPhotos, downloadBackupPhoto, uploadBackupPhoto} from '../lib/photos'
 
 export default function CompleteBackup({concerts,settings,onSaveConcert,onUpdateAll,userEmail,part,onDownloaded}) {
@@ -7,7 +8,7 @@ export default function CompleteBackup({concerts,settings,onSaveConcert,onUpdate
   const [message,setMessage] = useState('')
   const [error,setError] = useState('')
   const [pending,setPending] = useState(null)
-  const guest = userEmail === 'guest'
+  const guest = onDevice(userEmail)
   const run = async action => {
     setBusy(true); setError('')
     try { await action() } catch(e) { setError(e.message); setMessage('') }
@@ -29,7 +30,7 @@ export default function CompleteBackup({concerts,settings,onSaveConcert,onUpdate
     run(async()=>{
       if (file.size > MAX_BACKUP_BYTES) throw new Error('Choose a backup smaller than 200 MB.')
       const data = validateBackup(JSON.parse(await file.text()))
-      if (guest && data.photos.length) throw new Error('Sign in to restore a backup with photos.')
+      if (guest && data.photos.length) throw new Error('This backup has photos, and photos need an account.')
       setPending(data); setMessage('Review the backup before restoring.')
     })
   }

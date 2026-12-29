@@ -3,7 +3,7 @@
 // * comes from:
 // *
 // *   booting     → render nothing, leave the index.html splash up
-// *   guestMode   → ConcertTracker fed from localStorage (useGuestMode)
+// *   guestMode   → ConcertTracker fed from localStorage (useDeviceLog)
 // *   dbSleeping  → the "database is napping" recovery screen
 // *   !user       → AuthScreen
 // *   otherwise   → ConcertTracker fed from Supabase (useSupabase hooks)
@@ -119,65 +119,62 @@ function InstallBanner({ onInstall, onDismiss }) {
 }
 
 // ============================================================
-// GUEST MODE
-// * All state lives in localStorage (guest_concerts / guest_settings).
-// * No Supabase calls are made in guest mode. clearGuest() wipes everything on exit.
-// * SAMPLE_CONCERTS are loaded on first guest visit so there's something to explore.
+// ON THIS DEVICE
+// * Two logs that never touch Supabase and live in localStorage:
+// *   'guest' → the demo. Starts with SAMPLE_CONCERTS and is wiped on exit.
+// *   'local' → your own log without an account. Starts empty and is never wiped on exit.
 // ============================================================
+
+const readJson = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback } }
+const writeJson = (key, value) => {
+  try { localStorage.setItem(key, JSON.stringify(value)); return { error: null } }
+  catch { return { error: new Error('This device has no room left for your log. Download a backup and free up some space.') } }
+}
 
 // * Mirrors the API surface of useConcerts + useSettings so ConcertTracker can be
 // * handed either one without knowing the difference. Saves are synchronous but still
 // * return { error: null } to match the async signature callers expect.
-function useGuestMode() {
-  const [concerts, setConcerts] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('guest_concerts') || '[]').map(mergeBarricade) } catch { return [] }
-  })
+function useDeviceLog(name) {
+  const concertsKey = `${name}_concerts`
+  const settingsKey = `${name}_settings`
+  const [concerts, setConcerts] = useState(() => { try { return readJson(concertsKey, []).map(mergeBarricade) } catch { return [] } })
   const [settings, setSettings] = useState(() => {
-    try {
-      const stored = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('guest_settings') || '{}') }
-      return Array.isArray(stored.showTags) ? { ...stored, showTags: stored.showTags.filter(tag => !isBarricade(tag)) } : stored
-    } catch { return DEFAULT_SETTINGS }
+    const stored = { ...DEFAULT_SETTINGS, ...readJson(settingsKey, {}) }
+    return Array.isArray(stored.showTags) ? { ...stored, showTags: stored.showTags.filter(tag => !isBarricade(tag)) } : stored
   })
-
-  const concertsRef = useRef(concerts)
   const settingsRef = useRef(settings)
-  const saveConcert = useCallback((concert) => {
-    const previous = concertsRef.current
-    const next = previous.some(c => c.id === concert.id)
-      ? previous.map(c => c.id === concert.id ? concert : c) : [...previous, concert]
-    localStorage.setItem('guest_concerts', JSON.stringify(next))
-    concertsRef.current = next; setConcerts(next)
-    return {error:null}
-  }, [])
-  const deleteConcert = useCallback((id) => {
-    const next = concertsRef.current.filter(c => c.id !== id)
-    localStorage.setItem('guest_concerts', JSON.stringify(next))
-    concertsRef.current = next; setConcerts(next)
-    return {error:null}
-  }, [])
-  const saveSettings = useCallback((next) => {
-    localStorage.setItem('guest_settings', JSON.stringify(next))
-    settingsRef.current = next; setSettings(next)
-    return {error:null}
-  }, [])
-  const saveSetting = useCallback((key, value) => saveSettings({...settingsRef.current,[key]:value}), [saveSettings])
 
-  const clearGuest = () => {
-    localStorage.removeItem('guest_concerts')
-    localStorage.removeItem('guest_settings')
-    localStorage.removeItem('guest_mode')
-    clearCelebrated(localStorage, 'guest') // leaving guest mode starts a fresh log
-    clearSeen(localStorage, 'guest')
+  // * Every change starts from what is stored, so a second open tab is not overwritten.
+  const keep = useCallback(change => {
+    const next = change(readJson(concertsKey, []))
+    const result = writeJson(concertsKey, next)
+    if (!result.error) setConcerts(next)
+    return result
+  }, [concertsKey])
+  const saveConcert = useCallback(concert => keep(list => list.some(c => c.id === concert.id)
+    ? list.map(c => c.id === concert.id ? concert : c) : [...list, concert]), [keep])
+  const deleteConcert = useCallback(id => keep(list => list.filter(c => c.id !== id)), [keep])
+  const saveSettings = useCallback(next => {
+    const result = writeJson(settingsKey, next)
+    if (!result.error) { settingsRef.current = next; setSettings(next) }
+    return result
+  }, [settingsKey])
+  const saveSetting = useCallback((key, value) => saveSettings({ ...settingsRef.current, [key]: value }), [saveSettings])
+
+  const clear = () => {
+    localStorage.removeItem(concertsKey)
+    localStorage.removeItem(settingsKey)
+    clearCelebrated(localStorage, name) // leaving the demo starts a fresh log
+    clearSeen(localStorage, name)
   }
 
   const initWithSamples = useCallback((samples, sampleSettings = {}) => {
-    localStorage.setItem('guest_concerts', JSON.stringify(samples))
-    concertsRef.current = samples
+    writeJson(concertsKey, samples)
     setConcerts(samples)
     saveSettings({ ...settingsRef.current, ...sampleSettings })
-  }, [saveSettings])
+  }, [concertsKey, saveSettings])
 
-  return { concerts, settings, saveConcert, deleteConcert, saveSetting, saveSettings, clearGuest, initWithSamples }
+  return { concerts, settings, saveConcert, deleteConcert, saveSetting, saveSettings, clear, initWithSamples }
 }
 
 // ============================================================
@@ -187,14 +184,17 @@ function useGuestMode() {
 export default function App() {
   const [installPrompt, setInstallPrompt] = useState(null)
   const [showBanner, setShowBanner] = useState(false)
-  const [guestMode, setGuestMode] = useState(() => localStorage.getItem('guest_mode') === 'true')
+  // * 'guest' = the demo, 'local' = your own log on this device, '' = an account.
+  const [deviceMode, setDeviceMode] = useState(() => ({ true: 'guest', local: 'local' })[localStorage.getItem('guest_mode')] || '')
+  const guestMode = !!deviceMode
   const [guestBannerDismissed, setGuestBannerDismissed] = useState(false)
   const [pendingSpotifyExchange, setPendingSpotifyExchange] = useState(null)
 
   // * All custom hooks must be declared before any useEffect that references their
   // * return values in a dependency array — otherwise the dep array is evaluated
   // * while those const bindings are still in TDZ, causing a runtime crash.
-  const guest = useGuestMode()
+  const guest = useDeviceLog('guest')
+  const local = useDeviceLog('local')
   const { user, loading: authLoading, signIn, withPassword, setPassword, signOut, dbSleeping, online, canConnect } = useAuth()
   const concertLibrary = useConcerts(guestMode ? null : user?.id, canConnect)
   const settingsLibrary = useSettings(guestMode ? null : user?.id, canConnect)
@@ -326,13 +326,22 @@ export default function App() {
       guest.initWithSamples(SAMPLE_CONCERTS, SAMPLE_SETTINGS)
     }
     setGuestBannerDismissed(false)
-    setGuestMode(true)
+    setDeviceMode('guest')
   }
 
-  const exitGuest = () => {
-    guest.clearGuest()
-    setGuestMode(false)
+  // * Your own log on this device. Asks the browser not to clear it when space runs low.
+  const enterLocal = () => {
+    localStorage.setItem('guest_mode', 'local')
+    navigator.storage?.persist?.().catch(() => {})
+    setDeviceMode('local')
   }
+
+  const leaveDevice = () => {
+    if (deviceMode === 'guest') guest.clear()
+    localStorage.removeItem('guest_mode')
+    setDeviceMode('')
+  }
+  const log = deviceMode === 'local' ? local : guest
 
   const banner = showBanner && <InstallBanner onInstall={handleInstall} onDismiss={() => setShowBanner(false)} />
 
@@ -343,7 +352,7 @@ export default function App() {
     // * The banner takes its own row instead of floating over the app. The
     // * transform makes full-screen views fit the space under it, not the window.
     <div style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
-      {!guestBannerDismissed && (
+      {deviceMode === 'guest' && !guestBannerDismissed && (
         <div style={{
           position: 'relative', flexShrink: 0,
           background: '#13121f', borderBottom: '1px solid #2a2550',
@@ -354,7 +363,7 @@ export default function App() {
           <span style={{ color: '#9491b8' }}>Guest mode</span>
           <button type="button" onClick={() => {
             localStorage.removeItem('guest_mode')
-            setGuestMode(false)
+            setDeviceMode('')
           }} style={{ color: '#a78bfa', font: 'inherit', fontWeight: 600, whiteSpace: 'nowrap', background: 'none', border: 0, cursor: 'pointer' }}>
             Continue with email →
           </button>
@@ -369,15 +378,15 @@ export default function App() {
       <Suspense fallback={null}><SWUpdateBanner /></Suspense>
       <div style={{ flex: 1, minHeight: 0, transform: 'translateZ(0)', '--app-height': '100%' }}>
         <AppErrorBoundary>
-          <SaveTrackedTracker key="guest"
-            concerts={guest.concerts}
-            settings={guest.settings}
-            onSaveConcert={guest.saveConcert}
-            onDeleteConcert={guest.deleteConcert}
-            onUpdateSetting={guest.saveSetting}
-            onUpdateSettings={guest.saveSettings}
-            onSignOut={exitGuest}
-            userEmail="guest"
+          <SaveTrackedTracker key={deviceMode}
+            concerts={log.concerts}
+            settings={log.settings}
+            onSaveConcert={log.saveConcert}
+            onDeleteConcert={log.deleteConcert}
+            onUpdateSetting={log.saveSetting}
+            onUpdateSettings={log.saveSettings}
+            onSignOut={leaveDevice}
+            userEmail={deviceMode}
             settingsLoaded
           />
         </AppErrorBoundary>
@@ -415,7 +424,7 @@ export default function App() {
     </div>
   )
 
-  if (!user) return <AuthScreen onSignIn={signIn} onPassword={withPassword} onGuest={enterGuest} onInstall={handleInstall} installAvailable={!!installPrompt} />
+  if (!user) return <AuthScreen onSignIn={signIn} onPassword={withPassword} onGuest={enterGuest} onLocal={enterLocal} localShows={local.concerts.length} onInstall={handleInstall} installAvailable={!!installPrompt} />
 
   if (concertLoadError || settingsLoadError) return (
     <main style={{ minHeight: '100vh', padding: 32, background: '#0c0c14', color: '#e2e0ff', fontFamily: 'sans-serif' }}>

@@ -9,13 +9,24 @@ This page follows one night, Fontaines D.C. in Amsterdam, from an empty screen t
 <p align="center"><img src="images/scene-ticket.svg" width="100%" alt="You're in: a ticket with its stub torn off, and confetti"></p>
 
 <p align="center">
-  <img src="images/start.png" align="top" width="32%" alt="The sign-in card: 1 your email address, 2 Email me a link instead, 3 Try the demo">
+  <img src="images/start.png" align="top" width="32%" alt="The sign-in card: 1 your email address, 2 Email me a link instead, 3 Use it on this device, 4 Try the demo">
   <img src="images/shows.png" align="top" width="32%" alt="The Shows tab: 1 the round plus, 2 the compass, 3 Upcoming, 4 Want to go">
   <img src="images/add-choice.png" align="top" width="32%" alt="Add a show: 1 the kind of show, 2 Want to go, 3 I have tickets, 4 I went">
   <br><i>Sign in, find the plus, and say what kind of show it is</i>
 </p>
 
-Open your own copy ([this is how you make one](Setup-guide.md)), type your email address **(1)** and tap **Email me a link instead** **(2)**. Tap the link in your inbox and you're in. After that you can choose a password in **Settings**, under your account, and use that from then on. Only looking? [Try the demo](https://settracker-theta.vercel.app/) **(3)** opens a log that's already filled, without an account.
+Open your own copy ([this is how you make one](Setup-guide.md)), type your email address **(1)** and tap **Email me a link instead** **(2)**. Tap the link in your inbox and you're in. After that you can choose a password in **Settings**, under your account, and use that from then on. Only looking? [Try the demo](https://settracker-theta.vercel.app/) **(4)** opens a log that's already filled, without an account.
+
+### Without an account
+
+**Use it on this device** **(3)** opens an empty log of your own, without an email address or a password. It stays in that browser, on that one device, also when you go back to the sign-in screen. Photos need an account, and so do most online lookups; searching for setlists and upcoming shows works three times each. Two things to know:
+
+- **Make a backup now and then**, under **Settings**, **Data**. Clear your browser's data or lose your phone, and that file is the only copy.
+- **On an iPhone, put the app on your home screen first:** Safari can clear a website's storage when you haven't opened it for a week.
+
+Later on, a backup also moves your shows to [your own copy](Setup-guide.md), where they are on all your devices.
+
+### Finding your way
 
 You start on **Shows**. The round **+** **(1)** adds something, and the compass **(2)** in the middle of the bar brings you Home. The other buttons in the bar are **Library**, with your artists, songs, venues and friends, then **Stats** and **Settings**. They work from anywhere, and tapping the one you're on takes you back to its start.
 
@@ -136,7 +147,7 @@ One thing is never in a backup: your ticket files. They stay on the device you a
 
 Your log is yours alone. The database only hands a signed-in person their own shows, settings and photos, so no other user can see or change them. There is no advertising or tracking in the app. What's stored about you is your email address, for signing in, and whatever you put in your log.
 
-In your own copy, that database is yours: nobody else runs it, the maker of settracker included. If you let other people use your copy, remember that whoever runs a database can technically look inside it.
+A log on this device is not in a database at all: it stays in your browser. In your own copy, the database is yours: nobody else runs it, the maker of settracker included. If you let other people use your copy, remember that whoever runs a database can technically look inside it.
 
 <details>
 <summary><b>Which other services are asked</b></summary>

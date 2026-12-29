@@ -13,7 +13,7 @@ settracker remembers the rest. You add the shows you've been to, rate the night,
   <img src="images/badges.png" align="top" hspace="2" width="22%" alt="Your level on a record, and the badges you are working on">
 </p>
 
-**[Open settracker](https://settracker-theta.vercel.app/)** and tap **Try the demo** to look around in a log that's already filled. To keep your own shows, make your own copy with the [Setup guide](Setup-guide.md): it's free, and it's in your own database.
+**[Open settracker](https://settracker-theta.vercel.app/)** and tap **Try the demo** to look around in a log that's already filled. To keep your own shows, tap **Use it on this device**: no email, no account. Want them on all your devices? Make your own free copy with the [Setup guide](Setup-guide.md).
 
 ## Where to go from here
 
@@ -27,7 +27,7 @@ settracker remembers the rest. You add the shows you've been to, rate the night,
 
 ## Questions people ask
 
-**Is it free?** Yes. The demo is, and so is a copy of your own.
+**Is it free?** Yes, all of it: the demo, a log on your device and a copy of your own.
 
 **Can I make an account on your site?** No, it takes no new accounts. That way your data is only ever with you.
 
@@ -39,7 +39,7 @@ settracker remembers the rest. You add the shows you've been to, rate the night,
 
 **What can I do in the demo?** Everything that stays on your own device. Searching for setlists and for upcoming shows works three times each. Looking up photos and venues needs an account, so your own copy.
 
-**What if I lose my phone?** Your log lives online. Sign in on the new phone and it's all there, except for ticket files: those stay on the device you added them on.
+**What if I lose my phone?** With your own copy, your log lives online: sign in on the new phone and it's all there, except for ticket files. A log on this device is only on that phone, so [make a backup](Using-the-app.md) now and then.
 
 **What if the app says its database isn't answering?** A free database falls asleep when nobody has used it for a week. The [Setup guide](Setup-guide.md) shows how to wake yours and keep it awake.
 

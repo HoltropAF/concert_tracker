@@ -2,7 +2,9 @@
 
 <p align="center"><img src="images/header-setup.png" width="100%" alt="Setup guide: a stage of your own"></p>
 
-To keep your own shows, you make your own copy of settracker. Your shows are then in a database that only you manage. It takes about twenty minutes, it's free, and you only click, copy and paste. Only want to look around? [Try the demo](https://settracker-theta.vercel.app/) first; that needs no account. The site itself takes no new accounts.
+With your own copy of settracker, your shows are in a database that only you manage, and on all your devices. It takes about twenty minutes, it's free, and you only click, copy and paste. Only want to look around? [Try the demo](https://settracker-theta.vercel.app/) first; that needs no account.
+
+Is one device enough? Then you don't need this page: tap **Use it on this device** on the sign-in screen and start. You can still make your own copy later and bring your log along with a backup.
 
 There are two ways to have your own.
 

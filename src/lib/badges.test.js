@@ -265,3 +265,11 @@ test('unlock keys list each tier reached so each tier celebrates once', () => {
   assert.equal(describeKey('show-goer:silver'), 'Show goer (silver)')
   assert.equal(describeKey('first-show:earned'), 'First show')
 })
+
+test('trial and error stays hidden until deleting a show cost a badge', () => {
+  const badge = trials => evaluateBadges([], { today, flags: { trials } }).list.find(b => b.id === 'trial-and-error')
+  assert.equal(badge(0).earned, false)
+  assert.equal(badge(0).secret, true)
+  assert.equal(badge(3).value, 3)
+  assert.equal(badge(3).levels, 2)
+})

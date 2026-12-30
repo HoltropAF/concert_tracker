@@ -250,7 +250,7 @@ Under the map, a line says roughly how many kilometres lie between your venues, 
 
 **Stats** has the numbers for one year. Tap any of them to see the shows behind it.
 
-**Badges** are little trophies for your nights out. There are 108, most with levels from bronze up, and together they bring you from Newcomer to Living legend. Your level sits on a record. Some badges are secret, and none of them has anything to do with money.
+**Badges** are little trophies for your nights out. There are 109, most with levels from bronze up, and together they bring you from Newcomer to Living legend. Your level sits on a record. Some badges are secret, and none of them has anything to do with money.
 
 <details>
 <summary><b>How the badges work</b></summary>
@@ -260,7 +260,7 @@ They come in twelve categories: Shows, Festivals, Artists, Venues & cities, Trav
 
 Every level earns XP. The titles are Newcomer (level 1 to 3), Ticket holder (4 to 6), Front row (7 to 10), Backstage pass (11 to 15), Headliner (16 to 20) and Living legend (21 and up).
 
-Up to three badges can sit beside your record: open one you earned and tap **Pin it**. Below it are the three that are nearly yours. **All 108 badges** opens the full list, with search and filters, and an earned badge can be shared as a picture.
+Up to three badges can sit beside your record: open one you earned and tap **Pin it**. Below it are the three that are nearly yours. **All 109 badges** opens the full list, with search and filters, and an earned badge can be shared as a picture.
 
 Only shows you attended count, and a show entered twice counts once. A new badge gives you confetti and a message, once; several at the same time give one message. Because badges come from your shows, they return after you restore a backup. **Celebrations** under **Fun & motion** turns the confetti and messages off.
 

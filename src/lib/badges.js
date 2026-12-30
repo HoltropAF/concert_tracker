@@ -210,6 +210,7 @@ export function badgeStats(concerts, { today, ratingMax = 5, venueInfo = {}, def
     safetyNet: flags.backup ? 1 : 0, profileComplete: flags.profile ? 1 : 0, spotify: flags.spotify ? 1 : 0, installed: flags.installed ? 1 : 0,
     // secrets
     eggVersion: flags.eggVersion ? 1 : 0, eggKonami: flags.eggKonami ? 1 : 0, eggLogo: flags.eggLogo ? 1 : 0, eggEaster: flags.eggEaster ? 1 : 0,
+    trials: flags.trials || 0,
     partyPlanner: b ? 1 : 0,
     tripleDigits: shows.length >= 100 ? 1 : 0,
     nightOwl: countWhere(shows, c => /^\d{2}:\d{2}$/.test(c.showTime || '') && c.showTime >= '23:00') > 0 ? 1 : 0,
@@ -359,6 +360,7 @@ export const BADGES = [
   flag('up-up-down-down', 'secret', 'Up, up, down, down', '🎮', 'eggKonami', 'a famous old cheat code', 'epic', true),
   flag('hello-logo', 'secret', 'Hello, title', '👋', 'eggLogo', 'say hello to the title of the app', 'rare', true),
   flag('egg-hunter', 'secret', 'Egg hunter', '🥚', 'eggEaster', 'find the hidden egg around Easter', 'epic', true),
+  { ...ladder('trial-and-error', 'secret', 'Trial and error', '🧪', 'trials', [1, 3, 5, 10, 25], 'losing a badge by deleting the show that earned it', 'times', 'uncommon'), secret: true },
   flag('party-planner', 'secret', 'Party planner', '🥳', 'partyPlanner', 'tell the app when your birthday is', 'uncommon', true),
   flag('triple-digits', 'secret', 'Triple digits', '💯', 'tripleDigits', 'a very round number of shows', 'epic', true),
   flag('night-owl', 'secret', 'Night owl', '🦉', 'nightOwl', 'a show that starts very late', 'rare', true),

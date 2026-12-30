@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.0 — 30 December 2026
+- A new secret badge: Trial and error. It counts how often a badge disappears because you delete the show that earned it. A delete you undo doesn't count.
+
 ## 1.2.0 — 29 December 2026
 - Keep a log of your own without an account: tap Use it on this device on the sign-in screen. It starts empty, stays in that browser, and a backup brings it to your own copy later.
 - Deleting everything now also works in the demo.

@@ -11156,17 +11156,21 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
   // * removes its files).
   const deleteWithUndo = useCallback(async id => {
     const removed = concerts.find(c => c.id === id)
+    const badgeGone = !!removed && badges.losesBadge(id)
     const result = await onDeleteConcert(id)
     if (!result?.error && removed) {
       buzz('delete')
+      // * Counts for the badge Trial and error once Undo is off the screen, so its message does not take Undo's place.
+      const trial = badgeGone ? setTimeout(() => setFunPref('trials', getFunPrefs().trials + 1), 6500) : null
       notify(UNDO_LINES.removed, 'success', { action: { label: 'Undo', onClick: async () => {
         const back = await onSaveConcert(removed)
+        if (!back?.error) clearTimeout(trial)
         notify(back?.error ? 'Could not restore the show' : UNDO_LINES.undone, back?.error ? 'error' : 'success')
       } } })
       return { ...(result || {}), undoOffered: true }
     }
     return result
-  }, [concerts, onDeleteConcert, onSaveConcert, notify])
+  }, [concerts, onDeleteConcert, onSaveConcert, notify, badges])
 
   useEffect(() => () => {
     if (toastTimer.current) clearTimeout(toastTimer.current)

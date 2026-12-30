@@ -19,15 +19,16 @@ const installed = () => {
 // * of a pile of popups.
 export function useBadges({ concerts, scope, ratingMax = 5, ready = true, settings = {} }) {
   const { prefs } = useFunPrefs()
-  const result = useMemo(() => evaluateBadges(concerts, {
+  const evaluate = shows => evaluateBadges(shows, {
     today: localDay(), ratingMax,
     venueInfo: settings.venueInfo || {}, festivalExtras: settings.festivalExtras || {}, defaultCountry: settings.defaultCountry || '', birthday: settings.birthday || null,
     flags: {
       backup: !!settings.lastExportAt, spotify: !!settings.spotifyAccessToken,
       profile: !!(settings.userName && settings.birthday), installed: installed(),
-      eggVersion: prefs.eggVersion, eggKonami: prefs.eggKonami, eggLogo: prefs.eggLogo, eggEaster: prefs.eggEaster,
+      eggVersion: prefs.eggVersion, eggKonami: prefs.eggKonami, eggLogo: prefs.eggLogo, eggEaster: prefs.eggEaster, trials: prefs.trials,
     },
-  }), [concerts, ratingMax, settings.venueInfo, settings.festivalExtras, settings.defaultCountry, settings.birthday, settings.lastExportAt, settings.spotifyAccessToken, settings.userName, prefs.eggVersion, prefs.eggKonami, prefs.eggLogo, prefs.eggEaster])
+  })
+  const result = useMemo(() => evaluate(concerts), [concerts, ratingMax, settings.venueInfo, settings.festivalExtras, settings.defaultCountry, settings.birthday, settings.lastExportAt, settings.spotifyAccessToken, settings.userName, prefs.eggVersion, prefs.eggKonami, prefs.eggLogo, prefs.eggEaster, prefs.trials])
 
   useEffect(() => {
     if (!ready) return
@@ -51,5 +52,6 @@ export function useBadges({ concerts, scope, ratingMax = 5, ready = true, settin
     }
   }, [result, scope, ready])
 
-  return result
+  // * losesBadge: would deleting this show take a badge with it?
+  return useMemo(() => ({ ...result, losesBadge: id => { const left = evaluate(concerts.filter(c => c.id !== id)).keys; return [...result.keys].some(k => !left.has(k)) } }), [result])
 }

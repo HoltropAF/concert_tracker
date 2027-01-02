@@ -70,6 +70,7 @@ import { isSectionRow, isSectionEnd, SECTION_END, locationNoteRange, setLocation
 import { uploadConcertPhoto, deleteConcertPhoto, getPhotoUrl, uploadArtistPhoto, deleteArtistPhoto, listUserPhotos, deletePhotos, readOfflinePhoto } from '../lib/photos'
 import OfflinePhotos from './OfflinePhotos'
 import CriedOptions from './CriedOptions'
+import GrowingTextarea from './GrowingTextarea'
 import SongSheet from './SongSheet'
 import TicketSync from './TicketSync'
 import {deleteCloudTickets} from '../lib/ticketSync'
@@ -1478,10 +1479,10 @@ function SetlistSection({ concert, settings, numberOffset = 0, star = null, star
                 {readOnly && song.cried && <span title="I cried" aria-label="I cried">💧</span>}
                 {isMent && (readOnly
                   ? song.sectionNote && <div style={{ flexBasis: '100%', fontSize: 12, lineHeight: 1.5, fontStyle: 'italic', color: '#a5a3b1', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{song.sectionNote}</div>
-                  : <textarea aria-label={`What did they talk about during ${song.label}?`} placeholder="What did they talk about?" defaultValue={song.sectionNote || ''} key={`section-note-${i}-${song.label}`} maxLength={2000} rows={2} onBlur={e => { const sectionNote = e.target.value.trim(); if (sectionNote !== (song.sectionNote || '')) save(songs.map((s, j) => j === i ? { ...s, sectionNote } : s)); }} style={{ ...inputStyle, flexBasis: '100%', minWidth: 0, fontSize: 16, resize: 'vertical' }} />)}
+                  : <GrowingTextarea aria-label={`What did they talk about during ${song.label}?`} placeholder="What did they talk about?" defaultValue={song.sectionNote || ''} key={`section-note-${i}-${song.label}`} maxLength={2000} rows={2} onBlur={e => { const sectionNote = e.target.value.trim(); if (sectionNote !== (song.sectionNote || '')) save(songs.map((s, j) => j === i ? { ...s, sectionNote } : s)); }} style={{ ...inputStyle, flexBasis: '100%', minWidth: 0, fontSize: 16 }} />)}
                 {song.cried && (readOnly
                   ? song.criedNote && <div style={{ flexBasis: '100%', fontSize: 12, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{song.criedNote}</div>
-                  : <input aria-label={`Why I cried during ${song.label}`} placeholder="Optional memory — what moved you?" defaultValue={song.criedNote || ''} key={`cried-note-${i}-${song.label}`} maxLength={1000} onBlur={e => { const criedNote = e.target.value.trim(); if (criedNote !== (song.criedNote || '')) save(songs.map((s, j) => j === i ? { ...s, criedNote } : s)); }} style={{ ...inputStyle, flexBasis: '100%', minWidth: 0 }} />)}
+                  : <GrowingTextarea rows={1} aria-label={`Why I cried during ${song.label}`} placeholder="Optional memory — what moved you?" defaultValue={song.criedNote || ''} key={`cried-note-${i}-${song.label}`} maxLength={1000} onBlur={e => { const criedNote = e.target.value.trim(); if (criedNote !== (song.criedNote || '')) save(songs.map((s, j) => j === i ? { ...s, criedNote } : s)); }} style={{ ...inputStyle, flexBasis: '100%', minWidth: 0 }} />)}
               </div>;
             }
             const name = getSongName(song);
@@ -1529,7 +1530,7 @@ function SetlistSection({ concert, settings, numberOffset = 0, star = null, star
                 <button type="button" draggable onDragStart={e => { dragRow.current = i; e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => { dragRow.current = null; }} aria-label={`Drag ${name}`} style={{ cursor: 'grab', background: 'none', color: '#9491b8', border: 0, padding: '8px 2px' }}>⠿</button>
                 <button type="button" aria-label={`Edit ${name}`} onClick={() => setEditPanelIdx(i)} style={{ flex: 1, minWidth: 0, minHeight: 48, display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 0, padding: '4px 0', textAlign: 'left', cursor: 'pointer', color: '#c4c2f0' }}>
                   <span style={{ color: '#9491b8', fontSize: 10, fontFamily: "'DM Mono', monospace", width: 18, textAlign: 'right', flexShrink: 0 }}>{isIntroLike ? '' : numberOffset + songs.slice(0, i + 1).filter(row => !isSectionRow(row) && getSongSectionLabel(row) !== 'INTRO').length}</span>
-                  <span style={{ flex: 1, minWidth: 0, fontSize: 14, overflowWrap: 'anywhere' }}>{name}{info && <span style={{ display: 'block', fontSize: 11, fontStyle: 'italic', color: '#8b89ab', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{info}</span>}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 14, overflowWrap: 'anywhere' }}>{name}{info && <span style={{ display: 'block', fontSize: 11, fontStyle: 'italic', color: '#8b89ab', whiteSpace: 'pre-wrap' }}>{info}</span>}</span>
                   <span style={{ fontSize: 12, flexShrink: 0 }}>{(criedSong !== undefined ? criedSong : concert.criedSong) === name ? '💧' : ''}{guests.length ? '🎤' : ''}{varies ? '🔀' : ''}{cover ? '↺' : ''}</span>
                   <span aria-hidden="true" style={{ color: '#6b6a8f', fontSize: 16 }}>›</span>
                 </button>
@@ -1615,12 +1616,14 @@ function SetlistSection({ concert, settings, numberOffset = 0, star = null, star
               <button onClick={() => setFetchState('idle')} style={{ marginLeft: 8, background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 11, cursor: 'pointer' }}>dismiss</button>
             </div>
           )}
+          <div style={{ borderTop: '1px solid #34345a', marginTop: 20, paddingTop: 14, marginBottom: 8, fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em' }}>{songs.length ? 'Replace the list from setlist.fm' : 'Import from setlist.fm'}</div>
           <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
             <input aria-label="Paste setlist.fm show URL…" value={urlInput} onChange={e => setUrlInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && urlInput && fetchByUrl()} placeholder="Paste setlist.fm show URL…" style={inputStyle} />
             <button onClick={fetchByUrl} disabled={!urlInput.trim() || fetchState === 'loading'} style={{ background: 'none', border: '1px solid #2a4a3a', borderRadius: 6, color: '#a78bfa', fontSize: 11, padding: '0 12px', cursor: 'pointer', opacity: !urlInput.trim() ? 0.4 : 1 }}>
               {fetchState === 'loading' ? '…' : 'Import'}
             </button>
           </div>
+          <div style={{ borderTop: '1px solid #34345a', marginTop: 14, paddingTop: 14, marginBottom: 8, fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em' }}>Add to the list</div>
           <div role="group" aria-label="Add a moment" style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
             {['Ment', 'Encore', 'VCR'].map(label => <button key={label} type="button" onClick={() => save(insertMoment(songs, insertAt === 'end' ? songs.length - 1 : Number(insertAt) - 1, label))} style={{ flex: 1, minHeight: 44, borderRadius: 99, border: '1px solid #2e2e50', background: 'none', color: '#c4c2f0', cursor: 'pointer' }}>+ {label}</button>)}
           </div>
@@ -3059,7 +3062,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
 
           /* ── NOTES ── */
           { title: 'Notes', content: <>
-            <textarea aria-label="Notes for the day" value={form.notes || ''} onChange={e => update('notes', e.target.value)} rows={3} style={{...inputStyle,resize:'vertical'}} placeholder="Any notes..." />
+            <GrowingTextarea aria-label="Notes for the day" value={form.notes || ''} onChange={e => update('notes', e.target.value)} rows={3} style={{...inputStyle,resize:'vertical'}} placeholder="Any notes..." />
           </> },
 
         ].filter(({title})=>past || title!=='Photo').map(({ title, content }) => (
@@ -7833,7 +7836,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
           <CriedOptions setlist={form.setlist} />
         </select>
       </div>}
-      <div className="st-add__card"><h3>Notes</h3><textarea aria-label="Notes" rows={3} value={form.notes || ''} placeholder="Any notes..." onChange={e => update('notes', e.target.value)} /></div>
+      <div className="st-add__card"><h3>Notes</h3><GrowingTextarea aria-label="Notes" rows={3} value={form.notes || ''} placeholder="Any notes..." onChange={e => update('notes', e.target.value)} /></div>
     </>,
     Photo: <>
       {form.photo && <div className="st-add__card"><PhotoAdjust path={form.photo} pos={form.photoPos} onChange={v => update('photoPos', v)} /></div>}
@@ -7945,7 +7948,7 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         {missingFields.length > 0 && <p id="add-show-errors" role="alert" className="st-add__error">Please complete: {missingFields.join(', ')}.</p>}
         {known && <div className="st-add__card st-add__known"><div><h3>Already filled in</h3><b>{[form.artist, form.tour].filter(Boolean).join(' · ')}</b><small>{known}</small></div><button type="button" className="st-add__link" onClick={() => setStep(0)}>Edit</button></div>}
         {pages[names[step]]}
-        {editShow && mode !== 'log' && step === names.length - 1 && <div className="st-add__card"><h3>Notes</h3><textarea aria-label="Notes" rows={3} value={form.notes || ''} placeholder="Any notes..." onChange={e => update('notes', e.target.value)} /></div>}
+        {editShow && mode !== 'log' && step === names.length - 1 && <div className="st-add__card"><h3>Notes</h3><GrowingTextarea aria-label="Notes" rows={3} value={form.notes || ''} placeholder="Any notes..." onChange={e => update('notes', e.target.value)} /></div>}
         {editShow && step === 0 && !wish && <button type="button" className="st-add__dash" onClick={() => update('wishlist', true)}>Move back to want to go</button>}
         {editShow && step === 0 && onFestival && <button type="button" className="st-add__dash" onClick={onFestival}>Change to festival</button>}
         {editShow && step === 0 && onDelete && (confirmDelete
@@ -8530,7 +8533,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
               {foldCard('Acts seen', <FestivalActsSection acts={form.acts || []} onChange={v => update('acts', v)} startDate={form.date} endDate={form.endDate} ratingMax={settings.ratingSystem || 5} allArtists={allArtists} />, (form.acts || []).length > 0)}
               {!form.wishlist && !quickUpcoming && foldCard('Your experience', experienceContent, !!(form.rating || form.seenAs !== 'Headliner'))}
               {foldCard('Financial', financialContent, !!((form.tickets || []).length || (form.merch || []).length))}
-              {foldCard('Notes', <textarea value={form.notes} onChange={e => update('notes', e.target.value)} rows={3} style={{ ...inputStyle, resize: 'vertical' }} placeholder="Any notes..." />, !!form.notes)}
+              {foldCard('Notes', <GrowingTextarea value={form.notes} onChange={e => update('notes', e.target.value)} rows={3} style={{ ...inputStyle, resize: 'vertical' }} placeholder="Any notes..." />, !!form.notes)}
             </>
           );
 
@@ -8624,7 +8627,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
               </>)}
               {!form.wishlist && !quickUpcoming && foldCard('Your experience', experienceContent, !!(form.rating || form.seenAs !== 'Headliner'))}
               {foldCard('Financial', financialContent, !!((form.tickets || []).length || (form.merch || []).length))}
-              {foldCard('Notes', <textarea value={form.notes} onChange={e => update('notes', e.target.value)} rows={3} style={{ ...inputStyle, resize: 'vertical' }} placeholder="Any notes..." />, !!form.notes)}
+              {foldCard('Notes', <GrowingTextarea value={form.notes} onChange={e => update('notes', e.target.value)} rows={3} style={{ ...inputStyle, resize: 'vertical' }} placeholder="Any notes..." />, !!form.notes)}
             </>
           );
         })()}
@@ -10759,7 +10762,7 @@ function EveningPlanFields({ concert, inputStyle, onChange }) {
         <details style={{ flex: 1, minWidth: 0 }}>
           <summary style={{ cursor: 'pointer', padding: '13px 0', color: '#a78bfa', fontSize: 12 }}>Advanced options</summary>
           <div style={{ display: 'grid', gap: 8, paddingBottom: 4 }}>
-            <label>Notes<textarea rows={2} value={row.note || ''} onChange={e => update(row.id, 'note', e.target.value)} style={{ ...fieldStyle, resize: 'vertical' }} /></label>
+            <label>Notes<GrowingTextarea rows={2} value={row.note || ''} onChange={e => update(row.id, 'note', e.target.value)} style={{ ...fieldStyle, resize: 'vertical' }} /></label>
             <label>Link<input type="url" value={row.link || ''} onChange={e => update(row.id, 'link', e.target.value)} placeholder="https://…" style={fieldStyle} /></label>
             <label>Link text<input value={row.linkText || ''} onChange={e => update(row.id, 'linkText', e.target.value)} placeholder="e.g. Directions" style={fieldStyle} /></label>
           </div>

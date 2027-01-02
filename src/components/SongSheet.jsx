@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ModalOverlay from './ModalOverlay'
+import GrowingTextarea from './GrowingTextarea'
 import PerformanceDetails from './PerformanceDetails'
 import { songGuestNames, uniqueGuestNames } from '../lib/setlistRows'
 
@@ -65,7 +66,7 @@ export default function SongSheet({ song, position, cried, onCried, guestOptions
           <button type="button" aria-label="Next song" disabled={!onNext} onClick={onNext && leave(onNext)} style={{ ...step, opacity: onNext ? 1 : 0.25 }}>›</button>
         </div>
 
-        <textarea aria-label="Note" rows={3} value={note} placeholder="Note: switched lyrics, acoustic version…" onChange={e => setNote(e.target.value)} onBlur={commit} style={{ ...field, marginTop: 10, resize: 'vertical' }} />
+        <GrowingTextarea aria-label="Note" rows={3} value={note} placeholder="Note: switched lyrics, acoustic version…" onChange={e => setNote(e.target.value)} onBlur={commit} style={{ ...field, marginTop: 10 }} />
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
           {onCried && <button type="button" aria-pressed={cried} onClick={() => { commit(); onCried(!cried) }} style={chip(cried)}>💧 Cried</button>}

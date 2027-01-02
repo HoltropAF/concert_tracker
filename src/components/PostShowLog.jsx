@@ -1,3 +1,4 @@
+import GrowingTextarea from './GrowingTextarea'
 import {apiFetch} from '../lib/api'
 import { useEffect, useState } from 'react'
 import ShowControlSheet from './ShowControlSheet'
@@ -76,7 +77,7 @@ export default function PostShowLog({ concert, concerts, ratingMax, onSave, onCl
     </details>}
     <div style={{display:'grid',gap:8}}>
       <label style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>Rating <select style={input} value={rating} onChange={e=>setRating(e.target.value)}><option value="">Optional</option>{Array.from({length:ratingMax},(_,index)=><option key={index+1} value={index+1}>{index+1} / {ratingMax}</option>)}</select></label>
-      <label style={{display:'grid',gap:4}}>Notes<textarea rows={2} style={input} value={notes} onChange={e=>setNotes(e.target.value)} /></label>
+      <label style={{display:'grid',gap:4}}>Notes<GrowingTextarea rows={2} style={input} value={notes} onChange={e=>setNotes(e.target.value)} /></label>
       <button type="button" disabled={saving} onClick={submit} style={{...input,minHeight:44,background:'#a78bfa',color:'#0c0c14',fontWeight:700}}>{saving?'Saving…':looking?'I went · Save without a setlist':'I went · Save log'}</button>
       {error && <div role="alert" style={{color:'#fda4af'}}>{error}</div>}
     </div>

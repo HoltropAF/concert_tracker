@@ -2494,6 +2494,23 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
             );
           })()}
 
+          {/* Link this night's songs to Spotify, per act */}
+          {detailTab === 'setlist' && past && !isFestival && onSave && (() => {
+            const lists = [
+              { name: concert.artist, rows: normalizeSetlistRows(concert.setlist), patch: rows => ({ setlist: rows }) },
+              ...Object.entries(concert.supportSetlists || {}).map(([name, set]) => ({ name, rows: normalizeSetlistRows(set), patch: rows => ({ supportSetlists: { ...concert.supportSetlists, [name]: rows } }) })),
+            ].filter(list => performanceSongs(list.rows).length > 0);
+            if (!lists.length) return null;
+            if (!settings.spotifyAccessToken) return <p style={{ color: 'var(--text-muted)', fontSize: 12, margin: 0 }}>To link these songs, connect Spotify in Settings &gt; Links.</p>;
+            return lists.map(list => (
+              <button key={list.name} type="button" onClick={() => setSpotifyMatcher({ songs: list.rows, artist: list.name, onSave: rows => onSave({ ...concert, ...list.patch(rows) }, { notify: true }) })}
+                style={{ minHeight: 44, borderRadius: 10, border: '1px solid #1DB954', background: 'none', color: '#1DB954', fontFamily: "'DM Mono', monospace", fontSize: 12, cursor: 'pointer' }}>
+                {performanceSongs(list.rows).every(song => song?.spotifyId) ? 'Manage Spotify links' : 'Link songs to Spotify'}{lists.length > 1 ? ` · ${list.name}` : ''}
+              </button>
+            ));
+          })()}
+          {spotifyMatcher && <SpotifyMatcher artist={spotifyMatcher.artist} songs={spotifyMatcher.songs} concerts={concerts} settings={settings} saveSettings={onUpdateSettings || (() => {})} onSave={spotifyMatcher.onSave} onClose={() => setSpotifyMatcher(null)} />}
+
         </div>
 
         {postShowOpen && concert.type === 'festival' && (canLogPostShow(concert) || (iWentNow && canLogPostShow(concert, '9999-12-31'))) && <PostShowLog concert={concert} concerts={concerts} ratingMax={settings.ratingSystem||5} onSave={onSave} onClose={() => setPostShowOpen(false)} />}

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.1 — 2 January 2027
+- The seat map box under the picture is gone: tap the picture instead. With a venue drawing, "Use my own seat map" is under Edit pin.
+
 ## 1.6.0 — 2 January 2027
 - Your spot and seat map can be added from the Photo step: tap the picture to turn it around.
 - What made you cry can be a moment too, such as the encore or a ment, not only a song.

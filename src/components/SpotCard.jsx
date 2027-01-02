@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Dialog from './Dialog'
 import StageMap from './StageMap'
-import { SeatMapEntry, SeatMapSheet, SeatMapThumb, SeatMapView, SeatPinDialog, seatText } from './SeatMap'
+import { SeatMapSheet, SeatMapView, SeatPinDialog, seatText } from './SeatMap'
 import { seatMapOf } from '../lib/seatMap'
 import { VIEW, layoutById, layoutChoices, layoutIdFor, parseLayoutCode, readLayouts, spotOf, spotText, suggestLayout } from '../lib/stageLayout'
 
@@ -12,7 +12,7 @@ const field = { width: '100%', boxSizing: 'border-box', minHeight: 44, backgroun
 const ghost = { minHeight: 44, padding: '0 14px', borderRadius: 10, border: '1px solid #2e2e50', background: 'none', color: '#c4c2f0', fontFamily: MONO, fontSize: 12, cursor: 'pointer' }
 const main = { ...ghost, border: 0, background: 'var(--accent)', color: '#0c0c14', fontWeight: 700 }
 
-function Editor({ concert, concerts, settings, onSave, onUpdateSetting, onClose }) {
+function Editor({ concert, concerts, settings, onSave, onUpdateSetting, onClose, onOwnMap = null }) {
   const existing = spotOf(concert)
   const added = readLayouts(settings.stageLayouts)
   const [layoutId, setLayoutId] = useState(existing ? layoutIdFor(concert, existing.layout) : suggestLayout(concerts, concert))
@@ -51,6 +51,7 @@ function Editor({ concert, concerts, settings, onSave, onUpdateSetting, onClose 
         <label style={{ flex: '1 1 110px', fontSize: 10, fontFamily: MONO, color: 'var(--text-muted)' }}>Block (optional)<input value={block} maxLength={30} onChange={e => setBlock(e.target.value)} style={field} /></label>
         <label style={{ flex: '1 1 90px', fontSize: 10, fontFamily: MONO, color: 'var(--text-muted)' }}>Row (optional)<input value={row} maxLength={30} onChange={e => setRow(e.target.value)} style={field} /></label>
       </div>
+      {onOwnMap && <button type="button" style={{ ...ghost, width: '100%', marginTop: 10 }} onClick={onOwnMap}>Use my own seat map</button>}
       <details style={{ marginTop: 10 }}>
         <summary style={{ minHeight: 40, cursor: 'pointer', fontSize: 13, color: 'var(--accent)' }}>Add a layout</summary>
         <label style={{ display: 'block', fontSize: 10, fontFamily: MONO, color: 'var(--text-muted)' }}>Layout code
@@ -140,9 +141,7 @@ export default function SpotCard({ concert, concerts = [], settings = {}, onSave
         {map && seat && !!onSave && <button type="button" onClick={() => setPinning(true)} style={corner}>{seat.pin ? 'Move my pin' : 'Drop my pin'}</button>}
         {map && !seat && !empty && can && <button type="button" onClick={() => setOpen(true)} style={corner}>{spot ? 'Edit pin' : 'Add your pin'}</button>}
       </div>
-      {!seat && canAdd && <SeatMapEntry onClick={() => setSheet(true)} sub="4 steps, shown behind your photo" style={{ marginTop: 8 }} />}
-      {seat && !!onSave && <SeatMapThumb map={seat} settings={settings} onClick={() => setPinning(true)} />}
-      {open && <Editor concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} onClose={() => setOpen(false)} />}
+      {open && <Editor concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} onClose={() => setOpen(false)} onOwnMap={canAdd ? () => { setOpen(false); setSheet(true) } : null} />}
       {pinning && <SeatPinDialog concert={concert} settings={settings} onSave={save} onClose={() => setPinning(false)} onReplace={() => { setPinning(false); setSheet(true) }} />}
       {sheet && <SeatMapSheet concert={concert} settings={settings} onSave={save} onClose={() => setSheet(false)} onSaved={() => setFace('map')} />}
     </div>

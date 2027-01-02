@@ -417,7 +417,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.6.2'
+const APP_VERSION = '1.6.3'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -7763,10 +7763,6 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         {field('date', wish ? 'Date (if known)' : 'Date *', { type: 'date', value: form.date === '9999-12-31' ? '' : form.date || '' })}
         {future && <p className="st-add__hint">This date is still to come, so it is saved as upcoming.</p>}
         {field('tour', 'Tour', { placeholder: 'Tour name (optional)' })}
-        {(mode === 'past' || mode === 'log') && <>
-          <button type="button" className="st-add__dash" disabled={!form.artist || !form.date || setlist.status === 'loading'} onClick={setlist.auto}>{setlist.status === 'loading' ? 'Searching setlist.fm…' : '✨ Auto-fill from setlist.fm'}</button>
-          {setlist.message && <p className="st-add__hint" role="status">{setlist.message}</p>}
-        </>}
       </div>
       <details className="st-add__card">
         <summary>Lineup & genre</summary>

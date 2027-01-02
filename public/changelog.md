@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.3 — 2 January 2027
+- Auto-fill from setlist.fm is now only in the Songs step.
+
 ## 1.6.2 — 2 January 2027
 - Searching a song by hand shows results as you type, and says why when there are none.
 

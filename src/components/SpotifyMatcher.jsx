@@ -57,7 +57,14 @@ const extractTrack = t => ({
 
 // Inline free-text Spotify search, expanded under a single song row when the
 // automatic match was wrong, low-confidence or not found.
-function ManualSearchPanel({ query, setQuery, onSearch, loading, results, onPick, onCancel }) {
+function ManualSearchPanel({ query, setQuery, onSearch, loading, results, problem, onPick, onCancel }) {
+  // * Searches by itself shortly after you stop typing; Enter and the button search at once.
+  useEffect(() => {
+    if (query.trim().length < 2) return
+    const timer = setTimeout(onSearch, 400)
+    return () => clearTimeout(timer)
+  }, [query])
+  const status = loading ? 'searching…' : problem || (results === null ? 'type to search Spotify' : results.length ? '' : 'nothing found, try fewer words')
   return (
     <div style={{ marginTop: 8, background: '#0e0e1a', borderRadius: 8, padding: 10, border: '1px solid #1f1f35' }}>
       <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
@@ -77,10 +84,8 @@ function ManualSearchPanel({ query, setQuery, onSearch, loading, results, onPick
           {loading ? '…' : 'Search'}
         </button>
       </div>
-      {results.length === 0 && !loading && (
-        <div style={{ fontSize: 10, color: '#3a3858', fontFamily: "'DM Mono', monospace", padding: '4px 0' }}>type to search Spotify</div>
-      )}
-      {results.map(track => (
+      {status && <div role="status" style={{ fontSize: 11, color: problem && !loading ? '#fbbf24' : '#8b89ab', fontFamily: "'DM Mono', monospace", padding: '4px 0' }}>{status}</div>}
+      {(results || []).map(track => (
         <button key={track.id} onClick={() => onPick(track)}
           style={{ width: '100%', textAlign: 'left', background: 'none', border: '1px solid #1f1f35', borderRadius: 6, padding: '7px 10px', cursor: 'pointer', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
           {track.albumArt
@@ -125,6 +130,8 @@ export default function SpotifyMatcher({ artist, songs: rows, concerts = [], set
   const [manualLoading, setManualLoading] = useState(new Set())
   const cancelled = useRef(false)
   const tokenRef = useRef(null)
+  const [problem, setProblem] = useState('')
+  const searches = useRef({})
 
   useEffect(() => {
     cancelled.current = false
@@ -144,7 +151,7 @@ export default function SpotifyMatcher({ artist, songs: rows, concerts = [], set
   // * song can't abort the run() loop partway through the setlist.
   async function searchSpotify(query, limit = 5) {
     const token = await getToken()
-    if (!token) return []
+    if (!token) { setProblem('Spotify signed you out. Connect again in Settings > Links.'); return [] }
     try {
       const q = encodeURIComponent(query)
       let r = await fetch(`https://api.spotify.com/v1/search?q=${q}&type=track&limit=${limit}`, {
@@ -156,10 +163,14 @@ export default function SpotifyMatcher({ artist, songs: rows, concerts = [], set
           headers: { Authorization: `Bearer ${token}` }
         })
       }
-      if (!r.ok) return []
+      if (!r.ok) {
+        setProblem(r.status === 401 ? 'Spotify signed you out. Connect again in Settings > Links.' : r.status === 429 ? 'Spotify is busy. Try again in a moment.' : `Spotify refused the search (error ${r.status}).`)
+        return []
+      }
+      setProblem('')
       const data = await r.json()
       return (data.tracks?.items || []).filter(t => t?.id).map(extractTrack)
-    } catch { return [] }
+    } catch { setProblem('Could not reach Spotify. Check your connection.'); return [] }
   }
 
   // * The initial auto-match pass. Deliberately sequential with a 120ms gap rather
@@ -210,7 +221,7 @@ export default function SpotifyMatcher({ artist, songs: rows, concerts = [], set
   const openPanel = (i) => {
     setPanelOpen(prev => new Set([...prev, i]))
     setManualQuery(prev => ({ ...prev, [i]: getSongName(songs[i]) }))
-    setManualResults(prev => ({ ...prev, [i]: [] }))
+    setManualResults(prev => ({ ...prev, [i]: null }))
   }
   const closePanel = (i) => setPanelOpen(prev => { const n = new Set(prev); n.delete(i); return n })
 
@@ -218,7 +229,11 @@ export default function SpotifyMatcher({ artist, songs: rows, concerts = [], set
     const q = (manualQuery[i] || '').trim()
     if (!q) return
     setManualLoading(prev => new Set([...prev, i]))
-    const items = await searchSpotify(q, 5)
+    const seq = searches.current[i] = (searches.current[i] || 0) + 1
+    // * This artist's tracks first; anything else (a cover's original, say) if there are none.
+    let items = await searchSpotify(`${q} artist:${songArtist(songs[i], artist)}`, 5)
+    if (!items.length) items = await searchSpotify(q, 5)
+    if (seq !== searches.current[i]) return // a newer search is on its way
     setManualResults(prev => ({ ...prev, [i]: items }))
     setManualLoading(prev => { const n = new Set(prev); n.delete(i); return n })
   }
@@ -314,7 +329,7 @@ export default function SpotifyMatcher({ artist, songs: rows, concerts = [], set
             const choice = choices[i]
             const isRemoved = removals.has(i)
             const hasPanelOpen = panelOpen.has(i)
-            const mResults = manualResults[i] || []
+            const mResults = manualResults[i] ?? null
             const mLoading = manualLoading.has(i)
 
             const Dot = ({ color }) => (
@@ -336,6 +351,7 @@ export default function SpotifyMatcher({ artist, songs: rows, concerts = [], set
                 onSearch={() => handleManualSearch(i)}
                 loading={mLoading}
                 results={mResults}
+                problem={problem}
                 onPick={t => pickTrack(i, t)}
                 onCancel={() => closePanel(i)}
               />

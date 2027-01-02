@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.2 — 2 January 2027
+- Searching a song by hand shows results as you type, and says why when there are none.
+
 ## 1.6.1 — 2 January 2027
 - The seat map box under the picture is gone: tap the picture instead. With a venue drawing, "Use my own seat map" is under Edit pin.
 - A ticket-only show shows its price and price per song under General. Add other costs through Edit.

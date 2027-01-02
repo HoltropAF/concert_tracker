@@ -28,6 +28,14 @@ and fix overlaps.
 Give me one PNG with a transparent background,
 named seatmap.png (a zip with it is fine too).`
 
+// * The picture is named after the show, so saved maps can be told apart: artist, date, "seat map".
+export function seatMapName(concert) {
+  const artist = String(concert?.artist || '').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(concert?.date || '') && concert.date !== '9999-12-31' ? concert.date : ''
+  return `${[artist, date, 'seat map'].filter(Boolean).join(' ')}.png`
+}
+export const seatPrompt = concert => SEAT_PROMPT.replace('seatmap.png', () => seatMapName(concert))
+
 const isPath = v => typeof v === 'string' && !!v
 
 export function seatMapOf(concert) {
@@ -50,7 +58,7 @@ export const isStanding = ticketType => /(^|[^a-z])(ga|gc|standing|floor|pit|gen
 // ---- the zip ----
 export const MAX_ZIP = 10 * 1024 * 1024
 export const MAX_IMAGE = 10 * 1024 * 1024
-const WRONG = 'The zip needs seatmap.png, or dark.png and light.png, and nothing else.'
+const WRONG = 'The zip needs one PNG, or dark.png and light.png, and nothing else.'
 const DAMAGED = 'That zip can’t be read. Download it again, or add the image itself instead.'
 
 async function inflate(bytes) {
@@ -95,8 +103,9 @@ export async function readSeatZip(buffer) {
     if (name.endsWith('/') || name.startsWith('__MACOSX/') || base.startsWith('.')) continue
     files.push({ ...entry, base: base.toLowerCase() })
   }
-  const names = files.map(f => f.base).sort().join()
-  if (names !== 'seatmap.png' && names !== 'dark.png,light.png') throw new Error(WRONG)
+  // One picture can have any name; it comes back as `seatmap`.
+  const single = files.length === 1 && files[0].base.endsWith('.png') && !['dark.png', 'light.png'].includes(files[0].base)
+  if (!single && files.map(f => f.base).sort().join() !== 'dark.png,light.png') throw new Error(WRONG)
   for (const file of files) {
     if (file.flags & 1) throw new Error('That zip has a password. Make one without it.')
     if (file.local + 30 > bytes.length || view.getUint32(file.local, true) !== 0x04034b50) throw new Error(DAMAGED)
@@ -106,7 +115,7 @@ export async function readSeatZip(buffer) {
     const data = file.method === 8 ? await inflate(raw).catch(e => { throw /too big|can’t open/.test(e.message) ? e : new Error(DAMAGED) }) : raw.slice()
     if (data.length > MAX_IMAGE) throw new Error('An image in the zip is too big (10 MB at most).')
     if (!isPng(data)) throw new Error(`${file.base} is not a PNG image.`)
-    found[file.base.replace('.png', '')] = data
+    found[single ? 'seatmap' : file.base.replace('.png', '')] = data
   }
   return found
 }

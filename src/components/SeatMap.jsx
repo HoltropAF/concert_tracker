@@ -5,7 +5,7 @@ import Dialog from './Dialog'
 import { paletteFor } from './StageMap'
 import { PIN, VIEW, placePin } from '../lib/stageLayout'
 import { deleteConcertPhoto, getPhotoUrl, readOfflinePhoto, uploadSeatMapImage } from '../lib/photos'
-import { MAX_IMAGE, SEAT_PROMPT, isStanding, readSeatZip, seatMapOf } from '../lib/seatMap'
+import { MAX_IMAGE, seatPrompt, isStanding, readSeatZip, seatMapOf } from '../lib/seatMap'
 
 // * Your own seat map: the picture with your pin, the four steps to make one with your own
 // * AI app, the check before saving and the pin pop-up.
@@ -183,6 +183,7 @@ export function SeatMapSheet({ concert, settings = {}, onSave, onClose, onSaved 
   const [urls, setUrls] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const prompt = seatPrompt(concert)
   const ready = !!(picked.single || (picked.dark && picked.light))
   // Back on the check screen returns to the steps.
   useBackButton(() => { setPicked({}); setMessage('') }, ready, LEVEL.inner)
@@ -194,7 +195,7 @@ export function SeatMapSheet({ concert, settings = {}, onSave, onClose, onSaved 
   }, [ready, picked])
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(SEAT_PROMPT); setCopied(true); setMessage('') }
+    try { await navigator.clipboard.writeText(prompt); setCopied(true); setMessage('') }
     catch { setShowPrompt(true); setMessage('Copying didn’t work. Select the text below and copy it.') }
   }
   const importFile = async file => {
@@ -260,7 +261,7 @@ export function SeatMapSheet({ concert, settings = {}, onSave, onClose, onSaved 
         <li data-done={copied ? '' : undefined}>
           <button type="button" style={stepButton(!copied)} onClick={copy}>{copied ? '✓ Copied' : 'Copy prompt'}</button>
           <div><button type="button" style={link} aria-expanded={showPrompt} onClick={() => setShowPrompt(v => !v)}>{showPrompt ? 'Hide the prompt' : 'Read the prompt'}</button></div>
-          {showPrompt && <textarea readOnly value={SEAT_PROMPT} rows={7} aria-label="Prompt" onFocus={e => e.target.select()} style={{ ...field, fontFamily: MONO, fontSize: 10.5 }} />}
+          {showPrompt && <textarea readOnly value={prompt} rows={7} aria-label="Prompt" onFocus={e => e.target.select()} style={{ ...field, fontFamily: MONO, fontSize: 10.5 }} />}
         </li>
         <li><b>Send both to your AI app</b><small>Attach the screenshot, paste the prompt, then save the image it gives you. Works best with Claude or ChatGPT.</small></li>
         <li>

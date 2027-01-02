@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { deflateRawSync } from 'node:zlib'
-import { isStanding, readSeatZip, seatMapOf, seatMapPaths } from './seatMap.js'
+import { isStanding, readSeatZip, seatMapName, seatMapOf, seatMapPaths, seatPrompt } from './seatMap.js'
 
 const png = tail => Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, ...Buffer.from(tail)])
 
@@ -54,4 +54,13 @@ test('one picture is enough, and it is stored and counted once', async () => {
   const one = { seatMap: { dark: 'u/a.png', light: 'u/a.png' } }
   assert.equal(seatMapOf(one).light, 'u/a.png')
   assert.deepEqual(seatMapPaths([one]), ['u/a.png'])
+})
+
+test('the picture is named after the artist and date, also inside a zip', async () => {
+  const show = { artist: 'AC/DC', date: '2027-07-27' }
+  assert.equal(seatMapName(show), 'AC DC 2027-07-27 seat map.png')
+  assert.equal(seatMapName({ artist: 'Stray Kids', date: '9999-12-31' }), 'Stray Kids seat map.png')
+  assert.ok(seatPrompt(show).includes('AC DC 2027-07-27 seat map.png'))
+  const out = await readSeatZip(zip([[seatMapName(show), png('s')]]))
+  assert.deepEqual([...out.seatmap], [...png('s')])
 })

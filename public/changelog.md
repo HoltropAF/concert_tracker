@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.2 — 2 January 2027
+- Your seat maps now follow your colour scheme.
+
 ## 1.4.1 — 2 January 2027
 - Back now goes one step at a time: it closes a pop-up first, and following a link from a show (venue, artist, friend) brings you back to that show.
 - A show moves to the ones you've been to as soon as its expected end has passed, and Home asks you to log it. Without an end time it moves at midnight, as before.

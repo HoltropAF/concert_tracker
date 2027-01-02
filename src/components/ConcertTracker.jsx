@@ -11518,6 +11518,9 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     }
     // * Card icons keep the theme's tint but are not inverted: an inverted hand or face reads wrong.
     if (lightMode) rules.push(`[data-theme-shell] .st-icon:not(.st-icon--line) { filter: ${LIGHT_FILTER} !important; }`)
+    // * Seat maps follow the colour scheme: they skip the theme's counter-filter, so one
+    // * stored picture serves every scheme. Only light mode is undone: it has its own picture.
+    rules.push(`[data-theme-shell] img[data-seat-map] { filter: ${lightMode ? LIGHT_FILTER : 'none'} !important; }`)
     // The default Leaflet attribution bar is a small dark strip that clashes
     // with the light basemap — restyle it to sit quietly in the corner.
     rules.push(`.leaflet-control-attribution { background: rgba(255,255,255,0.75) !important; color: #555 !important; font-size: 9px !important; padding: 1px 4px !important; }`)

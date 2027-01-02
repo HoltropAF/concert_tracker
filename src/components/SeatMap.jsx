@@ -40,7 +40,7 @@ function useStoredImage(path) {
 }
 
 // * The map fitted in the 910x715 frame of the venue drawings, with the pin on top. The
-// * pictures keep their own colours in every theme; the frame around them follows the theme.
+// * picture is tinted with your colour scheme, like the rest of the app.
 export function SeatMapView({ map, settings = {}, pin = map.pin, onPick = null, onRemove = null }) {
   const { url, failed, retry } = useStoredImage(settings.lightMode ? map.light : map.dark)
   const dragging = useRef(false)
@@ -65,7 +65,7 @@ export function SeatMapView({ map, settings = {}, pin = map.pin, onPick = null, 
         aria-label={onPick ? `Your seat map. Tap or drag to place your pin, or move it with the arrow keys. ${pin ? 'Pin placed.' : 'No pin yet.'}` : `Your seat map${pin ? ' with your pin' : ''}`}
         onPointerDown={onPick ? down : undefined} onPointerMove={onPick ? e => { if (dragging.current) at(e) } : undefined} onPointerUp={stop} onPointerCancel={stop} onKeyDown={onPick ? keys : undefined}
         style={{ position: 'relative', aspectRatio: `${VIEW.w} / ${VIEW.h}`, cursor: onPick ? 'crosshair' : 'default', touchAction: onPick ? 'none' : 'auto' }}>
-        {url && !failed && <img src={url} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
+        {url && !failed && <img data-seat-map="" src={url} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
         {pin && (
           <svg data-keep-colour="" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
             <g data-pin="" transform={`translate(${pin.x} ${pin.y})`}>

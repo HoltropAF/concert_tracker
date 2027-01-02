@@ -85,9 +85,10 @@ const CSS = `
 `
 const pill = { background: 'rgba(12,12,20,0.82)', color: '#f2f1ff', borderRadius: 99, padding: '5px 10px', fontFamily: MONO, fontSize: 11, lineHeight: 1.3 }
 
-export default function SpotCard({ concert, concerts = [], settings = {}, onSave, onUpdateSetting, photo = null, seatMaps = false }) {
+export default function SpotCard({ concert, concerts = [], settings = {}, onSave, onUpdateSetting, photo = null, otherPhoto = null, seatMaps = false }) {
   const [open, setOpen] = useState(false)
-  const [map, setMap] = useState(false)
+  const [face, setFace] = useState('photo')
+  const map = face === 'map'
   const [sheet, setSheet] = useState(false)
   const [pinning, setPinning] = useState(false)
   const [useDrawing, setUseDrawing] = useState(false)
@@ -99,6 +100,9 @@ export default function SpotCard({ concert, concerts = [], settings = {}, onSave
   // * Without your own map or a pin on a drawing, the back is an empty spot to add a map.
   const empty = !seat && !spot && canAdd && !useDrawing
   const save = next => onSave(next, { notify: true })
+  // * A tap goes round: your photo, someone else's, then the map.
+  const faces = otherPhoto ? ['photo', 'other', 'map'] : ['photo', 'map']
+  const next = faces[(faces.indexOf(face) + 1) % faces.length]
   const back = seat ? 'seat map' : empty ? 'back' : 'venue drawing'
   const text = seat ? seatText(seat) : spot ? spotText(spot) : ''
   const corner = { ...pill, position: 'absolute', right: 8, top: 8, zIndex: 2, minHeight: 36, border: '1px solid #56507a', cursor: 'pointer' }
@@ -106,7 +110,7 @@ export default function SpotCard({ concert, concerts = [], settings = {}, onSave
     <div style={{ marginBottom: 14 }}>
       <div style={{ position: 'relative', aspectRatio: `${VIEW.w} / ${VIEW.h}` }}>
         <style>{CSS}</style>
-        <div className="st-face" data-on={map ? undefined : ''} aria-hidden={map}>
+        <div className="st-face" data-on={face === 'photo' ? '' : undefined} aria-hidden={face !== 'photo'}>
           {photo || (
             <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, border: '1px dashed #2e2e50', borderRadius: 12, background: '#13131f', boxSizing: 'border-box' }}>
               <span aria-hidden="true" style={{ fontSize: 34 }}>🎫</span>
@@ -114,16 +118,18 @@ export default function SpotCard({ concert, concerts = [], settings = {}, onSave
             </div>
           )}
         </div>
+        {otherPhoto && <div className="st-face" data-on={face === 'other' ? '' : undefined} aria-hidden={face !== 'other'}>{otherPhoto}</div>}
         <div className="st-face" data-on={map ? '' : undefined} aria-hidden={!map}>
           {seat ? <SeatMapView map={seat} settings={settings} />
             : empty ? <div style={{ height: '100%', border: '1px dashed #3a3560', borderRadius: 12, background: '#13131f', boxSizing: 'border-box' }} />
               : <StageMap layout={layout} settings={settings} spot={spot} />}
           {text && <span style={{ ...pill, position: 'absolute', left: 8, ...(seat ? { bottom: 8 } : { top: 8 }), maxWidth: '60%', overflowWrap: 'anywhere' }}>{text}</span>}
         </div>
-        <button type="button" onClick={() => setMap(v => !v)} aria-pressed={map} aria-label={map ? 'Show the picture' : `Show the ${back}${text ? `: ${text}` : ''}`}
+        <button type="button" onClick={() => setFace(next)} aria-label={next === 'photo' ? 'Show the picture' : next === 'other' ? 'Show the other photo' : `Show the ${back}${text ? `: ${text}` : ''}`}
           style={{ position: 'absolute', inset: 0, width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', borderRadius: 12 }}>
         </button>
         <span key={map ? 'back' : 'front'} aria-hidden="true" className="st-hint" style={{ ...pill, background: 'rgba(12,12,20,0.35)', position: 'absolute', right: 8, bottom: 8, zIndex: 2, pointerEvents: 'none' }}>Tap</span>
+        {otherPhoto && <span aria-hidden="true" style={{ ...pill, position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: 8, zIndex: 2, pointerEvents: 'none', letterSpacing: 3 }}>{faces.map(f => f === face ? '●' : '○').join('')}</span>}
         {map && empty && (
           <div style={{ position: 'absolute', inset: 0, zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, pointerEvents: 'none' }}>
             <span style={{ fontFamily: MONO, fontSize: 12, color: 'var(--text-muted)' }}>No seat map yet</span>
@@ -138,7 +144,7 @@ export default function SpotCard({ concert, concerts = [], settings = {}, onSave
       {seat && !!onSave && <SeatMapThumb map={seat} settings={settings} onClick={() => setPinning(true)} />}
       {open && <Editor concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} onClose={() => setOpen(false)} />}
       {pinning && <SeatPinDialog concert={concert} settings={settings} onSave={save} onClose={() => setPinning(false)} onReplace={() => { setPinning(false); setSheet(true) }} />}
-      {sheet && <SeatMapSheet concert={concert} settings={settings} onSave={save} onClose={() => setSheet(false)} onSaved={() => setMap(true)} />}
+      {sheet && <SeatMapSheet concert={concert} settings={settings} onSave={save} onClose={() => setSheet(false)} onSaved={() => setFace('map')} />}
     </div>
   )
 }

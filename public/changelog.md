@@ -6,6 +6,7 @@
 - Add to calendar no longer shows on shows you've been to.
 - With only a ticket, its price shows under General and there is no Financial tab.
 - Online shows can have a venue name and a venue drawing or seat map too.
+- Add a photo from someone else: tap to go from your photo to theirs to the map.
 
 ## 1.5.0 — 2 January 2027
 - Sync ticket files: under Settings, Photos, one tap keeps a private copy of your tickets and seat map files in your account and brings them to a new phone.

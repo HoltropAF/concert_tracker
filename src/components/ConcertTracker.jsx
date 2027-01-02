@@ -124,6 +124,7 @@ import { savedPlaylist } from '../lib/nightPlaylist'
 import SpotCard from './SpotCard'
 import { SeatMapSection } from './SeatMap'
 import { seatMapPaths } from '../lib/seatMap'
+import { showPhotoPaths } from '../lib/showPhotos'
 import { starOf, isStar, toggleStar } from '../lib/songOfNight'
 import { nightChapters } from '../lib/nightChapters'
 import Dialog from './Dialog'
@@ -2049,7 +2050,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
       onSave={async next => {
         const result = await onSave(next, { notify: true })
         if (result?.error) return
-        const gone = [...new Set(pendingPhotoDeletes.current)].filter(path => path !== next.photo)
+        const gone = [...new Set(pendingPhotoDeletes.current)].filter(path => path !== next.photo && path !== next.otherPhoto)
         pendingPhotoDeletes.current = []
         if (gone.length) Promise.resolve(result?.synced ?? true).then(synced => { if (synced) gone.forEach(path => deleteConcertPhoto(path).catch(() => { /* orphaned file */ })) })
         setEditing(false); setEditStep(0)
@@ -2155,7 +2156,8 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
             const key = Object.keys(settings.artistPhotos || {}).find(name => name.toLowerCase() === (concert.artist || '').toLowerCase());
             const shot = concert.photo ? { path: concert.photo, pos: concert.photoPos } : key && settings.artistPhotos[key] ? { path: settings.artistPhotos[key], pos: settings.artistPhotoPos?.[key] } : null;
             const picture = shot ? <PhotoImg path={shot.path} pos={shot.pos} variant="detail" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 12 }} /> : null;
-            return <SpotCard concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} photo={picture} seatMaps={seatMaps} />;
+            const theirs = concert.otherPhoto ? <PhotoImg path={concert.otherPhoto} pos={concert.otherPhotoPos} variant="detail" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 12 }} /> : null;
+            return <SpotCard otherPhoto={theirs} concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} photo={picture} seatMaps={seatMaps} />;
           })()}
 
           <MoodGlow path={concert.photo || (typeof settings.artistPhotos?.[concert.artist] === 'string' ? settings.artistPhotos[concert.artist] : null)} />
@@ -2652,7 +2654,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
           // * Only now is the show definitely no longer referencing these files.
           // * A failure here leaves an unreferenced file behind, which is untidy but
           // * harmless — never worth blocking the save or alarming the user over.
-          const toDelete = [...new Set(pendingPhotoDeletes.current)].filter(path => path !== form.photo);
+          const toDelete = [...new Set(pendingPhotoDeletes.current)].filter(path => path !== form.photo && path !== form.otherPhoto);
           pendingPhotoDeletes.current = [];
           if (toDelete.length) {
             Promise.resolve(result?.synced ?? true).then(synced => {
@@ -7873,6 +7875,20 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
           </label>
         : <p className="st-add__drop">Photos need an account.</p>}
       {photo.error && <p role="alert" className="st-add__error">{photo.error}</p>}
+      <div className="st-add__card">
+        <h3>Photo from someone else</h3>
+        <p className="st-add__hint">An official shot or a friend's. Yours stays the first one.</p>
+        {form.otherPhoto && <PhotoAdjust path={form.otherPhoto} pos={form.otherPhotoPos} onChange={v => update('otherPhotoPos', v)} />}
+        {photo.enabled
+          ? <label className="st-add__dash">{photo.busy ? 'Uploading…' : form.otherPhoto ? 'Replace their photo' : 'Upload their photo'}
+              <input type="file" accept="image/*" aria-label="Photo from someone else" disabled={photo.busy} onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) photo.uploadOther(file) }} />
+            </label>
+          : <p className="st-add__hint">Photos need an account.</p>}
+        {form.otherPhoto && <button type="button" className="st-add__dash" onClick={() => {
+          if (editShow) { if (!window.confirm('Remove this photo? The file is deleted when you save.')) return; onRemovePhoto?.(form.otherPhoto) }
+          setForm(f => ({ ...f, otherPhoto: null, otherPhotoPos: null }))
+        }}>✕ Remove their photo</button>}
+      </div>
       {spotCard && form.type !== 'festival' && <div className="st-add__card">
         <h3>{online ? 'Venue map' : 'Where you were'}</h3>
         <p className="st-add__hint">Tap the picture to turn it around.</p>
@@ -8187,6 +8203,13 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
     finally { setPhotoBusy(false); }
   }
 
+  const uploadOtherPhoto = async file => {
+    setPhotoBusy(true); setPhotoError('');
+    try { const path = await uploadConcertPhoto(draftId, file); if (editShow && form.otherPhoto) onRemovePhoto?.(form.otherPhoto); setForm(f => ({ ...f, otherPhoto: path, otherPhotoPos: null })); }
+    catch (err) { setPhotoError(err.message || 'Photo upload failed. Please try again.'); }
+    finally { setPhotoBusy(false); }
+  }
+
   const mode = form.wishlist ? 'wish' : chosenStatus === 'past' ? (existing ? 'log' : 'past') : 'tickets'
   const ticketFiles = { list: newTicketFiles, error: ticketFileError,
     add: files => {
@@ -8199,7 +8222,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
   // * Concerts are filled in step by step; festivals keep the tabs.
   if (!showChoices && form.type !== 'festival') return <>
     <AddShowSteps mode={mode} existing={!!existing} editShow={editShow}
-      spotCard={<SpotCard concert={{ ...form, id: draftId }} concerts={concerts} settings={settings} onUpdateSetting={onUpdateSetting} seatMaps={photosEnabled && !onDevice(ticketAccount)}
+      spotCard={<SpotCard otherPhoto={form.otherPhoto ? <PhotoImg path={form.otherPhoto} pos={form.otherPhotoPos} variant="detail" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 12 }} /> : null} concert={{ ...form, id: draftId }} concerts={concerts} settings={settings} onUpdateSetting={onUpdateSetting} seatMaps={photosEnabled && !onDevice(ticketAccount)}
         photo={form.photo ? <PhotoImg path={form.photo} pos={form.photoPos} variant="detail" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 12 }} /> : null}
         // Kept with the form until you save; nothing already stored is deleted before that.
         onSave={async next => { setForm(f => ({ ...f, spot: next.spot, seatMap: next.seatMap })); return { synced: Promise.resolve(false) } }} />} onDelete={onDelete} onFestival={onFestival && (() => onFestival(form))} onRemovePhoto={onRemovePhoto} ticketFiles={ticketFiles} addons={addonList(settings)}
@@ -8217,7 +8240,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
       cityBook={cityBook} countryList={countryList} onCity={city => setForm(f => ({ ...f, city, country: f.country || cityBook[city] || '' }))}
       setlist={{ status: sfStatus, message: sfMsg, auto: autoFillFromSearch, url: sfUrl, setUrl: setSfUrl, fromUrl: fillFromSetlistUrl,
         editor: <SetlistSection concert={{ ...form, id: draftId }} settings={settings} onSaveSetlist={v => update('setlist', v)} allArtists={allArtists} /> }}
-      photo={{ enabled: photosEnabled, busy: photoBusy, error: photoError, upload: uploadPhoto }}
+      photo={{ enabled: photosEnabled, busy: photoBusy, error: photoError, upload: uploadPhoto, uploadOther: uploadOtherPhoto }}
       support={{ role: supportRole, setRole: setSupportRole, input: supportInput, setInput: setSupportInput, add: addSupport }} />
     {pendingTag && <SaveTagPrompt value={pendingTag.value} label={pendingTag.label} onDismiss={() => setPendingTag(null)}
       onConfirm={() => { if (onUpdateSetting) onUpdateSetting(pendingTag.settingsKey, withOwn(pendingTag.settingsKey === 'ticketTypes' ? typeList(settings) : pendingTag.settingsKey === 'ticketAddons' ? addonList(settings) : settings[pendingTag.settingsKey] || [], [pendingTag.value.trim()])); setPendingTag(null) }} />}
@@ -9019,7 +9042,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       // * only two things that ever write a storage path (uploadConcertPhoto and
       // * uploadArtistPhoto), so this set is the complete picture.
       const used = new Set([
-        ...concerts.map(c => c.photo).filter(Boolean),
+        ...showPhotoPaths(concerts),
         ...Object.values(settings.artistPhotos || {}).filter(Boolean),
         ...festivalPhotoPaths(settings, new Set(concerts.map(c => c.id))),
         ...seatMapPaths(concerts),

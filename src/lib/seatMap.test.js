@@ -31,8 +31,8 @@ test('a zip with dark.png and light.png is read, packed or stored, also inside a
 })
 
 test('any other zip is refused', async () => {
-  await assert.rejects(readSeatZip(zip([['dark.png', png('d')]])), /exactly two files/)
-  await assert.rejects(readSeatZip(zip([['dark.png', png('d')], ['light.png', png('l')], ['notes.txt', png('n')]])), /exactly two files/)
+  await assert.rejects(readSeatZip(zip([['dark.png', png('d')]])), /nothing else/)
+  await assert.rejects(readSeatZip(zip([['dark.png', png('d')], ['light.png', png('l')], ['notes.txt', png('n')]])), /nothing else/)
   await assert.rejects(readSeatZip(zip([['dark.png', Uint8Array.from([1, 2, 3])], ['light.png', png('l')]])), /not a PNG/)
   await assert.rejects(readSeatZip(new ArrayBuffer(40)), /can’t be read/)
 })
@@ -46,4 +46,12 @@ test('seat maps need both pictures, and their files are counted as in use', () =
 test('standing tickets are told apart from seats', () => {
   for (const type of ['GA', 'GC', 'Standing', 'Floor', 'Golden Circle', 'VIP GA']) assert.ok(isStanding(type), type)
   for (const type of ['Seated', 'Cat 1', 'Gallery', '', null]) assert.ok(!isStanding(type), String(type))
+})
+
+test('one picture is enough, and it is stored and counted once', async () => {
+  const out = await readSeatZip(zip([['seatmap.png', png('s')]]))
+  assert.deepEqual([...out.seatmap], [...png('s')])
+  const one = { seatMap: { dark: 'u/a.png', light: 'u/a.png' } }
+  assert.equal(seatMapOf(one).light, 'u/a.png')
+  assert.deepEqual(seatMapPaths([one]), ['u/a.png'])
 })

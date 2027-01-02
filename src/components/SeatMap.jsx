@@ -160,6 +160,21 @@ const checkImage = async file => {
   return file
 }
 
+// * A single picture has to be see-through around the map, or it can't sit on both backgrounds.
+const checkClear = async file => {
+  await checkImage(file)
+  const bitmap = await createImageBitmap(file)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 64
+  const context = canvas.getContext('2d')
+  context.imageSmoothingEnabled = false
+  context.drawImage(bitmap, 0, 0, 64, 64)
+  bitmap.close?.()
+  const { data } = context.getImageData(0, 0, 64, 64)
+  if (![3, 63 * 4 + 3, 64 * 63 * 4 + 3, 64 * 64 * 4 - 1].some(i => data[i] < 16)) throw new Error('That image has a background. Ask your AI app for a transparent one.')
+  return file
+}
+
 export function SeatMapSheet({ concert, settings = {}, onSave, onClose, onSaved = () => {} }) {
   const [copied, setCopied] = useState(false)
   const [showPrompt, setShowPrompt] = useState(false)
@@ -168,26 +183,28 @@ export function SeatMapSheet({ concert, settings = {}, onSave, onClose, onSaved 
   const [urls, setUrls] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const ready = !!(picked.dark && picked.light)
+  const ready = !!(picked.single || (picked.dark && picked.light))
   // Back on the check screen returns to the steps.
   useBackButton(() => { setPicked({}); setMessage('') }, ready, LEVEL.inner)
   useEffect(() => {
     if (!ready) { setUrls(null); return }
-    const next = { dark: URL.createObjectURL(picked.dark), light: URL.createObjectURL(picked.light) }
+    const next = Object.fromEntries(Object.entries(picked).map(([name, file]) => [name, URL.createObjectURL(file)]))
     setUrls(next)
-    return () => { URL.revokeObjectURL(next.dark); URL.revokeObjectURL(next.light) }
+    return () => Object.values(next).forEach(url => URL.revokeObjectURL(url))
   }, [ready, picked])
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(SEAT_PROMPT); setCopied(true); setMessage('') }
     catch { setShowPrompt(true); setMessage('Copying didn’t work. Select the text below and copy it.') }
   }
-  const importZip = async file => {
+  const importFile = async file => {
     setMessage(''); setBusy(true)
     try {
-      const found = await readSeatZip(await file.arrayBuffer())
-      const png = name => checkImage(new Blob([found[name]], { type: 'image/png' }))
-      setPicked({ dark: await png('dark'), light: await png('light') })
+      if (/zip/i.test(file.type) || /\.zip$/i.test(file.name)) {
+        const found = await readSeatZip(await file.arrayBuffer())
+        const png = name => new Blob([found[name]], { type: 'image/png' })
+        setPicked(found.seatmap ? { single: await checkClear(png('seatmap')) } : { dark: await checkImage(png('dark')), light: await checkImage(png('light')) })
+      } else setPicked({ single: await checkClear(file) })
     } catch (e) { setMessage(e.message) }
     setBusy(false)
   }
@@ -200,10 +217,10 @@ export function SeatMapSheet({ concert, settings = {}, onSave, onClose, onSaved 
     setBusy(true); setMessage('')
     const uploaded = []
     try {
-      for (const name of ['dark', 'light']) uploaded.push(await uploadSeatMapImage(concert.id, name, picked[name]))
+      for (const name of picked.single ? ['single'] : ['dark', 'light']) uploaded.push(await uploadSeatMapImage(concert.id, name, picked[name]))
       const old = seatMapOf(concert)
       // A new map starts without a pin: the old one may point somewhere else on it.
-      const result = await onSave({ ...concert, seatMap: { dark: uploaded[0], light: uploaded[1], pin: null, block: old?.block || '', row: old?.row || '' } })
+      const result = await onSave({ ...concert, seatMap: { dark: uploaded[0], light: uploaded[uploaded.length - 1], pin: null, block: old?.block || '', row: old?.row || '' } })
       if (result?.error) throw new Error('save')
       if (old) Promise.resolve(result?.synced ?? true).then(synced => { if (synced) [old.dark, old.light].forEach(path => deleteConcertPhoto(path).catch(() => {})) })
       onSaved()
@@ -222,9 +239,13 @@ export function SeatMapSheet({ concert, settings = {}, onSave, onClose, onSaved 
     const preview = { display: 'block', width: '100%', aspectRatio: `${VIEW.w} / ${VIEW.h}`, objectFit: 'contain', borderRadius: 10, border: '1px solid #2a2750' }
     return (
       <Dialog title="Looks right?" sub="Check the sections and labels." onClose={onClose}>
-        <img src={urls[first]} alt={`Seat map, ${first} version`} style={preview} />
-        <img src={urls[other]} alt={`Seat map, ${other} version`} style={{ ...preview, width: '45%', margin: '8px auto 0' }} />
-        <p style={{ textAlign: 'center', fontFamily: MONO, fontSize: 11, color: 'var(--text-muted)' }}>Dark and light versions found.</p>
+        {urls.single
+          ? <div style={{ borderRadius: 10, border: '1px solid #2a2750', background: '#0c0c14' }}><img data-seat-map="" src={urls.single} alt="Your seat map" style={{ ...preview, border: 0 }} /></div>
+          : <>
+            <img data-seat-map="" src={urls[first]} alt={`Seat map, ${first} version`} style={preview} />
+            <img data-seat-map="" src={urls[other]} alt={`Seat map, ${other} version`} style={{ ...preview, width: '45%', margin: '8px auto 0' }} />
+            <p style={{ textAlign: 'center', fontFamily: MONO, fontSize: 11, color: 'var(--text-muted)' }}>Dark and light versions found.</p>
+          </>}
         {note}
         <button type="button" style={{ ...main, width: '100%' }} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save seat map'}</button>
         <button type="button" style={{ ...ghost, width: '100%', marginTop: 8 }} disabled={busy} onClick={() => { setPicked({}); setMessage('') }}>Try again</button>
@@ -241,15 +262,15 @@ export function SeatMapSheet({ concert, settings = {}, onSave, onClose, onSaved 
           <div><button type="button" style={link} aria-expanded={showPrompt} onClick={() => setShowPrompt(v => !v)}>{showPrompt ? 'Hide the prompt' : 'Read the prompt'}</button></div>
           {showPrompt && <textarea readOnly value={SEAT_PROMPT} rows={7} aria-label="Prompt" onFocus={e => e.target.select()} style={{ ...field, fontFamily: MONO, fontSize: 10.5 }} />}
         </li>
-        <li><b>Send both to your AI app</b><small>Attach the screenshot, paste the prompt, then download the zip. Works best with Claude or ChatGPT.</small></li>
+        <li><b>Send both to your AI app</b><small>Attach the screenshot, paste the prompt, then save the image it gives you. Works best with Claude or ChatGPT.</small></li>
         <li>
           {!two
-            ? <><FilePick label={busy ? 'Opening…' : 'Import zip'} accept=".zip,application/zip" onFile={importZip} disabled={busy} style={stepButton(copied)} />
-              <div><button type="button" style={link} onClick={() => { setTwo(true); setMessage('') }}>No zip? Add two images</button></div></>
+            ? <><FilePick label={busy ? 'Opening…' : 'Add the image'} accept=".png,.webp,.zip,image/png,image/webp,application/zip" onFile={importFile} disabled={busy} style={stepButton(copied)} />
+              <div><button type="button" style={link} onClick={() => { setTwo(true); setMessage('') }}>I have a dark and a light image</button></div></>
             : <><div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {['dark', 'light'].map(name => <FilePick key={name} accept="image/png,image/jpeg,image/webp" onFile={pickOne(name)} style={stepButton(!picked[name])} label={`${picked[name] ? '✓ ' : ''}${name === 'dark' ? 'Dark' : 'Light'} image`} />)}
               </div>
-              <button type="button" style={link} onClick={() => { setTwo(false); setPicked({}); setMessage('') }}>Use a zip instead</button></>}
+              <button type="button" style={link} onClick={() => { setTwo(false); setPicked({}); setMessage('') }}>Use one image instead</button></>}
         </li>
       </ol>
       {note}

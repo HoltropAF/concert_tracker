@@ -68,7 +68,11 @@ export async function uploadSeatMapImage(concertId, variant, file) {
   bitmap.close?.()
   const toBlob = (type, quality) => new Promise(res => canvas.toBlob(res, type, quality))
   let blob = await toBlob('image/png')
-  if (blob && blob.size > 5 * 1024 * 1024) blob = await toBlob('image/jpeg', 0.9)
+  if (blob && blob.size > 5 * 1024 * 1024) {
+    // JPEG has no transparency, so a single see-through map can't fall back to it.
+    if (variant === 'single') throw new Error('That image is too big to store.')
+    blob = await toBlob('image/jpeg', 0.9)
+  }
   if (!blob) throw new Error('Could not process image')
   const path = `${user.id}/${concertId}-seat-${variant}-${crypto.randomUUID()}.${blob.type === 'image/png' ? 'png' : 'jpg'}`
   const { error } = await supabase.storage.from('photos').upload(path, blob, { upsert: false, contentType: blob.type, cacheControl: '3600' })

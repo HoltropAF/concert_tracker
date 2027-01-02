@@ -1,5 +1,5 @@
-// * Your own seat map on a show: a dark and a light picture you made with your own AI app,
-// * plus your pin on it. No network or app imports here, so backups and tests can use it.
+// * Your own seat map on a show: a picture without a background that you made with your own AI
+// * app, plus your pin on it. One picture is stored as both `dark` and `light`; older maps have two. No network or app imports here, so backups and tests can use it.
 
 export const SEAT_PROMPT = `Redraw the attached seat map as a clean top-down chart.
 
@@ -8,26 +8,25 @@ in the same position, with the same labels. Don't
 invent sections; ask me if one is unreadable.
 Leave out legends, footnotes, logos and icons.
 
-Canvas: 1820 x 1430 pixels. Fit the whole map,
-centred, with nothing cropped.
+Canvas: 1820 x 1430 pixels, fully transparent: no
+background colour. Fit the whole map, centred,
+with nothing cropped.
 
 Style: flat shapes, bold sans-serif labels, thin
 gaps between sections. Seat zones from closest to
 furthest: #977bea, #c68bbc, #464294, #77abc5.
+Stage: #8f86c9. Console and other non-seat areas:
+#6d6890. It must read on black and on white, so
+use no near-black or near-white shapes.
 
-Dark version: background #0c0c14, stage #ecebff,
-non-seat areas #17172a.
-Light version: background #f7f5ff, stage #291f47,
-non-seat areas #e5dff6.
-Keep all text high-contrast.
+Labels: put every number and word inside its own
+shape, never on the empty background. Make each
+label white or near-black, whichever reads best.
 
-Draw it with code as one layout in two colour sets.
-Check the result against my map and fix overlaps.
-Give me a zip containing only dark.png and light.png.
-If you can't make a zip, give me dark.png and
-light.png as two separate images I can save.
-If you can't draw with code, make them with
-your image tool, one at a time.`
+Draw it with code. Check the result against my map
+and fix overlaps.
+Give me one PNG with a transparent background,
+named seatmap.png (a zip with it is fine too).`
 
 const isPath = v => typeof v === 'string' && !!v
 
@@ -42,7 +41,7 @@ export function seatMapOf(concert) {
 // * Every stored file a set of shows still needs (storage clean-up, backups, offline copies).
 export const seatMapPaths = concerts => (concerts || []).flatMap(c => {
   const m = seatMapOf(c)
-  return m ? [m.dark, m.light] : []
+  return m ? [...new Set([m.dark, m.light])] : []
 })
 
 // * General admission and friends: there is no seat, so the app asks where you stood.
@@ -51,11 +50,11 @@ export const isStanding = ticketType => /(^|[^a-z])(ga|gc|standing|floor|pit|gen
 // ---- the zip ----
 export const MAX_ZIP = 10 * 1024 * 1024
 export const MAX_IMAGE = 10 * 1024 * 1024
-const WRONG = 'The zip needs exactly two files: dark.png and light.png.'
-const DAMAGED = 'That zip can’t be read. Download it again, or add the two images instead.'
+const WRONG = 'The zip needs seatmap.png, or dark.png and light.png, and nothing else.'
+const DAMAGED = 'That zip can’t be read. Download it again, or add the image itself instead.'
 
 async function inflate(bytes) {
-  if (typeof DecompressionStream === 'undefined') throw new Error('This device can’t open zips. Add the two images instead.')
+  if (typeof DecompressionStream === 'undefined') throw new Error('This device can’t open zips. Add the image itself instead.')
   const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
   const chunks = []
   let size = 0
@@ -73,7 +72,7 @@ async function inflate(bytes) {
 
 const isPng = bytes => [137, 80, 78, 71, 13, 10, 26, 10].every((b, i) => bytes[i] === b)
 
-// * Takes an ArrayBuffer and returns { dark, light } as PNG bytes. Folders and the hidden
+// * Takes an ArrayBuffer and returns { seatmap } or { dark, light } as PNG bytes. Folders and the hidden
 // * files a Mac adds are skipped; anything else makes the zip wrong.
 export async function readSeatZip(buffer) {
   if (buffer.byteLength > MAX_ZIP) throw new Error('That zip is too big (10 MB at most).')
@@ -96,7 +95,8 @@ export async function readSeatZip(buffer) {
     if (name.endsWith('/') || name.startsWith('__MACOSX/') || base.startsWith('.')) continue
     files.push({ ...entry, base: base.toLowerCase() })
   }
-  if (files.length !== 2 || !['dark.png', 'light.png'].every(n => files.some(f => f.base === n))) throw new Error(WRONG)
+  const names = files.map(f => f.base).sort().join()
+  if (names !== 'seatmap.png' && names !== 'dark.png,light.png') throw new Error(WRONG)
   for (const file of files) {
     if (file.flags & 1) throw new Error('That zip has a password. Make one without it.')
     if (file.local + 30 > bytes.length || view.getUint32(file.local, true) !== 0x04034b50) throw new Error(DAMAGED)

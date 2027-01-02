@@ -72,7 +72,7 @@ You can import it from setlist.fm or build it yourself. Drag a song by its handl
 
 **Where you were** is behind the photo. Tap the picture and it turns into a drawing of the venue; tap the drawing to drop your pin, and add your block and row if you like.
 
-**Your own seat map** can take the drawing's place. Copy the prompt in the app, give it to your own AI app with a screenshot of the venue's seat map, and import the zip it makes (or a dark and a light image). Your pin goes on top. Upcoming shows can have one too.
+**Your own seat map** can take the drawing's place. Copy the prompt in the app, give it to your own AI app with a screenshot of the venue's seat map, and add the image it makes: one picture without a background, which works on dark and light and in every colour scheme (a dark and a light image also work). Your pin goes on top. Upcoming shows can have one too.
 
 <details>
 <summary><b>Everything a song can remember</b></summary>

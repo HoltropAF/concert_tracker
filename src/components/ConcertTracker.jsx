@@ -511,6 +511,7 @@ const onlineTypeLabel = c => c?.onlineType === 'fanmeeting' ? 'Fanmeeting' : 'Co
 const formatOnlineLocation = c => {
   const bits = [onlineTypeLabel(c)];
   if (c?.platform) bits.push(c.platform);
+  if (c?.venue) bits.push(c.venue);
   return bits.join(' · ');
 };
 
@@ -2149,12 +2150,11 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
           </>}
           {!concert.wishlist && past && detailTab === 'general' && (
           <>
-          {/* The picture; in person, tap it for the venue drawing with your pin. Without its own, the artist's. */}
+          {/* The picture; tap it for the venue drawing or seat map, with your pin. Without its own, the artist's. */}
           {(() => {
             const key = Object.keys(settings.artistPhotos || {}).find(name => name.toLowerCase() === (concert.artist || '').toLowerCase());
             const shot = concert.photo ? { path: concert.photo, pos: concert.photoPos } : key && settings.artistPhotos[key] ? { path: settings.artistPhotos[key], pos: settings.artistPhotoPos?.[key] } : null;
             const picture = shot ? <PhotoImg path={shot.path} pos={shot.pos} variant="detail" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 12 }} /> : null;
-            if (online) return picture && <div style={{ aspectRatio: '16 / 9', marginBottom: 14 }}>{picture}</div>;
             return <SpotCard concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} photo={picture} seatMaps={seatMaps} />;
           })()}
 
@@ -7779,6 +7779,8 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
         <h3>Online</h3>
         <AddChips options={['Concert', 'Fanmeeting']} isOn={o => (form.onlineType || 'concert') === o.toLowerCase()} onToggle={o => update('onlineType', o.toLowerCase())} />
         {field('platform', 'Platform', { placeholder: 'e.g. Beyond Live, Weverse (optional)' })}
+        {field('venue', 'Venue it was streamed from', { list: 'add-venues', placeholder: 'Optional', autoComplete: 'off', onChange: e => onVenue(e.target.value) })}
+        <datalist id="add-venues">{venueNames.map(v => <option key={v} value={v} />)}</datalist>
       </div> : <div className="st-add__card">
         <h3>Venue</h3>
         <AddChips options={venues} isOn={o => form.venue === o} onToggle={o => onVenue(form.venue === o ? '' : o)} />
@@ -7871,8 +7873,8 @@ function AddShowSteps({ step, setStep, form, setForm, update, settings, concerts
           </label>
         : <p className="st-add__drop">Photos need an account.</p>}
       {photo.error && <p role="alert" className="st-add__error">{photo.error}</p>}
-      {spotCard && !online && form.type !== 'festival' && <div className="st-add__card">
-        <h3>Where you were</h3>
+      {spotCard && form.type !== 'festival' && <div className="st-add__card">
+        <h3>{online ? 'Venue map' : 'Where you were'}</h3>
         <p className="st-add__hint">Tap the picture to turn it around.</p>
         {spotCard}
       </div>}

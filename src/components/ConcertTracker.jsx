@@ -69,6 +69,8 @@ import CostsTab from './CostsTab'
 import { isSectionRow, isSectionEnd, SECTION_END, locationNoteRange, setLocationNoteEnd, normalizeSetlistRows, moveSetlistRow, placeLegacyGuests, songGuestNames, uniqueGuestNames, filterSetlistPerformers, receiptSetlistRows } from '../lib/setlistRows'
 import { uploadConcertPhoto, deleteConcertPhoto, getPhotoUrl, uploadArtistPhoto, deleteArtistPhoto, listUserPhotos, deletePhotos, readOfflinePhoto } from '../lib/photos'
 import OfflinePhotos from './OfflinePhotos'
+import TicketSync from './TicketSync'
+import {deleteCloudTickets} from '../lib/ticketSync'
 import { startSpotifyAuth, getValidSpotifyToken } from '../lib/spotify'
 import { geocodeVenue } from '../lib/geocode'
 import { venuesNeedingPosition, readFailed, writeFailed, clearFailed } from '../lib/venueBackfill'
@@ -9069,6 +9071,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
       const reset = await onUpdateAll?.({ ...DEFAULT_SETTINGS });
       if (reset?.error) throw reset.error;
       if (reset?.synced) pending.push(reset.synced);
+      if (librarySync && !onDevice(userEmail)) await deleteCloudTickets();
       await clearOfflineTickets(userEmail || 'guest');
       const confirmed = (await Promise.all(pending)).every(Boolean);
 
@@ -10350,6 +10353,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </DataRow>}
         <DataRow label="Photos" value={storageInfo ? `${storageInfo.files.length} files · ${formatBytes(storageInfo.used)}` : 'not checked'}>
           {librarySync && <OfflinePhotos concerts={concerts} settings={settings} online={librarySync.online} />}
+          {librarySync && !onDevice(userEmail) && <TicketSync account={userEmail} concerts={concerts} online={librarySync.online} />}
           <div style={{ background: "#13131f", border: "1px solid #1f1f35", borderRadius: 12, overflow: "hidden" }}>
 
             <div style={{ padding: "13px 16px", borderBottom: "1px solid #1f1f35" }}>
@@ -10564,7 +10568,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         </DataRow>
 
         <h3 className="st-data__head">Privacy</h3>
-        <p className="st-data__privacy">Your shows, settings and photos are saved in your own account, with a copy on this device. As a guest, everything stays in this browser. Ticket files never leave this device.</p>
+        <p className="st-data__privacy">Your shows, settings and photos are saved in your own account, with a copy on this device. As a guest, everything stays in this browser. Ticket files stay on this device unless you sync them under Photos.</p>
 
         <details className="st-data__advanced">
           <summary>Advanced</summary>

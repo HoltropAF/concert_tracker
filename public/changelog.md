@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.0 — 2 January 2027
+- Sync ticket files: under Settings, Photos, one tap keeps a private copy of your tickets and seat map files in your account and brings them to a new phone.
+
 ## 1.4.3 — 2 January 2027
 - New seat maps come out clean, without section numbers, and are named after the artist and date. Copy the prompt again to get that.
 

@@ -141,7 +141,7 @@ Your shows are stored online, so losing your phone doesn't lose your log. A copy
 
 **Export a spreadsheet** **(3)** is for looking at your shows somewhere else, such as in Excel, for everything or for one year. It has no settings or photos in it, so it doesn't replace a backup. **Import from a file or AI** **(4)** goes the other way: it reads XLSX, CSV and JSON, and shows what it found before it adds anything.
 
-One thing is never in a backup: your ticket files. They stay on the device you added them on and aren't sent anywhere, so keep the original PDFs.
+One thing is never in a backup: your ticket files. They stay on the device you added them on. **Sync ticket files** under Settings, Photos keeps a private copy in your account and brings them to another device, and nothing is sent until you tap it. Keep the original PDFs too.
 
 ## Who can see your data
 

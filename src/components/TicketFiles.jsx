@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { listOfflineTickets, readTicketRecord, updateTicketFiles, validateTicketFile } from '../lib/ticketFiles'
+import { forgetTickets } from '../lib/ticketSync'
 import ShowControlSheet from './ShowControlSheet'
 import PdfTicketPreview from './PdfTicketPreview'
 
@@ -105,6 +106,7 @@ export default function TicketFiles({ account, concert, ticketTypes = [], onNewT
     setError('')
     try {
       const next = await updateTicketFiles(account, concert, update, retain)
+      forgetTickets(account, concert.id, files.filter(file => !next.files.some(f => f.id === file.id)).map(file => file.id))
       setFiles(next.files)
       setKeep(next.keep)
     } catch {

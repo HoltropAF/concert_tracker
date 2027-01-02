@@ -76,3 +76,26 @@ drop policy if exists "Users can delete own photos" on storage.objects;
 create policy "Users can delete own photos"
   on storage.objects for delete
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------------------------------------------------------------------------
+-- Storage: the "tickets" bucket, for "Sync ticket files" (src/lib/ticketSync.js).
+-- Private; every account only reaches its own <user-id>/ folder.
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('tickets', 'tickets', false, 20971520, array['application/pdf','image/*'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Users can read own tickets" on storage.objects;
+create policy "Users can read own tickets" on storage.objects for select
+  using (bucket_id = 'tickets' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Users can upload own tickets" on storage.objects;
+create policy "Users can upload own tickets" on storage.objects for insert
+  with check (bucket_id = 'tickets' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Users can update own tickets" on storage.objects;
+create policy "Users can update own tickets" on storage.objects for update
+  using (bucket_id = 'tickets' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'tickets' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "Users can delete own tickets" on storage.objects;
+create policy "Users can delete own tickets" on storage.objects for delete
+  using (bucket_id = 'tickets' and (storage.foldername(name))[1] = auth.uid()::text);

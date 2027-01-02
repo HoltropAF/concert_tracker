@@ -2,6 +2,7 @@
 
 ## 1.6.1 — 2 January 2027
 - The seat map box under the picture is gone: tap the picture instead. With a venue drawing, "Use my own seat map" is under Edit pin.
+- A ticket-only show now has a ticket card with the price per song.
 
 ## 1.6.0 — 2 January 2027
 - Your spot and seat map can be added from the Photo step: tap the picture to turn it around.

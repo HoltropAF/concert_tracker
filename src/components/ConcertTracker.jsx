@@ -2240,13 +2240,34 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
               price={ticketTotal(concert) > 0 ? '€' + ticketTotal(concert).toFixed(2) : ''}
               shopUrl={safeExternalUrl(concert.ticketSaleLink)} accessUrl={safeExternalUrl(concert.ticketAccessUrl)} />
           )}
-          {/* With only a ticket there is no Financial tab: the price lives here. */}
-          {!concert.wishlist && past && detailTab === 'general' && !hasExtraCosts && (
-            <div style={{ ...detailCard, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-              <span style={{ color: '#c4c2f0', fontSize: 13 }}>{ticketTotal(concert) > 0 ? <>🎫 Ticket <b>€{ticketTotal(concert).toFixed(2)}</b></> : 'No costs yet'}</span>
-              <button type="button" onClick={() => setDetailTab('financial')} style={{ background: 'none', border: 0, color: '#a78bfa', minHeight: 36, fontSize: 13, cursor: 'pointer' }}>+ Add costs</button>
-            </div>
-          )}
+          {/* With only a ticket there is no Financial tab: the price lives here, as a ticket stub. */}
+          {!concert.wishlist && past && detailTab === 'general' && !hasExtraCosts && (() => {
+            const price = ticketTotal(concert);
+            const songs = getSongList(concert.setlist).length;
+            const add = <button type="button" onClick={() => setDetailTab('financial')} style={{ background: 'none', border: 0, color: '#a78bfa', minHeight: 36, padding: 0, fontSize: 12, fontFamily: "'DM Mono', monospace", cursor: 'pointer' }}>+ Add costs</button>;
+            if (!price) return <div style={{ textAlign: 'center' }}>{add}</div>;
+            const small = { fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em' };
+            const notch = side => <span aria-hidden="true" style={{ position: 'absolute', [side]: -9, top: -8, width: 16, height: 16, borderRadius: '50%', background: '#0c0c14', border: '1px solid #2a2750' }} />;
+            return (
+              <div style={{ background: 'linear-gradient(135deg, #1a1533, #13131f)', border: '1px solid #2a2750', borderRadius: 14, overflow: 'hidden' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, padding: '14px 16px' }}>
+                  <div>
+                    <div style={small}>🎫 {concert.ticketType || 'Ticket'}</div>
+                    <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 28, fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, marginTop: 6 }}>€{price.toFixed(2)}</div>
+                  </div>
+                  {songs > 0 && <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 18, fontWeight: 800, color: '#a78bfa', lineHeight: 1.1 }}>€{(price / songs).toFixed(2)}</div>
+                    <div style={{ ...small, marginTop: 4 }}>per song · {songs}</div>
+                  </div>}
+                </div>
+                <div style={{ position: 'relative', borderTop: '1px dashed #3a3560' }}>{notch('left')}{notch('right')}</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '4px 16px' }}>
+                  <span style={{ color: '#8b89ab', fontSize: 12, fontStyle: 'italic' }}>{concert.rating > 0 ? `€${price.toFixed(0)} for a ${'★'.repeat(concert.rating)} night` : ''}</span>
+                  {add}
+                </div>
+              </div>
+            );
+          })()}
           {past && detailTab==='general' && canLogPostShow(concert) && <button type="button" onClick={() => setPostShowOpen(true)} style={{...detailCard,minHeight:44,textAlign:'left',color:'#a78bfa',cursor:'pointer'}}>Log this show ›</button>}
           {/* Costs */}
           {detailTab === 'financial' && (

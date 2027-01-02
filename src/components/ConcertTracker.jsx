@@ -2240,31 +2240,21 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
               price={ticketTotal(concert) > 0 ? '€' + ticketTotal(concert).toFixed(2) : ''}
               shopUrl={safeExternalUrl(concert.ticketSaleLink)} accessUrl={safeExternalUrl(concert.ticketAccessUrl)} />
           )}
-          {/* With only a ticket there is no Financial tab: the price lives here, as a ticket stub. */}
-          {!concert.wishlist && past && detailTab === 'general' && !hasExtraCosts && (() => {
+          {/* With only a ticket there is no Financial tab: its price shows here, looking as it did there. Costs are added in Edit. */}
+          {!concert.wishlist && past && detailTab === 'general' && !hasExtraCosts && ticketTotal(concert) > 0 && (() => {
             const price = ticketTotal(concert);
             const songs = getSongList(concert.setlist).length;
-            const add = <button type="button" onClick={() => setDetailTab('financial')} style={{ background: 'none', border: 0, color: '#a78bfa', minHeight: 36, padding: 0, fontSize: 12, fontFamily: "'DM Mono', monospace", cursor: 'pointer' }}>+ Add costs</button>;
-            if (!price) return <div style={{ textAlign: 'center' }}>{add}</div>;
-            const small = { fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.08em' };
-            const notch = side => <span aria-hidden="true" style={{ position: 'absolute', [side]: -9, top: -8, width: 16, height: 16, borderRadius: '50%', background: '#0c0c14', border: '1px solid #2a2750' }} />;
             return (
-              <div style={{ background: 'linear-gradient(135deg, #1a1533, #13131f)', border: '1px solid #2a2750', borderRadius: 14, overflow: 'hidden' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, padding: '14px 16px' }}>
-                  <div>
-                    <div style={small}>🎫 {concert.ticketType || 'Ticket'}</div>
-                    <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 28, fontWeight: 800, color: '#e2e0ff', lineHeight: 1.1, marginTop: 6 }}>€{price.toFixed(2)}</div>
-                  </div>
-                  {songs > 0 && <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontFamily: "'Syne', sans-serif", fontSize: 18, fontWeight: 800, color: '#a78bfa', lineHeight: 1.1 }}>€{(price / songs).toFixed(2)}</div>
-                    <div style={{ ...small, marginTop: 4 }}>per song · {songs}</div>
-                  </div>}
+              <div>
+                <div className="tk-bx">
+                  <h3>What it cost</h3>
+                  <div className="tk-total">€{price.toFixed(2)}</div>
+                  <div className="tk-split" aria-hidden="true"><span style={{ flexGrow: 1, background: '#a78bfa' }} /></div>
+                  <div className="tk-r"><span><i aria-hidden="true" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: '#a78bfa', marginRight: 8 }} />{concert.ticketType ? `Ticket · ${concert.ticketType}` : 'Ticket'}</span><b>€{price.toFixed(2)}</b></div>
+                  {(concert.ticketAddons || []).length > 0 && <div className="tk-note">includes {concert.ticketAddons.join(', ')}</div>}
                 </div>
-                <div style={{ position: 'relative', borderTop: '1px dashed #3a3560' }}>{notch('left')}{notch('right')}</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '4px 16px' }}>
-                  <span style={{ color: '#8b89ab', fontSize: 12, fontStyle: 'italic' }}>{concert.rating > 0 ? `€${price.toFixed(0)} for a ${'★'.repeat(concert.rating)} night` : ''}</span>
-                  {add}
-                </div>
+                {songs > 0 && <div style={{ textAlign: 'right', fontSize: 10, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", marginTop: 1 }}>€{(price / songs).toFixed(2)} / song ({songs} songs)</div>}
+                {concert.rating > 0 && <div style={{ textAlign: 'center', fontStyle: 'italic', color: '#8b89ab', fontSize: 12, marginTop: 12, paddingTop: 12, borderTop: '1px solid #1a1a2e' }}>"€{price.toFixed(0)} for a {'★'.repeat(concert.rating)} night"</div>}
               </div>
             );
           })()}

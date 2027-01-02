@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.3 — 2 January 2027
+- New seat maps come out clean, without section numbers. Copy the prompt again to get that.
+
 ## 1.4.2 — 2 January 2027
 - Your seat maps now follow your colour scheme.
 - A seat map is now one picture without a background, for dark and light. Copy the new prompt for it. Maps made with two pictures keep working.

@@ -4,9 +4,9 @@
 export const SEAT_PROMPT = `Redraw the attached seat map as a clean top-down chart.
 
 Layout: keep the stage, walkways and every section
-in the same position, with the same labels. Don't
-invent sections; ask me if one is unreadable.
-Leave out legends, footnotes, logos and icons.
+in the same position. Don't invent sections; ask
+me if one is unclear. Leave out legends,
+footnotes, logos and icons.
 
 Canvas: 1820 x 1430 pixels, fully transparent: no
 background colour. Fit the whole map, centred,
@@ -15,13 +15,13 @@ with nothing cropped.
 Style: flat shapes, bold sans-serif labels, thin
 gaps between sections. Seat zones from closest to
 furthest: #977bea, #c68bbc, #464294, #77abc5.
-Stage: #8f86c9. Console and other non-seat areas:
-#6d6890. It must read on black and on white, so
-use no near-black or near-white shapes.
+Stage: #8f86c9. It must read on black and on
+white, so use no near-black or near-white shapes.
 
-Labels: put every number and word inside its own
-shape, never on the empty background. Make each
-label white or near-black, whichever reads best.
+Text: no section numbers, row numbers or block
+names. The only words allowed are STAGE on the
+stage and STANDING on standing areas, both in
+#14101f.
 
 Draw it with code. Check the result against my map
 and fix overlaps.

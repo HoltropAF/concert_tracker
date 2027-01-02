@@ -30,6 +30,12 @@ export function useRememberedState(key,initial){
   return [value,set]
 }
 
+// * A copy of every remembered choice, to put a page back exactly as it was left.
+export function useMemorySnapshot(){
+  const memory=useContext(Context)
+  return {take:()=>new Map(memory),put:copy=>{memory.clear();copy.forEach((v,k)=>memory.set(k,v))}}
+}
+
 // * Forget the remembered choices that start with one of these, so a tab opens at its start again.
 export function useForget(){
   const memory=useContext(Context)

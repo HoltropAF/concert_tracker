@@ -1,3 +1,5 @@
+import { useBackButton } from '../hooks/useBackButton'
+import { LEVEL } from '../lib/backStack'
 import { useEffect, useRef, useState } from 'react'
 import Dialog from './Dialog'
 import { paletteFor } from './StageMap'
@@ -167,6 +169,8 @@ export function SeatMapSheet({ concert, settings = {}, onSave, onClose, onSaved 
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const ready = !!(picked.dark && picked.light)
+  // Back on the check screen returns to the steps.
+  useBackButton(() => { setPicked({}); setMessage('') }, ready, LEVEL.inner)
   useEffect(() => {
     if (!ready) { setUrls(null); return }
     const next = { dark: URL.createObjectURL(picked.dark), light: URL.createObjectURL(picked.light) }

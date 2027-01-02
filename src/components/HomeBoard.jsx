@@ -147,7 +147,7 @@ export default function HomeBoard({ page, pages, onPage, columns, title, faves, 
       <div className="st-board__dots" aria-hidden="true">{pages.map(p => <i key={p} className={p === page ? 'on' : undefined} />)}</div>
       <div className="st-goes">
         <Row name="add" title="Add a show" onClick={onAdd} />
-        <Row name="log" title="Log last night" note={toLog ? `${toLog.artist} · ${shortDate(toLog.date)}` : 'add the show you just saw'} onClick={onLog} />
+        <Row name="log" title={toLog ? 'Log your last show' : 'Log last night'} note={toLog ? `${toLog.artist} · ${shortDate(toLog.date)}` : 'add the show you just saw'} onClick={onLog} />
         <Row name="library" title="Your library" note="artists, songs, venues, friends" onClick={onLibrary} />
         {unfinished.length > 0 && <Row name="finish" title="Finish your shows" note="missing a setlist, rating or photo" count={unfinished.length} onClick={() => setListOpen(true)} />}
       </div>

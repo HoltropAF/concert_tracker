@@ -26,3 +26,11 @@ test('replacing an underlying page does not change which overlay receives back',
  stack.add(()=>calls.push('dialog'));remove();stack.back()
  assert.deepEqual(calls,['dialog'])
 })
+test('a pop-up is closed before the page under it, also when the page registered later',()=>{
+ const stack=createBackStack(),calls=[]
+ stack.add(()=>calls.push('dialog'),3)
+ stack.add(()=>calls.push('page'))
+ stack.add(()=>calls.push('home'),0)
+ stack.back()
+ assert.deepEqual(calls,['dialog'])
+})

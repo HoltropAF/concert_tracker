@@ -1,3 +1,5 @@
+import { useBackButton } from '../hooks/useBackButton'
+import { LEVEL } from '../lib/backStack'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ModalOverlay from './ModalOverlay'
 import NoteBurst from './NoteBurst'
@@ -193,6 +195,7 @@ export default function YearReview({ concerts, settings = {}, onNotify = () => {
   const [open, setOpen] = useState(false)
   const [older, setOlder] = useState(false)
   const [list, setList] = useState(null)
+  useBackButton(() => setList(current => ({ kind: current.kind })), !!list?.group, LEVEL.inner)
   const [slide, setSlide] = useState('')
   const start = useRef(null)
   const [burst, setBurst] = useState(0)

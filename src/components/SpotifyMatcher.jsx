@@ -8,6 +8,8 @@
 // *
 // ! Requires an already-connected Spotify account (Settings). Without a valid token
 // ! getToken() returns null and every row silently stays in the "searching" state.
+import { useBackButton } from '../hooks/useBackButton'
+import { LEVEL } from '../lib/backStack'
 import { useState, useEffect, useRef } from 'react'
 import { setlistSongs, mergeSetlistSongs } from '../lib/setlistRows'
 import { getValidSpotifyToken } from '../lib/spotify'
@@ -111,6 +113,7 @@ function ManualSearchPanel({ query, setQuery, onSearch, loading, results, onPick
 // ! `songs` is read once into per-index state; the component assumes the array does
 // ! not change identity or length while it's mounted.
 export default function SpotifyMatcher({ artist, songs: rows, concerts = [], settings, saveSettings, onSave: saveRows, onClose }) {
+  useBackButton(onClose, true, LEVEL.popup)
   const songs = setlistSongs(rows)
   const onSave = updated => saveRows(mergeSetlistSongs(rows, updated))
   const [results, setResults] = useState(() => new Array(songs.length).fill(null))

@@ -1,3 +1,5 @@
+import { useBackButton } from '../hooks/useBackButton'
+import { LEVEL } from '../lib/backStack'
 import {apiFetch} from '../lib/api'
 import {useRef, useState} from 'react'
 import {createPortal} from 'react-dom'
@@ -7,6 +9,9 @@ export default function ArtistPhotoSearch({artist,onChoose,disabled,hasPhoto}) {
   const [busy,setBusy]=useState(false),[error,setError]=useState('')
   const [online,setOnline]=useState(false),[query,setQuery]=useState(artist),[images,setImages]=useState(null),[selected,setSelected]=useState(null)
   const [visibleCount,setVisibleCount]=useState(8)
+  const [open,setOpen]=useState(false)
+  useBackButton(()=>{if(!busy)dialog.current?.close()},open,LEVEL.popup)
+  useBackButton(()=>{if(busy)return;setError('');if(selected)setSelected(null);else setOnline(false)},open&&online,LEVEL.inner)
   async function search(term=query) {
     if(!term.trim())return
     setBusy(true);setError('');setSelected(null);setImages(null);setVisibleCount(8)
@@ -38,8 +43,8 @@ export default function ArtistPhotoSearch({artist,onChoose,disabled,hasPhoto}) {
     finally{setBusy(false)}
   }
   return <>
-    <button type="button" disabled={busy||disabled} onClick={()=>{setError('');setOnline(false);setSelected(null);dialog.current.showModal()}} style={{background:hasPhoto?'#0c0c14aa':'#a78bfa',border:0,borderRadius:99,color:hasPhoto?'#fff':'#0c0c14',fontSize:12,padding:'5px 12px',cursor:'pointer'}}>{busy?'Saving…':hasPhoto?'Change photo':'📷 Add photo'}</button>
-    {createPortal(<dialog className="artist-photo-sheet" data-theme-shell ref={dialog} aria-label={'Photo for '+artist} onCancel={e=>{if(busy)e.preventDefault()}}>
+    <button type="button" disabled={busy||disabled} onClick={()=>{setError('');setOnline(false);setSelected(null);dialog.current.showModal();setOpen(true)}} style={{background:hasPhoto?'#0c0c14aa':'#a78bfa',border:0,borderRadius:99,color:hasPhoto?'#fff':'#0c0c14',fontSize:12,padding:'5px 12px',cursor:'pointer'}}>{busy?'Saving…':hasPhoto?'Change photo':'📷 Add photo'}</button>
+    {createPortal(<dialog className="artist-photo-sheet" data-theme-shell ref={dialog} aria-label={'Photo for '+artist} onCancel={e=>{if(busy)e.preventDefault()}} onClose={()=>setOpen(false)}>
       <div className="artist-photo-handle" aria-hidden="true"/>
       <header className="artist-photo-header">
         {online&&<button type="button" className="artist-photo-icon" aria-label={selected?'Back to photos':'Back to photo options'} disabled={busy} onClick={()=>{setError('');if(selected)setSelected(null);else setOnline(false)}}>←</button>}

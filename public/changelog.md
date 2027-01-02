@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 — 2 January 2027
+- Back now goes one step at a time: it closes a pop-up first, and following a link from a show (venue, artist, friend) brings you back to that show.
+- A show moves to the ones you've been to as soon as its expected end has passed, and Home asks you to log it. Without an end time it moves at midnight, as before.
+
 ## 1.4.0 — 2 January 2027
 - Your own seat map on a show: copy the prompt, let your own AI app (Claude or ChatGPT, say) redraw the venue's seat map, and import the zip. It comes in a dark and a light version and shows behind the show's picture.
 - Drop your pin on it, or leave it off. Seated tickets can add a block and row.

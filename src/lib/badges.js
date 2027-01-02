@@ -9,6 +9,7 @@
 // *  - nothing depends on money, so a badge never asks you to spend more;
 // *  - a rule that needs data the app does not have (for example a home address)
 // *    does not exist.
+import { endedToday } from './showOver.js'
 import { attendedShows } from './milestones.js'
 import { travelSummary } from './travel.js'
 import { validCoordinates } from './venueCoordinates.js'
@@ -70,7 +71,7 @@ export function badgeStats(concerts, { today, ratingMax = 5, venueInfo = {}, def
   for (const c of shows) for (const d of new Set(coveredDays(c))) allDays.set(d, (allDays.get(d) || 0) + 1)
   const days = [...allDays.keys()].sort((a, b) => a - b)
   const showDayNumbers = shows.map(c => c._p.dn).sort((a, b) => a - b)
-  const upcoming = list(concerts).filter(c => c && !c.wishlist && c.cancelled !== true && c.status !== 'cancelled' && typeof c.date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(c.date) && c.date.slice(0, 10) >= today)
+  const upcoming = list(concerts).filter(c => c && !c.wishlist && c.cancelled !== true && c.status !== 'cancelled' && typeof c.date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(c.date) && c.date.slice(0, 10) >= today && !endedToday(c, today))
   const wishlist = list(concerts).filter(c => c && c.wishlist && c.cancelled !== true)
   const home = key(defaultCountry)
   const abroad = home ? shows.filter(c => key(c.country) && key(c.country) !== home) : []

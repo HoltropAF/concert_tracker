@@ -1,3 +1,5 @@
+import { useBackButton } from '../hooks/useBackButton'
+import { LEVEL } from '../lib/backStack'
 import VenueLookup from './VenueLookup'
 import { sellerLink, ticketSaleOpen, wishStepStates, needsWishDetails } from '../lib/ticketOptions'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
@@ -112,6 +114,7 @@ function PlanRow({ label, value, placeholder, onSave, inputMode }) {
 export default function WishlistUpdateDetails({ concert, onSave, onGotTickets, onNotGoing }) {
   const ctx = useContext(Context), result = ctx.results[concert.id]
   const [candidate, setCandidate] = useState(null), [selected, setSelected] = useState([])
+  useBackButton(() => { if (!busy) setCandidate(null) }, candidate !== null, LEVEL.popup)
   const [confirmed, setConfirmed] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('')
   const [editingStep, setEditingStep] = useState(null), [draft, setDraft] = useState({})
   const [ticketChoice,setTicketChoice]=useState(''), [newOption,setNewOption]=useState({label:'',url:'',description:''})

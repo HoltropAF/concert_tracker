@@ -1,7 +1,10 @@
 import { useLayoutEffect, useRef } from 'react'
+import { useBackButton } from '../hooks/useBackButton'
+import { LEVEL } from '../lib/backStack'
 
 export default function ModalOverlay({ label, onDismiss, style, children }) {
   const dialogRef = useRef(null)
+  useBackButton(onDismiss, true, LEVEL.popup)
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current

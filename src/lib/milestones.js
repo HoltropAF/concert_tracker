@@ -1,3 +1,4 @@
+import { endedToday } from './showOver.js'
 // * Which celebrations has the user earned? Pure functions over the concert list, so
 // * they work the same for guests, signed-in users and after a restore. Only the
 // * "already celebrated" ids are stored (locally), never the progress itself.
@@ -11,7 +12,7 @@ export function attendedShows(concerts, today) {
   const seen = new Set()
   const out = []
   for (const c of Array.isArray(concerts) ? concerts : []) {
-    if (!c || c.wishlist || !validDate(c.date) || c.date.slice(0, 10) >= today) continue
+    if (!c || c.wishlist || !validDate(c.date) || (c.date.slice(0, 10) >= today && !endedToday(c, today))) continue
     if (c.cancelled === true || c.status === 'cancelled') continue // cancelled shows were never attended
     if (c.id != null) { if (seen.has(c.id)) continue; seen.add(c.id) }
     // The same artist, day and venue entered twice is one show.

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { plotColumns, unfinishedShows } from './homeBoard.js'
 
-const isPast = d => d < '2026-12-17'
+const isPast = c => (c.endDate || c.date) < '2026-12-17'
 const costOf = c => c.ticketPrice || 0
 const shows = [
   { date: '2025-03-06', type: 'concert', ticketPrice: 45, rating: 4, setlist: ['Song'], photo: 'a.jpg' },

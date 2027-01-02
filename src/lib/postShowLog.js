@@ -1,3 +1,4 @@
+import { endedToday, isShowOver } from './showOver.js'
 import { validDate } from './calendar.js'
 import { localDay } from './showDay.js'
 import { setlistSongs } from './setlistRows.js'
@@ -14,7 +15,7 @@ export function matchesPostShowSetlist(concert, result) {
 
 export function canLogPostShow(concert, today = localDay()) {
   const end = concert.endDate || concert.date
-  return !concert.wishlist && !concert.loggedAt && validDate(end) && end < today
+  return !concert.wishlist && !concert.loggedAt && validDate(end) && (end < today ? !(today === localDay() && !isShowOver(concert)) : endedToday(concert, today))
     && !/cancelled|postponed/i.test(concert.discovery?.status || '')
     && (!!concert.bookedAt || (!concert.djSet && !setlistSongs(concert.setlist).length))
 }

@@ -20,7 +20,7 @@ export function plotColumns(concerts, year, { costOf, isPast }) {
       count: inside.length,
       spent: sum(inside.filter(c => c.type !== 'festival')),
       festivals: sum(inside.filter(c => c.type === 'festival')),
-      upcoming: inside.length > 0 && inside.every(c => !isPast(c.date)),
+      upcoming: inside.length > 0 && inside.every(c => !isPast(c)),
     }
   })
 }
@@ -29,7 +29,7 @@ export function plotColumns(concerts, year, { costOf, isPast }) {
 // * and photos only count when this account can add them.
 export function unfinishedShows(concerts, { isPast, photos = false }) {
   return concerts
-    .filter(c => dated(c) && isPast(c.endDate || c.date) && !/cancelled|postponed/i.test(c.discovery?.status || ''))
+    .filter(c => dated(c) && isPast(c) && !/cancelled|postponed/i.test(c.discovery?.status || ''))
     .map(concert => ({
       concert,
       missing: [

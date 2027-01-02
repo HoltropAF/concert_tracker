@@ -252,6 +252,7 @@ export default function App() {
         spotifyAccessToken: data.access_token,
         spotifyRefreshToken: data.refresh_token,
         spotifyTokenExpiry: Date.now() + data.expires_in * 1000,
+        spotifyExpired: false,
       }))
       .catch(err => console.error('Spotify token exchange failed:', err))
   }, [pendingSpotifyExchange, user, settingsLoaded, settingsLoadError]) // eslint-disable-line react-hooks/exhaustive-deps

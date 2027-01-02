@@ -13,6 +13,7 @@ import { LEVEL } from '../lib/backStack'
 import { useState, useEffect, useRef } from 'react'
 import { setlistSongs, mergeSetlistSongs } from '../lib/setlistRows'
 import { getValidSpotifyToken } from '../lib/spotify'
+import SpotifyReconnect from './SpotifyReconnect'
 import { applySpotifyChoice, indexSpotifyLinks, songArtist } from '../lib/spotifyReuse'
 
 // ! Duplicated from ConcertTracker.jsx rather than imported, to keep this component
@@ -290,6 +291,8 @@ export default function SpotifyMatcher({ artist, songs: rows, concerts = [], set
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 1000 }}>
       <div style={{ background: '#13131f', border: '1px solid #2a2850', borderRadius: '16px 16px 0 0', padding: '20px 18px 32px', width: '100%', maxWidth: 480, maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}>
+
+        {settings.spotifyExpired && <SpotifyReconnect clientId={settings.spotifyClientId} />}
 
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>

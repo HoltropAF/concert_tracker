@@ -98,13 +98,21 @@ export async function getValidSpotifyToken(settings, saveSettings) {
       refresh_token: settings.spotifyRefreshToken,
     }),
   })
-  if (!res.ok) throw new Error(`Spotify token refresh failed: ${res.status}`)
+  if (!res.ok) {
+    // * invalid_grant means the login is over (six months, or access removed). Retrying never helps.
+    const problem = await res.json().catch(() => ({}))
+    if (problem.error === 'invalid_grant') {
+      await saveSettings({ ...settings, spotifyAccessToken: '', spotifyRefreshToken: '', spotifyTokenExpiry: null, spotifyExpired: true })
+    }
+    throw new Error(`Spotify token refresh failed: ${res.status}`)
+  }
   const data = await res.json()
 
   const next = {
     ...settings,
     spotifyAccessToken: data.access_token,
     spotifyTokenExpiry: Date.now() + data.expires_in * 1000,
+    spotifyExpired: false,
     ...(data.refresh_token ? { spotifyRefreshToken: data.refresh_token } : {}),
   }
   await saveSettings(next)

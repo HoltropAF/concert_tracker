@@ -4,6 +4,7 @@
 - Editing a setlist: tap a song for a panel with the note first, one-tap Cried, Surprise, Guest and Cover, and arrows to go song by song.
 - Add a ment, encore or VCR with one tap.
 - Notes are shown in full, and note boxes grow as you type.
+- When your Spotify login expires (every 6 months), the app says so and offers Reconnect.
 
 ## 1.6.3 — 2 January 2027
 - Auto-fill from setlist.fm is now only in the Songs step.

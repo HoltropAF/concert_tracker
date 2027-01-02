@@ -1,3 +1,4 @@
+import SpotifyReconnect from './SpotifyReconnect'
 import { useState } from 'react'
 import Dialog from './Dialog'
 import { nightTracks, createNightPlaylist, updateNightPlaylist } from '../lib/nightPlaylist'
@@ -5,7 +6,7 @@ import { nightTracks, createNightPlaylist, updateNightPlaylist } from '../lib/ni
 // * The confirm step before anything is sent to Spotify: what goes in, what is left out, then
 // * "Create private playlist", or "Update playlist" when this night already has one.
 const MONO = "'DM Mono', monospace"
-export default function NightPlaylist({ performers, name, description, connected, getToken, saved = null, onSaved = () => {}, onClose }) {
+export default function NightPlaylist({ performers, name, description, connected, expiredClientId = '', getToken, saved = null, onSaved = () => {}, onClose }) {
   const [includeSupport, setIncludeSupport] = useState(true)
   const [state, setState] = useState({ step: 'ask' })
   const hasSupport = performers.some(p => p.role !== 'headliner' && p.songs.length > 0)
@@ -34,7 +35,7 @@ export default function NightPlaylist({ performers, name, description, connected
   const main = { display: 'block', width: '100%', boxSizing: 'border-box', minHeight: 48, marginTop: 10, borderRadius: 10, border: 0, background: '#1DB954', color: '#08160d', fontFamily: MONO, fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'center', lineHeight: '48px', textDecoration: 'none' }
   return (
     <Dialog title="Spotify playlist" onClose={onClose}>
-      {!connected ? <p style={text}>Connect Spotify first in Settings &gt; Links. Then you can turn this night into a private playlist.</p>
+      {expiredClientId ? <SpotifyReconnect clientId={expiredClientId} /> : !connected ? <p style={text}>Connect Spotify first in Settings &gt; Links. Then you can turn this night into a private playlist.</p>
         : state.step === 'done' ? <>
           <p style={text}>{state.updated ? 'Updated the playlist: it now has' : 'Made a private playlist with'} {state.added} {state.added === 1 ? 'song' : 'songs'}.</p>
           {state.url && <a href={state.url} target="_blank" rel="noopener noreferrer" style={main}>Open in Spotify and play</a>}

@@ -72,6 +72,7 @@ import OfflinePhotos from './OfflinePhotos'
 import CriedOptions from './CriedOptions'
 import GrowingTextarea from './GrowingTextarea'
 import SongSheet from './SongSheet'
+import SpotifyReconnect from './SpotifyReconnect'
 import TicketSync from './TicketSync'
 import {deleteCloudTickets} from '../lib/ticketSync'
 import { startSpotifyAuth, getValidSpotifyToken } from '../lib/spotify'
@@ -2463,6 +2464,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
               ...Object.entries(concert.supportSetlists || {}).map(([name, set]) => ({ name, rows: normalizeSetlistRows(set), patch: rows => ({ supportSetlists: { ...concert.supportSetlists, [name]: rows } }) })),
             ].filter(list => performanceSongs(list.rows).length > 0);
             if (!lists.length) return null;
+            if (settings.spotifyExpired) return <SpotifyReconnect clientId={settings.spotifyClientId} />;
             if (!settings.spotifyAccessToken) return <p style={{ color: 'var(--text-muted)', fontSize: 12, margin: 0 }}>To link these songs, connect Spotify in Settings &gt; Links.</p>;
             return lists.map(list => (
               <button key={list.name} type="button" onClick={() => setSpotifyMatcher({ songs: list.rows, artist: list.name, onSave: rows => onSave({ ...concert, ...list.patch(rows) }, { notify: true }) })}
@@ -2481,7 +2483,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
           {shareMenu && <ShareMenu options={SHARE_OPTIONS.filter(o => o.id !== 'sheet' || hasSheet)} onClose={() => setShareMenu(false)} onPick={id => { setShareMenu(false); if (id === 'collage') setCollageOpen(true); else if (id === 'sheet') setSheetOpen(true); else openReceipt(); }} />}
           {sheetOpen && <SetlistSheet concert={concert} performers={setlistPerformers} meta={sheetMeta} settings={settings} onNotify={onNotify} onClose={() => setSheetOpen(false)} />}
           {collageOpen && <ShareCollage concert={concert} ratingMax={settings.ratingSystem || 5} onNotify={onNotify} onClose={() => setCollageOpen(false)} />}
-        {playlistOpen && <NightPlaylist saved={savedPlaylist(concert)} onSaved={spotifyPlaylist => onSave({ ...concert, spotifyPlaylist })} performers={setlistPerformers} name={`${concert.artist}${concert.date && concert.date !== '9999-12-31' ? ` · ${formatDate(concert.date)}` : ''}`} description={`The night at ${concert.venue || concert.city || 'the show'}, via settracker`} connected={!!settings.spotifyAccessToken} getToken={() => getValidSpotifyToken(settings, onUpdateSettings || (async () => {}))} onClose={() => setPlaylistOpen(false)} />}
+        {playlistOpen && <NightPlaylist saved={savedPlaylist(concert)} onSaved={spotifyPlaylist => onSave({ ...concert, spotifyPlaylist })} performers={setlistPerformers} name={`${concert.artist}${concert.date && concert.date !== '9999-12-31' ? ` · ${formatDate(concert.date)}` : ''}`} description={`The night at ${concert.venue || concert.city || 'the show'}, via settracker`} connected={!!settings.spotifyAccessToken} expiredClientId={settings.spotifyExpired ? settings.spotifyClientId : ''} getToken={() => getValidSpotifyToken(settings, onUpdateSettings || (async () => {}))} onClose={() => setPlaylistOpen(false)} />}
         {showReceipt && (() => {
           const ticketItems = (concert.tickets && concert.tickets.length > 0)
             ? concert.tickets.filter(t => t.price).map(t => [t.name || "Ticket", parseFloat(t.price) || 0])
@@ -10288,7 +10290,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
               const spotifyConnected = Boolean(settings.spotifyAccessToken)
               const dotColor = spotifyConnected ? "#4ade80" : local.spotifyClientId ? "#fbbf24" : "#2e2e4a"
               const statusColor = spotifyConnected ? "#4ade80" : local.spotifyClientId ? "#fbbf24" : "#9491b8"
-              const statusLabel = spotifyConnected ? "connected" : local.spotifyClientId ? "client ID set — not connected" : "not set up"
+              const statusLabel = spotifyConnected ? "connected" : settings.spotifyExpired ? "login expired" : local.spotifyClientId ? "client ID set — not connected" : "not set up"
               return (
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: local.spotifyClientId || openSection !== 'spotify-guide' ? 0 : 12 }}>
               <div style={{ width: 28, height: 28, borderRadius: 8, background: "#0d2b12", border: "1px solid #1a4d22", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -10331,7 +10333,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                     onClick={() => startSpotifyAuth(local.spotifyClientId)}
                     style={{ display: "block", marginTop: 14, width: "100%", padding: "11px", borderRadius: 9, background: "#1DB954", border: "none", color: "#000", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Sans', sans-serif", letterSpacing: "-0.01em" }}
                   >
-                    Connect Spotify →
+                    {settings.spotifyExpired ? "Reconnect Spotify →" : "Connect Spotify →"}
                   </button>
                 )}
                 {settings.spotifyAccessToken && (
@@ -10339,7 +10341,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
                     <span style={{ fontSize: 12, color: "#4ade80", fontFamily: "'DM Mono', monospace" }}>✓ connected</span>
                     <button
                       onClick={() => {
-                        const next = { ...local, spotifyAccessToken: '', spotifyRefreshToken: '', spotifyTokenExpiry: null }
+                        const next = { ...local, spotifyAccessToken: '', spotifyRefreshToken: '', spotifyTokenExpiry: null, spotifyExpired: false }
                         setLocal(next)
                         setSaved(false)
                         if (onUpdateAll) onUpdateAll(next)

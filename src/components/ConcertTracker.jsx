@@ -420,7 +420,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.7.0'
+const APP_VERSION = '1.7.1'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -1560,8 +1560,8 @@ function SetlistSection({ concert, settings, numberOffset = 0, star = null, star
                       </div>
                     )}
                     {readOnly && isStar(star, starPerformer, name) && onStarNote && (
-                      <input key={name} defaultValue={star.note} maxLength={200} aria-label="Note for the song of the night" placeholder="Song of the night: why this one?" onBlur={e => { if (e.target.value.trim() !== star.note) onStarNote(e.target.value.trim()) }}
-                        style={{ width: '100%', boxSizing: 'border-box', background: 'none', border: 0, borderBottom: '1px dashed #3a3466', color: '#c4c2f0', fontSize: 12, fontStyle: 'italic', padding: '4px 0', marginTop: 2, fontFamily: "'DM Sans', sans-serif" }} />
+                      <GrowingTextarea key={name} rows={1} defaultValue={star.note} maxLength={200} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur() } }} aria-label="Note for the song of the night" placeholder="Song of the night: why this one?" onBlur={e => { if (e.target.value.trim() !== star.note) onStarNote(e.target.value.trim()) }}
+                        style={{ width: '100%', boxSizing: 'border-box', background: 'none', border: 0, borderBottom: '1px dashed #3a3466', color: '#c4c2f0', fontSize: 12, fontStyle: 'italic', display: 'block', padding: '4px 0', marginTop: 2, lineHeight: 1.45, fontFamily: "'DM Sans', sans-serif" }} />
                     )}
                     {readOnly&&<PerformanceDetails song={song} readOnly />}
                     {info && (!readOnly || (setlistView.notes && !/^\s*live debut\s*$/i.test(info))) && <div style={{ color: '#8b89ab', fontSize: 11, fontFamily: "'DM Sans', sans-serif", fontStyle: 'italic', marginTop: 1 }}>"{info}"</div>}

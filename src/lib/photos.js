@@ -53,6 +53,29 @@ export async function uploadConcertPhoto(concertId, file) {
   return path
 }
 
+// * Seat maps stay PNG at their own size (up to the 1820px the prompt asks for): the labels
+// * are small and JPEG would smear them. A file over the bucket's 5 MB limit becomes JPEG.
+export async function uploadSeatMapImage(concertId, variant, file) {
+  if (!supabase) throw new Error('Not connected')
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Sign in to add a seat map')
+  const bitmap = await createImageBitmap(file).catch(() => null)
+  if (!bitmap) throw new Error('Could not read image')
+  const scale = Math.min(1, 1820 / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale)
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  bitmap.close?.()
+  const toBlob = (type, quality) => new Promise(res => canvas.toBlob(res, type, quality))
+  let blob = await toBlob('image/png')
+  if (blob && blob.size > 5 * 1024 * 1024) blob = await toBlob('image/jpeg', 0.9)
+  if (!blob) throw new Error('Could not process image')
+  const path = `${user.id}/${concertId}-seat-${variant}-${crypto.randomUUID()}.${blob.type === 'image/png' ? 'png' : 'jpg'}`
+  const { error } = await supabase.storage.from('photos').upload(path, blob, { upsert: false, contentType: blob.type, cacheControl: '3600' })
+  if (error) throw error
+  return path
+}
+
 export async function deleteConcertPhoto(path) {
   if (!supabase || !path) return
   await supabase.storage.from('photos').remove([path])

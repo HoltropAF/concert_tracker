@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import Dialog from './Dialog'
 import StageMap from './StageMap'
+import { SeatMapEntry, SeatMapSheet, SeatMapThumb, SeatMapView, SeatPinDialog, seatText } from './SeatMap'
+import { seatMapOf } from '../lib/seatMap'
 import { VIEW, layoutById, layoutChoices, layoutIdFor, parseLayoutCode, readLayouts, spotOf, spotText, suggestLayout } from '../lib/stageLayout'
 
 // * "Where you were": a small drawing on the show, and the pop-up to drop, move or remove your pin,
@@ -66,7 +68,7 @@ function Editor({ concert, concerts, settings, onSave, onUpdateSetting, onClose 
   )
 }
 
-// * The show's picture turns into the venue drawing with your pin and back again. With Reduce
+// * The show's picture turns into your seat map (or a venue drawing) with your pin and back again. With Reduce
 // * Motion (or Animations off) the two cross-fade instead of turning.
 const CSS = `
 @keyframes st-hint-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -83,33 +85,60 @@ const CSS = `
 `
 const pill = { background: 'rgba(12,12,20,0.82)', color: '#f2f1ff', borderRadius: 99, padding: '5px 10px', fontFamily: MONO, fontSize: 11, lineHeight: 1.3 }
 
-export default function SpotCard({ concert, concerts = [], settings = {}, onSave, onUpdateSetting, photo = null }) {
+export default function SpotCard({ concert, concerts = [], settings = {}, onSave, onUpdateSetting, photo = null, seatMaps = false }) {
   const [open, setOpen] = useState(false)
   const [map, setMap] = useState(false)
+  const [sheet, setSheet] = useState(false)
+  const [pinning, setPinning] = useState(false)
+  const [useDrawing, setUseDrawing] = useState(false)
   const spot = spotOf(concert)
+  const seat = seatMapOf(concert)
   const layout = layoutById(spot ? layoutIdFor(concert, spot.layout) : suggestLayout(concerts, concert), settings.stageLayouts)
   const can = !!onSave && !!onUpdateSetting
+  const canAdd = !!onSave && seatMaps && concert.type !== 'festival'
+  // * Without your own map or a pin on a drawing, the back is an empty spot to add a map.
+  const empty = !seat && !spot && canAdd && !useDrawing
+  const save = next => onSave(next, { notify: true })
+  const back = seat ? 'seat map' : empty ? 'back' : 'venue drawing'
+  const text = seat ? seatText(seat) : spot ? spotText(spot) : ''
+  const corner = { ...pill, position: 'absolute', right: 8, top: 8, zIndex: 2, minHeight: 36, border: '1px solid #56507a', cursor: 'pointer' }
   return (
-    <div style={{ position: 'relative', aspectRatio: `${VIEW.w} / ${VIEW.h}`, marginBottom: 14 }}>
-      <style>{CSS}</style>
-      <div className="st-face" data-on={map ? undefined : ''} aria-hidden={map}>
-        {photo || (
-          <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, border: '1px dashed #2e2e50', borderRadius: 12, background: '#13131f', boxSizing: 'border-box' }}>
-            <span aria-hidden="true" style={{ fontSize: 34 }}>🎫</span>
-            <span style={{ fontFamily: MONO, fontSize: 12, color: 'var(--text-muted)' }}>No picture yet</span>
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ position: 'relative', aspectRatio: `${VIEW.w} / ${VIEW.h}` }}>
+        <style>{CSS}</style>
+        <div className="st-face" data-on={map ? undefined : ''} aria-hidden={map}>
+          {photo || (
+            <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, border: '1px dashed #2e2e50', borderRadius: 12, background: '#13131f', boxSizing: 'border-box' }}>
+              <span aria-hidden="true" style={{ fontSize: 34 }}>🎫</span>
+              <span style={{ fontFamily: MONO, fontSize: 12, color: 'var(--text-muted)' }}>No picture yet</span>
+            </div>
+          )}
+        </div>
+        <div className="st-face" data-on={map ? '' : undefined} aria-hidden={!map}>
+          {seat ? <SeatMapView map={seat} settings={settings} />
+            : empty ? <div style={{ height: '100%', border: '1px dashed #3a3560', borderRadius: 12, background: '#13131f', boxSizing: 'border-box' }} />
+              : <StageMap layout={layout} settings={settings} spot={spot} />}
+          {text && <span style={{ ...pill, position: 'absolute', left: 8, ...(seat ? { bottom: 8 } : { top: 8 }), maxWidth: '60%', overflowWrap: 'anywhere' }}>{text}</span>}
+        </div>
+        <button type="button" onClick={() => setMap(v => !v)} aria-pressed={map} aria-label={map ? 'Show the picture' : `Show the ${back}${text ? `: ${text}` : ''}`}
+          style={{ position: 'absolute', inset: 0, width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', borderRadius: 12 }}>
+        </button>
+        <span key={map ? 'back' : 'front'} aria-hidden="true" className="st-hint" style={{ ...pill, background: 'rgba(12,12,20,0.35)', position: 'absolute', right: 8, bottom: 8, zIndex: 2, pointerEvents: 'none' }}>Tap</span>
+        {map && empty && (
+          <div style={{ position: 'absolute', inset: 0, zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, pointerEvents: 'none' }}>
+            <span style={{ fontFamily: MONO, fontSize: 12, color: 'var(--text-muted)' }}>No seat map yet</span>
+            <button type="button" onClick={() => setSheet(true)} style={{ minHeight: 44, padding: '0 20px', borderRadius: 99, border: 0, background: 'var(--accent)', color: '#0c0c14', fontWeight: 700, fontSize: 13, cursor: 'pointer', pointerEvents: 'auto' }}>+ Add seat map</button>
+            {can && <button type="button" onClick={() => setUseDrawing(true)} style={{ minHeight: 40, background: 'none', border: 0, color: 'var(--text-muted)', textDecoration: 'underline', fontSize: 12, cursor: 'pointer', pointerEvents: 'auto' }}>Use a venue drawing</button>}
           </div>
         )}
+        {map && seat && !!onSave && <button type="button" onClick={() => setPinning(true)} style={corner}>{seat.pin ? 'Move my pin' : 'Drop my pin'}</button>}
+        {map && !seat && !empty && can && <button type="button" onClick={() => setOpen(true)} style={corner}>{spot ? 'Edit pin' : 'Add your pin'}</button>}
       </div>
-      <div className="st-face" data-on={map ? '' : undefined} aria-hidden={!map}>
-        <StageMap layout={layout} settings={settings} spot={spot} />
-        {spot && spotText(spot) && <span style={{ ...pill, position: 'absolute', left: 8, top: 8, maxWidth: '60%', overflowWrap: 'anywhere' }}>{spotText(spot)}</span>}
-      </div>
-      <button type="button" onClick={() => setMap(v => !v)} aria-pressed={map} aria-label={map ? 'Show the picture' : spot ? `Show where you were${spotText(spot) ? `: ${spotText(spot)}` : ''}` : 'Show the venue drawing'}
-        style={{ position: 'absolute', inset: 0, width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', borderRadius: 12 }}>
-      </button>
-      <span key={map ? 'back' : 'front'} aria-hidden="true" className="st-hint" style={{ ...pill, background: 'rgba(12,12,20,0.35)', position: 'absolute', right: 8, bottom: 8, zIndex: 2, pointerEvents: 'none' }}>Tap</span>
-      {map && can && <button type="button" onClick={() => setOpen(true)} style={{ ...pill, position: 'absolute', right: 8, top: 8, zIndex: 2, minHeight: 36, border: '1px solid #56507a', cursor: 'pointer' }}>{spot ? 'Edit pin' : 'Add your pin'}</button>}
+      {!seat && canAdd && <SeatMapEntry onClick={() => setSheet(true)} sub="4 steps, shown behind your photo" style={{ marginTop: 8 }} />}
+      {seat && !!onSave && <SeatMapThumb map={seat} settings={settings} onClick={() => setPinning(true)} />}
       {open && <Editor concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} onClose={() => setOpen(false)} />}
+      {pinning && <SeatPinDialog concert={concert} settings={settings} onSave={save} onClose={() => setPinning(false)} onReplace={() => { setPinning(false); setSheet(true) }} />}
+      {sheet && <SeatMapSheet concert={concert} settings={settings} onSave={save} onClose={() => setSheet(false)} onSaved={() => setMap(true)} />}
     </div>
   )
 }

@@ -116,6 +116,8 @@ import SetlistSheet from './SetlistSheet'
 import NightPlaylist from './NightPlaylist'
 import { savedPlaylist } from '../lib/nightPlaylist'
 import SpotCard from './SpotCard'
+import { SeatMapSection } from './SeatMap'
+import { seatMapPaths } from '../lib/seatMap'
 import { starOf, isStar, toggleStar } from '../lib/songOfNight'
 import { nightChapters } from '../lib/nightChapters'
 import Dialog from './Dialog'
@@ -1811,7 +1813,7 @@ function NotGoingPop({ concert, busy, onKeep, onRemove }) {
 // * this artist — which can't be computed from one row.
 // * `onNavigate` / `onOpenOther` hand control back up to ConcertTracker so tapping
 // * an artist, venue or friend here can switch tabs; this component never routes.
-function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSave, settings = {}, onUpdateSetting = null, onUpdateSettings = null, friends = [], onDelete, onNotify = () => {}, allArtists = [], photosEnabled = false, ticketAccount = 'guest', performerScope = 'all', startLog = false, startTab = 'general', onNavigate = () => {}, onOpenOther = null }) {
+function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSave, settings = {}, onUpdateSetting = null, onUpdateSettings = null, friends = [], onDelete, onNotify = () => {}, allArtists = [], photosEnabled = false, seatMaps = false, ticketAccount = 'guest', performerScope = 'all', startLog = false, startTab = 'general', onNavigate = () => {}, onOpenOther = null }) {
   useBackButton(onClose);
   const merchCategories = settings.merchCategories || ["T-shirt","Hoodie","Crewneck","Tote bag","Poster","Hat / Cap","Other"];
   const [editing, setEditing] = useState(false);
@@ -2211,6 +2213,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
 
           {concert.wishlist && <>
             {detailTab === 'general' && concert.photo && <PhotoImg path={concert.photo} pos={concert.photoPos} variant="detail" style={{ width: '100%', aspectRatio: '16 / 9', borderRadius: 12, marginBottom: 12 }} />}
+            {detailTab === 'general' && !online && <SeatMapSection key={`seat-${concert.id}`} concert={concert} settings={settings} onSave={onSave} />}
             <WishlistUpdateDetails key={concert.id} concert={concert} onNotGoing={onDelete ? () => setNotGoing(true) : null} onSave={async (...args) => { const result = await onSave(...args); if (!result?.error && !args[0].wishlist) setDetailTab('general'); return result }} onGotTickets={option => { const next = {...concert,date:concert.date==='9999-12-31'?'':concert.date,wishlist:false,bookedAt:concert.bookedAt||new Date().toISOString(),...(option?{ticketType:option.label,selectedTicketOption:option}: {})}; if (concert.type !== 'festival') { setFlow(normalizeConcertForm(next)); return } setForm(normalizeConcertForm(next)); setEditorTab('show'); setEditing(true); }} />
           </>}
           {!concert.wishlist && past && detailTab === 'general' && (
@@ -2221,7 +2224,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
             const shot = concert.photo ? { path: concert.photo, pos: concert.photoPos } : key && settings.artistPhotos[key] ? { path: settings.artistPhotos[key], pos: settings.artistPhotoPos?.[key] } : null;
             const picture = shot ? <PhotoImg path={shot.path} pos={shot.pos} variant="detail" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 12 }} /> : null;
             if (online) return picture && <div style={{ aspectRatio: '16 / 9', marginBottom: 14 }}>{picture}</div>;
-            return <SpotCard concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} photo={picture} />;
+            return <SpotCard concert={concert} concerts={concerts} settings={settings} onSave={onSave} onUpdateSetting={onUpdateSetting} photo={picture} seatMaps={seatMaps} />;
           })()}
 
           <MoodGlow path={concert.photo || (typeof settings.artistPhotos?.[concert.artist] === 'string' ? settings.artistPhotos[concert.artist] : null)} />
@@ -2281,6 +2284,7 @@ function ConcertDetail({ onEditing = null, concert, concerts = [], onClose, onSa
               <UpcomingEvening concert={concert} online={online} settings={settings} onSavePlans={rows => onSave({ ...concert, eveningPlans: rows }, { notify: true })} onOpenEditor={rows => { setForm(normalizeConcertForm({ ...concert, eveningPlans: rows })); setEditorTab('timetable'); setEditing(true); }} />
               <ScheduleReviewLink concert={concert} settings={settings} onOpen={() => setDetailTab('timetable')} />
               <UpcomingShowOverview concert={concert} settings={settings} />
+              {!online && <SeatMapSection key={concert.id} concert={concert} settings={settings} onSave={onSave} canAdd={seatMaps && concert.type !== 'festival'} />}
               {iWentNow && <div className="st-actions"><button type="button" className="st-actions__main" onClick={() => setPostShowOpen(true)}>I went →</button></div>}
             </>
           )}
@@ -9056,6 +9060,7 @@ function SettingsView({ settings, onUpdate, onUpdateAll, concerts = [], onSaveCo
         ...concerts.map(c => c.photo).filter(Boolean),
         ...Object.values(settings.artistPhotos || {}).filter(Boolean),
         ...festivalPhotoPaths(settings, new Set(concerts.map(c => c.id))),
+        ...seatMapPaths(concerts),
       ]);
       const orphans = files.filter(f => !used.has(f.path));
 
@@ -11662,7 +11667,7 @@ function ConcertTrackerContent({ concerts, settings, onSaveConcert, onDeleteConc
     <div data-theme-shell="" style={appShell}>
       <div id="content-scroll" style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <div style={{ height: '100%' }} className={selectedExiting ? "slide-out-detail" : "slide-in-detail"} key={displaySelected.id}>
-        <ConcertDetail onEditing={on => { editingRef.current = on }} concert={displaySelected} concerts={concerts} startLog={logOnOpen} onClose={() => { setLogOnOpen(false); setSelected(null) }} onSave={handleSave} settings={settings} onUpdateSetting={onUpdateSetting} onUpdateSettings={onUpdateSettings} friends={allFriends} onDelete={deleteWithUndo} onNotify={notify} photosEnabled={!!userEmail} ticketAccount={ticketAccount} performerScope={performerScope} onOpenOther={c => setSelected(c)} onNavigate={({ view: v, artist: a, venue: ve, friendNames }) => { if (v === 'venues' && ve) setVenueReturnConcert(selected); if (v === 'artists' && a) setArtistReturnConcert(selected); setSelected(null); if (v === 'friends') { setPendingFriendSelect(friendNames?.length === 1 ? {name:friendNames[0]} : {names:friendNames||[]}); setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'venues' && ve) setPendingVenueSelect(ve); if (v === 'artists' && a) setPendingArtistSelect(a); } }} allArtists={[...new Set([
+        <ConcertDetail onEditing={on => { editingRef.current = on }} concert={displaySelected} concerts={concerts} startLog={logOnOpen} onClose={() => { setLogOnOpen(false); setSelected(null) }} onSave={handleSave} settings={settings} onUpdateSetting={onUpdateSetting} onUpdateSettings={onUpdateSettings} friends={allFriends} onDelete={deleteWithUndo} onNotify={notify} photosEnabled={!!userEmail} seatMaps={!!userEmail && !onDevice(userEmail)} ticketAccount={ticketAccount} performerScope={performerScope} onOpenOther={c => setSelected(c)} onNavigate={({ view: v, artist: a, venue: ve, friendNames }) => { if (v === 'venues' && ve) setVenueReturnConcert(selected); if (v === 'artists' && a) setArtistReturnConcert(selected); setSelected(null); if (v === 'friends') { setPendingFriendSelect(friendNames?.length === 1 ? {name:friendNames[0]} : {names:friendNames||[]}); setView('stats'); setStatsTab('friends'); } else { setView(v); if (v === 'venues' && ve) setPendingVenueSelect(ve); if (v === 'artists' && a) setPendingArtistSelect(a); } }} allArtists={[...new Set([
           ...concerts.map(c => c.artist),
           ...concerts.flatMap(c => (c.support || []).map(s => getSupportName(s))),
           ...concerts.flatMap(c => (c.acts || []).map(a => a.name || '').filter(Boolean)),

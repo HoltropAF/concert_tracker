@@ -1,5 +1,6 @@
 // Portable account data. Authentication credentials never belong in an export.
 import { festivalPhotoPaths } from './festivals.js'
+import { seatMapPaths } from './seatMap.js'
 export const BACKUP_FORMAT = 'settracker-complete'
 export const MAX_BACKUP_BYTES = 200 * 1024 * 1024
 const privateKeys = new Set(['spotifyAccessToken', 'spotifyRefreshToken', 'spotifyTokenExpiry'])
@@ -29,7 +30,7 @@ export function validateBackup(data) {
     paths.add(p.path); bytes += p.data.length
   }
   if (bytes > MAX_BACKUP_BYTES) throw new Error('Backup photos exceed the 200 MB limit.')
-  const references = [...data.concerts.map(c=>c.photo), ...Object.values(data.settings.artistPhotos || {}), ...festivalPhotoPaths(data.settings, ids)].filter(Boolean)
+  const references = [...data.concerts.map(c=>c.photo), ...Object.values(data.settings.artistPhotos || {}), ...festivalPhotoPaths(data.settings, ids), ...seatMapPaths(data.concerts)].filter(Boolean)
   for (const path of references) {
     if (typeof path === 'string' && !/^(https?:|data:)/i.test(path) && !paths.has(path)) throw new Error(`Photo file is missing from the backup: ${path}. Restore the missing file or remove its broken link first.`)
   }

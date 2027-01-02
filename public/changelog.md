@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 — 2 January 2027
+- Your own seat map on a show: copy the prompt, let your own AI app (Claude or ChatGPT, say) redraw the venue's seat map, and import the zip. It comes in a dark and a light version and shows behind the show's picture.
+- Drop your pin on it, or leave it off. Seated tickets can add a block and row.
+- Upcoming shows can have a seat map too, so you can see where you'll be.
+
 ## 1.3.0 — 30 December 2026
 - A new secret badge: Trial and error. It counts how often a badge disappears because you delete the show that earned it. A delete you undo doesn't count.
 

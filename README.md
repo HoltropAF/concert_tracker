@@ -28,7 +28,7 @@
 - **Keep the setlist**: import it and see which songs you've heard live the most
 - **Relive the night**: the setlist as a timeline with your moments and a song of the night, a shareable setlist sheet, and a private Spotify playlist in the same order
 - **From wish to memory**: Want to go, Tickets, Went: keep your ticket, its seat map, the times of your evening and what it all costs
-- **Mark where you were**: a pin on a venue drawing, with your block and row
+- **Mark where you were**: a pin on a venue drawing or on your own seat map, with your block and row
 - **Remember the night**: rating, photo, ticket and merch costs, notes
 - **Know your people**: who you went with, and how your tastes overlap
 - **See the patterns**: shows per year, genres, venues on a map, money spent

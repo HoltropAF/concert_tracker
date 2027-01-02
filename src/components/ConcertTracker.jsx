@@ -36,7 +36,7 @@ import PerformanceDetails from './PerformanceDetails'
 import ArtistMembers from './ArtistMembers'
 import ShowMemberLineups from './ShowMemberLineups'
 import {memberBirthdays, memberLineupLines} from '../lib/artistMembers'
-import {performanceSongs, mapSetlistSongs, releaseNote, matchesSongLinkFilter} from '../lib/setlistRows'
+import {insertMoment, performanceSongs, mapSetlistSongs, releaseNote, matchesSongLinkFilter} from '../lib/setlistRows'
 import VenueLookup from './VenueLookup'
 import { matchesShowType, visibleSongTotals } from '../lib/filterTotals'
 import WishlistUpdateDetails, { WishlistUpdateProvider, WishlistCheckAll, WishlistUpdateBadge, ConcertSearchSettings } from './WishlistUpdates'
@@ -70,6 +70,7 @@ import { isSectionRow, isSectionEnd, SECTION_END, locationNoteRange, setLocation
 import { uploadConcertPhoto, deleteConcertPhoto, getPhotoUrl, uploadArtistPhoto, deleteArtistPhoto, listUserPhotos, deletePhotos, readOfflinePhoto } from '../lib/photos'
 import OfflinePhotos from './OfflinePhotos'
 import CriedOptions from './CriedOptions'
+import SongSheet from './SongSheet'
 import TicketSync from './TicketSync'
 import {deleteCloudTickets} from '../lib/ticketSync'
 import { startSpotifyAuth, getValidSpotifyToken } from '../lib/spotify'
@@ -417,7 +418,7 @@ function ArtistBannerReframe({ path, pos, onChange, onDone }) {
 // ! public/changelog.md in every release. The two are read together: What's new
 // ! shows only the installed release, so a
 // ! mismatch between them means the current release notes cannot be shown.
-const APP_VERSION = '1.6.3'
+const APP_VERSION = '1.7.0'
 const LAST_SEEN_VERSION_KEY = 'last_seen_version'
 // Supabase's free tier gives 1 GB of storage; used only to draw the usage bar.
 const STORAGE_BUDGET = 1024 * 1024 * 1024
@@ -1524,6 +1525,15 @@ function SetlistSection({ concert, settings, numberOffset = 0, star = null, star
                     </div>
                   );
                 })()}
+              {!readOnly ? <div style={{ display: 'flex', alignItems: 'center', gap: 6, borderBottom: '1px solid #1a1a2e' }}>
+                <button type="button" draggable onDragStart={e => { dragRow.current = i; e.dataTransfer.setData('text/plain', String(i)); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => { dragRow.current = null; }} aria-label={`Drag ${name}`} style={{ cursor: 'grab', background: 'none', color: '#9491b8', border: 0, padding: '8px 2px' }}>⠿</button>
+                <button type="button" aria-label={`Edit ${name}`} onClick={() => setEditPanelIdx(i)} style={{ flex: 1, minWidth: 0, minHeight: 48, display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 0, padding: '4px 0', textAlign: 'left', cursor: 'pointer', color: '#c4c2f0' }}>
+                  <span style={{ color: '#9491b8', fontSize: 10, fontFamily: "'DM Mono', monospace", width: 18, textAlign: 'right', flexShrink: 0 }}>{isIntroLike ? '' : numberOffset + songs.slice(0, i + 1).filter(row => !isSectionRow(row) && getSongSectionLabel(row) !== 'INTRO').length}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 14, overflowWrap: 'anywhere' }}>{name}{info && <span style={{ display: 'block', fontSize: 11, fontStyle: 'italic', color: '#8b89ab', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{info}</span>}</span>
+                  <span style={{ fontSize: 12, flexShrink: 0 }}>{(criedSong !== undefined ? criedSong : concert.criedSong) === name ? '💧' : ''}{guests.length ? '🎤' : ''}{varies ? '🔀' : ''}{cover ? '↺' : ''}</span>
+                  <span aria-hidden="true" style={{ color: '#6b6a8f', fontSize: 16 }}>›</span>
+                </button>
+              </div> :
               <div style={{
                 marginBottom: editPanelIdx === i ? 8 : (info || cover ? 6 : 4),
                 ...(isLastOfSection(displayPos) ? { paddingBottom: 10, marginBottom: (editPanelIdx === i ? 8 : (info || cover ? 6 : 4)) + 10, borderBottom: '1px solid #1a1a2e' } : {}),
@@ -1570,90 +1580,32 @@ function SetlistSection({ concert, settings, numberOffset = 0, star = null, star
                       <div style={{ color: known ? '#34d399' : '#a78bfa', fontSize: 10, fontFamily: "'DM Mono', monospace", marginTop: 1 }}>{known ? '✓ knew it' : '✨ discovered live'}</div>
                     )}
                   </div>
-                  {!readOnly && (
-                    <button
-                      onClick={() => {
-                        if (editPanelIdx === i) { setEditPanelIdx(null); }
-                        else {
-                          setEditPanelIdx(i);
-                          setNoteInput(info || ''); setCoverInput(typeof cover === 'string' ? cover : '');
-                        }
-                      }}
-                      style={{ background: 'none', border: '1px solid #2e2e50', borderRadius: 6, color: (info || cover || sectionLabel || guests.length || varies || editPanelIdx === i) ? '#a78bfa' : '#4a4870', cursor: 'pointer', fontSize: 10, padding: '3px 8px', fontFamily: "'DM Mono', monospace" }}
-                    >{editPanelIdx === i ? 'Done' : 'Edit'}</button>
-                  )}
-                  {!readOnly && <button onClick={() => save(songs.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13, padding: 0, lineHeight: 1, paddingTop: 2 }}>×</button>}
                 </div>
-                {!readOnly && editPanelIdx === i && (
-                  <div style={{ marginTop: 8, padding: 12, background: '#0c0c14', border: '1px solid #2e2e50', borderRadius: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <PerformanceDetails song={song} onChange={value=>save(songs.map((row,index)=>index===i?value:row))} />
-                    <div>
-                      <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Note</div>
-                      <input aria-label="e.g. switched lyrics, acoustic version…"
-                        value={noteInput} onChange={e => setNoteInput(e.target.value)} onBlur={() => applyNote(i, noteInput)}
-                        placeholder="e.g. switched lyrics, acoustic version…"
-                        style={{ width: '100%', background: '#13131f', border: '1px solid #2e2e50', borderRadius: 7, color: '#c4c2f0', padding: '7px 10px', fontFamily: "'DM Mono', monospace", fontSize: 12, boxSizing: 'border-box' }}
-                      />
-                    </div>
-                    <div style={{ position: 'relative' }}>
-                      <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Cover of</div>
-                      <input aria-label="Original artist, if this is a cover…"
-                        value={coverInput} onChange={e => setCoverInput(e.target.value)} onBlur={() => { if (coverInput.trim() !== (typeof cover === 'string' ? cover : '')) applyCover(i, coverInput.trim() || null); }}
-                        placeholder="Original artist, if this is a cover…"
-                        style={{ width: '100%', background: '#13131f', border: '1px solid #2e2e50', borderRadius: 7, color: '#c4c2f0', padding: '7px 10px', fontFamily: "'DM Mono', monospace", fontSize: 12, boxSizing: 'border-box' }}
-                      />
-                      {coverSuggestions.length > 0 && (
-                        <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: '#13131f', border: '1px solid #2e2e50', borderRadius: 8, zIndex: 20, overflow: 'hidden', marginTop: 2 }}>
-                          {coverSuggestions.map(a => (
-                            <button key={a} onMouseDown={e => e.preventDefault()} onClick={() => { setCoverInput(a); applyCover(i, a); }} style={{ display: 'block', width: '100%', textAlign: 'left', background: 'none', border: 'none', borderBottom: '1px solid #1a1a2e', color: '#c4c2f0', padding: '7px 10px', fontFamily: "'DM Sans', sans-serif", fontSize: 12, cursor: 'pointer' }}>{a}</button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <div role="group" aria-label="Guest featured on this song">
-                      <div style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: "'DM Mono', monospace", textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Guest featured on this song</div>
-                      {guestChoices.length ? (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                          {guestChoices.map(guest => {
-                            const selected = guests.some(name => name.toLowerCase() === guest.toLowerCase());
-                            return <button key={guest} type="button" aria-pressed={selected} onClick={() => toggleGuest(i, guest)}
-                              style={{ border: `1px solid ${selected ? '#a78bfa' : '#2e2e50'}`, borderRadius: 99, padding: '6px 11px', minHeight: 32, background: selected ? '#2a1f48' : '#13131f', color: selected ? '#ddd6fe' : '#c4c2f0', fontSize: 12, cursor: 'pointer' }}>
-                              {selected && <span aria-hidden="true">✓ </span>}{guest}
-                            </button>;
-                          })}
-                        </div>
-                      ) : <div style={{ color: '#9491b8', fontSize: 11 }}>Add a guest in Overview to select them here.</div>}
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, paddingTop: 2 }}>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8b89ab', cursor: 'pointer' }}>
-                        <input type="checkbox" checked={(criedSong !== undefined ? criedSong : concert.criedSong) === name} onChange={e => onSetCriedSong && onSetCriedSong(e.target.checked ? name : null)} style={{ accentColor: '#ef4444' }} disabled={!onSetCriedSong} />
-                        💧 Cried here
-                      </label>
-                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8b89ab', cursor: 'pointer' }}>
-                        <input type="checkbox" checked={varies} onChange={() => applyVaries(i)} style={{ accentColor: '#ef4444' }} />
-                        🔀 Changes nightly
-                      </label>
-                      {settings.showKnownMarkers && (
-                        <>
-                          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8b89ab', cursor: 'pointer' }}>
-                            <input type="checkbox" checked={known === true} onChange={() => applyKnown(i, true)} style={{ accentColor: '#34d399' }} />
-                            ✓ Knew it already
-                          </label>
-                          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#8b89ab', cursor: 'pointer' }}>
-                            <input type="checkbox" checked={known === false} onChange={() => applyKnown(i, false)} style={{ accentColor: '#a78bfa' }} />
-                            ✨ Discovered live
-                          </label>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+              </div>}
               </div>
             );
           })}
         </div>
       )}
+
+      {!readOnly && editPanelIdx !== null && songs[editPanelIdx] && !isSectionRow(songs[editPanelIdx]) && (() => {
+        const at = editPanelIdx;
+        const indexes = songs.flatMap((row, i) => isSectionRow(row) ? [] : [i]);
+        const order = indexes.indexOf(at);
+        const replace = next => songs.map((row, i) => i === at ? next : row);
+        const name = getSongName(songs[at]);
+        return <SongSheet key={at} song={songs[at]} position={`Song ${order + 1} of ${indexes.length}`}
+          cried={(criedSong !== undefined ? criedSong : concert.criedSong) === name} onCried={onSetCriedSong ? on => onSetCriedSong(on ? name : null) : null}
+          guestOptions={guestOptions} artists={allArtists} showKnown={!!settings.showKnownMarkers}
+          onChange={next => save(replace(next))}
+          onPrev={order > 0 ? () => setEditPanelIdx(indexes[order - 1]) : null}
+          onNext={order < indexes.length - 1 ? () => setEditPanelIdx(indexes[order + 1]) : null}
+          canUp={at > 0} canDown={at < songs.length - 1}
+          onMove={(next, by) => { save(moveSetlistRow(replace(next), at, at + by)); setEditPanelIdx(at + by); }}
+          onMoment={(next, label) => save(insertMoment(replace(next), at, label))}
+          onRemove={() => { save(songs.filter((_, i) => i !== at)); setEditPanelIdx(null); }}
+          onClose={() => setEditPanelIdx(null)} />;
+      })()}
 
       {!readOnly && (
         <>
@@ -1668,6 +1620,9 @@ function SetlistSection({ concert, settings, numberOffset = 0, star = null, star
             <button onClick={fetchByUrl} disabled={!urlInput.trim() || fetchState === 'loading'} style={{ background: 'none', border: '1px solid #2a4a3a', borderRadius: 6, color: '#a78bfa', fontSize: 11, padding: '0 12px', cursor: 'pointer', opacity: !urlInput.trim() ? 0.4 : 1 }}>
               {fetchState === 'loading' ? '…' : 'Import'}
             </button>
+          </div>
+          <div role="group" aria-label="Add a moment" style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+            {['Ment', 'Encore', 'VCR'].map(label => <button key={label} type="button" onClick={() => save(insertMoment(songs, insertAt === 'end' ? songs.length - 1 : Number(insertAt) - 1, label))} style={{ flex: 1, minHeight: 44, borderRadius: 99, border: '1px solid #2e2e50', background: 'none', color: '#c4c2f0', cursor: 'pointer' }}>+ {label}</button>)}
           </div>
           <div role="group" aria-label="New setlist row" style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
             {['song', 'section', 'medley'].map(type => <button key={type} type="button" aria-pressed={newRowType === type} onClick={() => setNewRowType(type)} style={{ flex: 1, padding: 10, borderRadius: 8, border: '1px solid #51416e', background: newRowType === type ? '#a78bfa' : '#13131f', color: newRowType === type ? '#0c0c14' : '#c4b5fd' }}>+ {type === 'song' ? 'Song' : type === 'medley' ? 'Medley' : 'Section'}</button>)}
@@ -8256,7 +8211,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
       onVenue={name => venueBook[name] ? selectVenue(name) : update('venue', name)} venueNames={Object.keys(venueBook)}
       cityBook={cityBook} countryList={countryList} onCity={city => setForm(f => ({ ...f, city, country: f.country || cityBook[city] || '' }))}
       setlist={{ status: sfStatus, message: sfMsg, auto: autoFillFromSearch, url: sfUrl, setUrl: setSfUrl, fromUrl: fillFromSetlistUrl,
-        editor: <SetlistSection concert={{ ...form, id: draftId }} settings={settings} onSaveSetlist={v => update('setlist', v)} allArtists={allArtists} /> }}
+        editor: <SetlistSection concert={{ ...form, id: draftId }} settings={settings} onSaveSetlist={v => update('setlist', v)} allArtists={allArtists} criedSong={form.criedSong || null} onSetCriedSong={name => update('criedSong', name)} /> }}
       photo={{ enabled: photosEnabled, busy: photoBusy, error: photoError, upload: uploadPhoto, uploadOther: uploadOtherPhoto }}
       support={{ role: supportRole, setRole: setSupportRole, input: supportInput, setInput: setSupportInput, add: addSupport }} />
     {pendingTag && <SaveTagPrompt value={pendingTag.value} label={pendingTag.label} onDismiss={() => setPendingTag(null)}
@@ -8294,7 +8249,7 @@ function AddConcertForm({ onSave, onClose, settings = {}, onUpdateSetting = null
         {!showChoices && <ConcertEditorTabs value={editorTab} onChange={setEditorTab} festival={form.type === 'festival'} />}
         <div style={{ padding: '18px 20px', overflowY: 'auto', flex: 1, display: showChoices ? 'none' : undefined }}>
         {editorTab === 'setlist' && form.type !== 'festival' && <div>
-          <SetlistSection concert={{ ...form, id: draftId }} settings={settings} onSaveSetlist={v => update('setlist', v)} allArtists={allArtists} />
+          <SetlistSection concert={{ ...form, id: draftId }} settings={settings} onSaveSetlist={v => update('setlist', v)} allArtists={allArtists} criedSong={form.criedSong || null} onSetCriedSong={name => update('criedSong', name)} />
           {form.support.filter(s => getSupportRole(s) !== 'guest').map(s => { const name = getSupportName(s); return <details key={name} style={{ marginTop: 18 }}><summary style={{ color: '#c4b5fd', cursor: 'pointer', marginBottom: 12 }}>{name}</summary><SetlistSection concert={{ ...form, id: draftId }} settings={settings} overrideArtist={name} overrideSongs={form.supportSetlists?.[name] || []} onSaveSetlist={v => setForm(f => withCriedTag({ ...f, supportSetlists: { ...f.supportSetlists, [name]: v } }))} allArtists={allArtists} /></details>; })}
         </div>}
         {editorTab === 'memories' && <div style={{ marginBottom: 18 }}>

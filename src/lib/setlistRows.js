@@ -195,3 +195,12 @@ export function decodeSetlistNames(rows) {
     return Array.isArray(row.parts) ? { ...next, parts: decodeSetlistNames(row.parts) } : next
   })
 }
+
+// * A moment dropped in after row `index` (-1 for the start). A ment or VCR is closed right away, so the
+// * songs after it don't fall under its heading; an encore is meant to hold the songs that follow.
+export function insertMoment(rows, index, label) {
+  const added = [{ type: 'section', label }]
+  const following = rows[index + 1]
+  if (label !== 'Encore' && !isSectionRow(following)) added.push({ type: 'section', label: SECTION_END })
+  return [...rows.slice(0, index + 1), ...added, ...rows.slice(index + 1)]
+}

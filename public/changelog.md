@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0 — 2 January 2027
+- Editing a setlist: tap a song for a panel with the note first, one-tap Cried, Surprise, Guest and Cover, and arrows to go song by song.
+- Add a ment, encore or VCR with one tap.
+
 ## 1.6.3 — 2 January 2027
 - Auto-fill from setlist.fm is now only in the Songs step.
 
